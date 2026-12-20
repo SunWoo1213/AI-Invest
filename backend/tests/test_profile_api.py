@@ -9,10 +9,11 @@ os.environ.setdefault("PROJECT_NAME", "test")
 os.environ.setdefault("API_V1_STR", "/api")
 os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///./test.db")
 
-from app.api import community, profile
-from app.models import Asset, AssetCategory, User
 from billing_test_utils import create_test_sessionmaker
+
+from app.api import community, profile
 from app.core.clock import utcnow
+from app.models import Asset, AssetCategory, User
 
 
 @pytest.mark.asyncio

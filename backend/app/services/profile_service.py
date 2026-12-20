@@ -5,8 +5,8 @@ import re
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..models import User
 from ..core.clock import utcnow
+from ..models import User
 
 NICKNAME_PATTERN = re.compile(r"^[0-9A-Za-z가-힣 _-]+$")
 MIN_NICKNAME_LENGTH = 2

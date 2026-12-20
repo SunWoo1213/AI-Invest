@@ -1,7 +1,9 @@
 from datetime import timedelta
 
 import pytest
+from billing_test_utils import create_test_sessionmaker
 
+from app.core.clock import utcnow
 from app.models import Subscription, User
 from app.schemas import SubscriptionStatus, SubscriptionTier
 from app.services.subscription_service import (
@@ -10,8 +12,6 @@ from app.services.subscription_service import (
     get_billing_plans,
     get_user_subscription,
 )
-from billing_test_utils import create_test_sessionmaker
-from app.core.clock import utcnow
 
 
 def test_billing_plans_match_target_tiers():

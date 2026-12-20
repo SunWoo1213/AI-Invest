@@ -1,5 +1,5 @@
-from types import SimpleNamespace
 import os
+from types import SimpleNamespace
 
 import pytest
 from fastapi import FastAPI
@@ -9,9 +9,10 @@ os.environ.setdefault("PROJECT_NAME", "test")
 os.environ.setdefault("API_V1_STR", "/api")
 os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///./test.db")
 
+from billing_test_utils import create_test_sessionmaker
+
 from app.api import favorites
 from app.models import User
-from billing_test_utils import create_test_sessionmaker
 
 
 async def override_db_empty():

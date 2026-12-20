@@ -6,13 +6,13 @@ from datetime import datetime
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..core.clock import utcnow
 from ..models import Subscription, User
 from ..schemas import (
     BillingPlanResponse,
     SubscriptionStatus,
     SubscriptionTier,
 )
-from ..core.clock import utcnow
 
 
 @dataclass(frozen=True)

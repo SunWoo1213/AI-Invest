@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from email.utils import parsedate_to_datetime
 import html
 import logging
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+from email.utils import parsedate_to_datetime
 from time import monotonic
 from typing import Any
-from urllib.parse import quote, unquote
+from urllib.parse import unquote
 
 import httpx
 
@@ -275,7 +275,7 @@ def _reserve_fmp_call() -> bool:
     if budget <= 0:
         return False
 
-    today = datetime.now(timezone.utc).date().isoformat()
+    today = datetime.now(UTC).date().isoformat()
     if _fmp_daily_call_date != today:
         _fmp_daily_call_date = today
         _fmp_daily_call_count = 0
@@ -872,18 +872,18 @@ def _normalize_provider_date(value: Any) -> str:
         try:
             parsed = parsedate_to_datetime(raw)
             if parsed.tzinfo is None:
-                parsed = parsed.replace(tzinfo=timezone.utc)
-            return parsed.astimezone(timezone.utc).date().isoformat()
+                parsed = parsed.replace(tzinfo=UTC)
+            return parsed.astimezone(UTC).date().isoformat()
         except (TypeError, ValueError, IndexError, OverflowError):
             pass
-    return datetime.now(timezone.utc).date().isoformat()
+    return datetime.now(UTC).date().isoformat()
 
 
 def _recent_basdt_window(days: int = 20) -> dict[str, str]:
     # Bound data.go.kr snapshot queries to a recent date window. A date-less
     # likeSrtnCd/idxNm query scans the full series and is slow/empty; a window
     # wide enough to cover KR market holidays returns the latest trading day fast.
-    end = datetime.now(timezone.utc).date()
+    end = datetime.now(UTC).date()
     start = end - timedelta(days=days)
     return {"beginBasDt": start.strftime("%Y%m%d"), "endBasDt": end.strftime("%Y%m%d")}
 
@@ -917,7 +917,7 @@ async def fetch_data_go_stock_history(ticker: str, period: str = "1y") -> dict[s
     if cached is not None:
         return cached
 
-    end = datetime.now(timezone.utc).date()
+    end = datetime.now(UTC).date()
     start = end - timedelta(days=_period_to_days(period) + 10)
     rows = await _fetch_data_go_rows(
         DATA_GO_STOCK_URL,
@@ -959,7 +959,7 @@ async def fetch_data_go_index_history(ticker: str, period: str = "1y") -> dict[s
     if not index_name:
         return _history_payload(ticker.upper(), [], unit="KRW")
 
-    end = datetime.now(timezone.utc).date()
+    end = datetime.now(UTC).date()
     start = end - timedelta(days=_period_to_days(period) + 10)
     rows = await _fetch_data_go_rows(
         DATA_GO_INDEX_URL,
@@ -1047,7 +1047,7 @@ async def fetch_coingecko_history(ticker: str, period: str = "1y") -> dict[str, 
     points: list[dict[str, Any]] = []
     for raw_ts, raw_price in (payload or {}).get("prices", []):
         try:
-            date = datetime.fromtimestamp(float(raw_ts) / 1000, tz=timezone.utc).strftime("%Y-%m-%d")
+            date = datetime.fromtimestamp(float(raw_ts) / 1000, tz=UTC).strftime("%Y-%m-%d")
         except (TypeError, ValueError, OSError):
             continue
         points.append({"date": date, "value": _safe_float(raw_price)})
@@ -1134,7 +1134,7 @@ async def fetch_market_history(ticker: str, period: str = "1y") -> dict[str, Any
                 provider_meta = dict(snapshot.get("provider_meta") or {})
                 as_of = (
                     provider_meta.get("as_of")
-                    or datetime.now(timezone.utc).strftime("%Y-%m-%d")
+                    or datetime.now(UTC).strftime("%Y-%m-%d")
                 )
                 date = _normalize_provider_date(as_of)
                 points.append({"date": date, "value": snapshot["currentPrice"]})
@@ -1170,7 +1170,7 @@ def _parse_finnhub_news(items: Any, limit: int) -> list[dict[str, Any]]:
         summary = str(item.get("summary") or "").strip()
         published_at = item.get("datetime")
         if isinstance(published_at, (int, float)):
-            published_at = datetime.fromtimestamp(published_at, tz=timezone.utc).isoformat()
+            published_at = datetime.fromtimestamp(published_at, tz=UTC).isoformat()
         if not title and not link:
             continue
         parsed.append(
@@ -1190,7 +1190,7 @@ async def _fetch_finnhub_company_news(symbol: str, limit: int = 5) -> list[dict[
     token = _finnhub_token()
     if not token:
         return []
-    today = datetime.now(timezone.utc).date()
+    today = datetime.now(UTC).date()
     week_ago = today - timedelta(days=7)
     payload = await _get_json(
         "finnhub",
@@ -1280,7 +1280,7 @@ async def fetch_finnhub_earnings_events(symbol: str, limit: int = 8) -> list[dic
     token = _finnhub_token()
     if not token or symbol.upper() not in US_STOCK_SYMBOLS:
         return []
-    today = datetime.now(timezone.utc).date()
+    today = datetime.now(UTC).date()
     month_ago = today - timedelta(days=30)
     payload = await _get_json(
         "finnhub",

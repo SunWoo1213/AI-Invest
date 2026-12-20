@@ -19,6 +19,7 @@ from ..schemas import (
     TelegramVerifyRequest,
 )
 from ..services.notification_service import (
+    VerificationCooldownError,
     create_channel_verification,
     create_test_notification,
     delete_channel,
@@ -26,7 +27,6 @@ from ..services.notification_service import (
     get_or_create_preferences,
     list_channels,
     list_history,
-    VerificationCooldownError,
     send_email_verification_code,
     send_telegram_verification_code,
     send_welcome_notification_for_channel,

@@ -1,8 +1,8 @@
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from sqlalchemy.ext.asyncio import AsyncSession
+from jose import JWTError, jwt
 from sqlalchemy import select
-from jose import jwt, JWTError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.config import settings
 from ..db.session import get_db
@@ -22,7 +22,7 @@ async def get_current_user(token: str = Depends(oauth2_scheme), db: AsyncSession
         detail="Could not validate credentials",
         headers={"WWW-Authenticate": "Bearer"},
     )
-    
+
     try:
         # 토큰 디코딩
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
@@ -40,10 +40,10 @@ async def get_current_user(token: str = Depends(oauth2_scheme), db: AsyncSession
     # DB에서 유저 색인
     result = await db.execute(select(User).where(User.id == user_id))
     user = result.scalar_one_or_none()
-    
+
     if user is None:
         raise credentials_exception
-        
+
     return user
 
 

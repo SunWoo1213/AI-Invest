@@ -1,12 +1,25 @@
 import enum
 from datetime import datetime
+from typing import Optional
 from zoneinfo import ZoneInfo
-from sqlalchemy import Boolean, Column, Float, Integer, JSON, String, Text, DateTime, ForeignKey, Enum as SQLEnum, Index, UniqueConstraint
-from sqlalchemy.orm import relationship, Mapped, mapped_column
-from typing import List, Optional
 
-from .db.base import Base  # Assuming this exists at backend/app/db/base.py
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy import Enum as SQLEnum
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
 from .core.clock import utcnow
+from .db.base import Base  # Assuming this exists at backend/app/db/base.py
 
 
 def get_kst_now() -> datetime:
@@ -30,38 +43,38 @@ class User(Base):
     - 관계(1:N): User는 여러 Comment와 CommentLike를 가집니다.
     """
     __tablename__ = "users"
-    
+
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     email: Mapped[str] = mapped_column(String, unique=True, index=True, nullable=False)
-    google_sub: Mapped[Optional[str]] = mapped_column(String, unique=True, index=True, nullable=True)
+    google_sub: Mapped[str | None] = mapped_column(String, unique=True, index=True, nullable=True)
     nickname: Mapped[str] = mapped_column(String, unique=True, index=True, nullable=False)
-    nickname_confirmed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    nickname_confirmed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
     # 양방향 관계 맵핑
-    comments: Mapped[List["Comment"]] = relationship("Comment", back_populates="user", cascade="all, delete-orphan")
-    liked_comments: Mapped[List["CommentLike"]] = relationship("CommentLike", back_populates="user", cascade="all, delete-orphan")
-    reported_comments: Mapped[List["CommentReport"]] = relationship("CommentReport", back_populates="user", cascade="all, delete-orphan")
-    subscriptions: Mapped[List["Subscription"]] = relationship("Subscription", back_populates="user", cascade="all, delete-orphan")
-    billing_events: Mapped[List["BillingEvent"]] = relationship("BillingEvent", back_populates="user")
-    favorite_assets: Mapped[List["UserFavoriteAsset"]] = relationship("UserFavoriteAsset", back_populates="user", cascade="all, delete-orphan")
+    comments: Mapped[list["Comment"]] = relationship("Comment", back_populates="user", cascade="all, delete-orphan")
+    liked_comments: Mapped[list["CommentLike"]] = relationship("CommentLike", back_populates="user", cascade="all, delete-orphan")
+    reported_comments: Mapped[list["CommentReport"]] = relationship("CommentReport", back_populates="user", cascade="all, delete-orphan")
+    subscriptions: Mapped[list["Subscription"]] = relationship("Subscription", back_populates="user", cascade="all, delete-orphan")
+    billing_events: Mapped[list["BillingEvent"]] = relationship("BillingEvent", back_populates="user")
+    favorite_assets: Mapped[list["UserFavoriteAsset"]] = relationship("UserFavoriteAsset", back_populates="user", cascade="all, delete-orphan")
     notification_preferences: Mapped[Optional["NotificationPreference"]] = relationship(
         "NotificationPreference",
         back_populates="user",
         cascade="all, delete-orphan",
         uselist=False,
     )
-    notification_channels: Mapped[List["NotificationChannelConnection"]] = relationship(
+    notification_channels: Mapped[list["NotificationChannelConnection"]] = relationship(
         "NotificationChannelConnection",
         back_populates="user",
         cascade="all, delete-orphan",
     )
-    notification_rules: Mapped[List["NotificationRule"]] = relationship(
+    notification_rules: Mapped[list["NotificationRule"]] = relationship(
         "NotificationRule",
         back_populates="user",
         cascade="all, delete-orphan",
     )
-    notification_events: Mapped[List["NotificationEvent"]] = relationship(
+    notification_events: Mapped[list["NotificationEvent"]] = relationship(
         "NotificationEvent",
         back_populates="user",
         cascade="all, delete-orphan",
@@ -82,9 +95,9 @@ class Asset(Base):
     name: Mapped[str] = mapped_column(String, nullable=False)
 
     # 양방향 관계 맵핑
-    reports: Mapped[List["AIReport"]] = relationship("AIReport", back_populates="asset", cascade="all, delete-orphan")
-    comments: Mapped[List["Comment"]] = relationship("Comment", back_populates="asset", cascade="all, delete-orphan")
-    favorite_links: Mapped[List["UserFavoriteAsset"]] = relationship("UserFavoriteAsset", back_populates="asset")
+    reports: Mapped[list["AIReport"]] = relationship("AIReport", back_populates="asset", cascade="all, delete-orphan")
+    comments: Mapped[list["Comment"]] = relationship("Comment", back_populates="asset", cascade="all, delete-orphan")
+    favorite_links: Mapped[list["UserFavoriteAsset"]] = relationship("UserFavoriteAsset", back_populates="asset")
 
 
 class AIReport(Base):
@@ -100,17 +113,17 @@ class AIReport(Base):
     bull_summary: Mapped[str] = mapped_column(Text, nullable=True)
     bear_summary: Mapped[str] = mapped_column(Text, nullable=True)
     final_content: Mapped[str] = mapped_column(Text, nullable=False)
-    quality_status: Mapped[Optional[str]] = mapped_column(String, nullable=True)
-    quality_feedback: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    format_check_pass: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
-    fact_check_pass: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
-    qualitative_check_pass: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
-    revision_count: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
-    data_as_of: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
-    source_summary: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
-    risk_summary: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    analysis_framework: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
-    metadata_json: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    quality_status: Mapped[str | None] = mapped_column(String, nullable=True)
+    quality_feedback: Mapped[str | None] = mapped_column(Text, nullable=True)
+    format_check_pass: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    fact_check_pass: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    qualitative_check_pass: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    revision_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    data_as_of: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    source_summary: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    risk_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    analysis_framework: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    metadata_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
     # 양방향 관계 맵핑
@@ -135,8 +148,8 @@ class Comment(Base):
     # 양방향 관계 맵핑
     user: Mapped["User"] = relationship("User", back_populates="comments")
     asset: Mapped["Asset"] = relationship("Asset", back_populates="comments")
-    likes: Mapped[List["CommentLike"]] = relationship("CommentLike", back_populates="comment", cascade="all, delete-orphan")
-    reports: Mapped[List["CommentReport"]] = relationship("CommentReport", back_populates="comment", cascade="all, delete-orphan")
+    likes: Mapped[list["CommentLike"]] = relationship("CommentLike", back_populates="comment", cascade="all, delete-orphan")
+    reports: Mapped[list["CommentReport"]] = relationship("CommentReport", back_populates="comment", cascade="all, delete-orphan")
 
 
 class CommentLike(Base):
@@ -182,19 +195,19 @@ class Subscription(Base):
     tier: Mapped[str] = mapped_column(String(20), nullable=False, default="FREE")
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="ACTIVE")
     provider: Mapped[str] = mapped_column(String(50), nullable=False)
-    provider_customer_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    provider_subscription_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    provider_plan_id: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    current_period_start: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
-    current_period_end: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    provider_customer_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    provider_subscription_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    provider_plan_id: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    current_period_start: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    current_period_end: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     cancel_at_period_end: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    canceled_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
-    ended_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    canceled_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
     user: Mapped["User"] = relationship("User", back_populates="subscriptions")
-    billing_events: Mapped[List["BillingEvent"]] = relationship("BillingEvent", back_populates="subscription")
+    billing_events: Mapped[list["BillingEvent"]] = relationship("BillingEvent", back_populates="subscription")
 
 
 class BillingEvent(Base):
@@ -210,13 +223,13 @@ class BillingEvent(Base):
     provider_event_id: Mapped[str] = mapped_column(String(255), nullable=False)
     event_type: Mapped[str] = mapped_column(String(100), nullable=False)
     processed_status: Mapped[str] = mapped_column(String(20), nullable=False, default="received")
-    subscription_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("subscriptions.id"), nullable=True)
-    user_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("users.id"), nullable=True)
+    subscription_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("subscriptions.id"), nullable=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("users.id"), nullable=True)
     payload_hash: Mapped[str] = mapped_column(String(64), nullable=False)
-    normalized_summary: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
-    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    normalized_summary: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     received_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
-    processed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     subscription: Mapped[Optional["Subscription"]] = relationship("Subscription", back_populates="billing_events")
     user: Mapped[Optional["User"]] = relationship("User", back_populates="billing_events")
@@ -232,10 +245,10 @@ class UserFavoriteAsset(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False)
-    asset_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("assets.id"), nullable=True)
+    asset_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("assets.id"), nullable=True)
     ticker: Mapped[str] = mapped_column(String(80), nullable=False)
     display_name: Mapped[str] = mapped_column(String(255), nullable=False)
-    category_key: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    category_key: Mapped[str | None] = mapped_column(String(80), nullable=True)
     source: Mapped[str] = mapped_column(String(30), nullable=False, default="manual")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
@@ -255,8 +268,8 @@ class NotificationPreference(Base):
     report_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     daily_digest_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     price_change_threshold_percent: Mapped[float] = mapped_column(Float, nullable=False, default=3)
-    quiet_hours_start: Mapped[Optional[str]] = mapped_column(String(5), nullable=True)
-    quiet_hours_end: Mapped[Optional[str]] = mapped_column(String(5), nullable=True)
+    quiet_hours_start: Mapped[str | None] = mapped_column(String(5), nullable=True)
+    quiet_hours_end: Mapped[str | None] = mapped_column(String(5), nullable=True)
     timezone: Mapped[str] = mapped_column(String(80), nullable=False, default="Asia/Seoul")
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
@@ -273,12 +286,12 @@ class NotificationChannelConnection(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False)
     channel: Mapped[str] = mapped_column(String(30), nullable=False)
-    destination: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
+    destination: Mapped[str | None] = mapped_column(String(255), nullable=True)
     verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     verification_status: Mapped[str] = mapped_column(String(40), nullable=False, default="pending")
-    verification_code: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
-    verification_expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
-    verified_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    verification_code: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    verification_expires_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
 
@@ -294,9 +307,9 @@ class NotificationRule(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
     user_id: Mapped[int] = mapped_column(Integer, ForeignKey("users.id"), nullable=False)
-    ticker: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    ticker: Mapped[str | None] = mapped_column(String(80), nullable=True)
     event_type: Mapped[str] = mapped_column(String(40), nullable=False)
-    threshold_json: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    threshold_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow, nullable=False)
@@ -308,10 +321,10 @@ class AssetNotificationSnapshot(Base):
     __tablename__ = "asset_notification_snapshots"
 
     ticker: Mapped[str] = mapped_column(String(80), primary_key=True)
-    last_price: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    last_change_percent: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
-    last_news_fingerprints: Mapped[Optional[list]] = mapped_column(JSON, nullable=True)
-    last_report_id: Mapped[Optional[int]] = mapped_column(Integer, ForeignKey("ai_reports.id"), nullable=True)
+    last_price: Mapped[float | None] = mapped_column(Float, nullable=True)
+    last_change_percent: Mapped[float | None] = mapped_column(Float, nullable=True)
+    last_news_fingerprints: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    last_report_id: Mapped[int | None] = mapped_column(Integer, ForeignKey("ai_reports.id"), nullable=True)
     evaluated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
 
 
@@ -331,14 +344,14 @@ class NotificationEvent(Base):
     severity: Mapped[str] = mapped_column(String(20), nullable=False, default="info")
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
-    payload_json: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    payload_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     dedupe_key: Mapped[str] = mapped_column(String(255), nullable=False)
     status: Mapped[str] = mapped_column(String(30), nullable=False, default="pending")
     channel: Mapped[str] = mapped_column(String(30), nullable=False, default="in_app")
-    error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    error_message: Mapped[str | None] = mapped_column(Text, nullable=True)
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
-    next_attempt_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
-    sent_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
     user: Mapped["User"] = relationship("User", back_populates="notification_events")

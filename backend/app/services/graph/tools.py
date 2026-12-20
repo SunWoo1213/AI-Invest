@@ -1,8 +1,8 @@
 import ast
 import operator
 
-from langchain_core.tools import tool
 from langchain_community.tools import DuckDuckGoSearchResults
+from langchain_core.tools import tool
 
 # DuckDuckGo 검색은 외부 서비스라 실패할 수 있다(차단·DNS·라이브러리 백엔드 변경 등).
 # 예외가 에이전트 밖으로 새면 리포트 파이프라인 전체가 중단되므로, 실패는 문자열로 돌려주고

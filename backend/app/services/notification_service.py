@@ -1,10 +1,10 @@
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import logging
 import secrets
-import base64
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -20,6 +20,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..core.cache import market_cache
+from ..core.clock import utcnow
 from ..core.config import settings
 from ..models import (
     AIReport,
@@ -31,8 +32,6 @@ from ..models import (
     UserFavoriteAsset,
 )
 from .subscription_service import build_entitlements, get_user_subscription
-from ..core.clock import utcnow
-
 
 logger = logging.getLogger(__name__)
 
