@@ -29,13 +29,13 @@ async def get_current_user(token: str = Depends(oauth2_scheme), db: AsyncSession
         user_id_str: str = payload.get("sub")
         if user_id_str is None:
             raise credentials_exception
-    except JWTError:
-        raise credentials_exception
+    except JWTError as exc:
+        raise credentials_exception from exc
 
     try:
         user_id = int(user_id_str)
-    except (TypeError, ValueError):
-        raise credentials_exception
+    except (TypeError, ValueError) as exc:
+        raise credentials_exception from exc
 
     # DB에서 유저 색인
     result = await db.execute(select(User).where(User.id == user_id))

@@ -21,6 +21,7 @@ The whole path is gated by ``settings.ENABLE_LLM_CHATBOT``. Any failure returns
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 from typing import Any
 
@@ -113,10 +114,8 @@ def _grounding_block(grounding: dict[str, Any]) -> str:
         if price is not None:
             parts.append(f"가격 {price}{(' ' + currency) if currency and currency != '%' else ('%' if currency == '%' else '')}")
         if change is not None:
-            try:
+            with contextlib.suppress(TypeError, ValueError):
                 parts.append(f"{float(change):+.2f}%")
-            except (TypeError, ValueError):
-                pass
         if quote.get("as_of"):
             parts.append(f"기준 {quote['as_of']}")
         lines.append("시세(캐시): " + " ".join(parts))

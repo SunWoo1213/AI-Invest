@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timedelta
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -307,10 +307,8 @@ async def lifespan(app: FastAPI):
     finally:
         if warmup_task is not None and not warmup_task.done():
             warmup_task.cancel()
-            try:
+            with suppress(asyncio.CancelledError, Exception):
                 await warmup_task
-            except (asyncio.CancelledError, Exception):
-                pass
         if scheduler is not None:
             scheduler.shutdown(wait=False)
             logger.info("[lifespan] scheduler stopped")
@@ -367,7 +365,7 @@ async def db_check(db: AsyncSession = Depends(get_db)):
         raise HTTPException(
             status_code=503,
             detail={"message": "Database connectivity check failed."},
-        )
+        ) from None
 
 
 @app.get("/api/market/prices")
@@ -456,7 +454,7 @@ async def get_market_history(ticker: str, period: str = Query("1y", pattern="^(1
     except Exception as e:
         # 외부 데이터 예외(FRED HTTPStatusError 등)에는 URL 쿼리스트링의 API 키가
         # 포함될 수 있어, 응답 detail에 시크릿이 새지 않도록 마스킹한다.
-        raise HTTPException(status_code=500, detail=redact_secrets(str(e)))
+        raise HTTPException(status_code=500, detail=redact_secrets(str(e))) from None
 
 
 def ensure_report_generation_allowed(user: User) -> None:

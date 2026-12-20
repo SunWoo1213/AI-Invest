@@ -223,7 +223,7 @@ class Settings(BaseSettings):
             if authority.endswith(":"):
                 raise ValueError("DATABASE_URL contains an invalid port.")
         try:
-            parsed.port
+            _ = parsed.port
         except ValueError as exc:
             raise ValueError("DATABASE_URL contains an invalid port.") from exc
         return self
