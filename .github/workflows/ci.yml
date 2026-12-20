@@ -125,3 +125,35 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run build
+
+  # 검증 스킬(.claude/skills/verify-ai-invest)이 지금 코드로 실제로 뜨는지 본다.
+  # 설정·모델·라우트가 바뀌어 스킬이 깨지면 여기서 드러난다.
+  verify-skill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      V: .claude/skills/verify-ai-invest/scripts/vai
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: backend/.python-version
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: pip install -r backend/requirements.txt
+      - name: Launch, health check, one journey
+        run: |
+          VERIFY_PY="$(command -v python)"
+          export VERIFY_PY VERIFY_ROOT="$RUNNER_TEMP/verify"
+          "$V" launch
+          "$V" doctor
+          OUT="$("$V" evidence asset-report)"
+          "$V" browse --as pro --out "$OUT/paid" 'goto /detail/NVDA' 'expect-api GET /api/reports/NVDA 200' 'expect text="VERIFY-SEED NVDA stored report body."' 'shot report'
+      - name: Cleanup
+        if: always()
+        run: VERIFY_ROOT="$RUNNER_TEMP/verify" "$V" cleanup
