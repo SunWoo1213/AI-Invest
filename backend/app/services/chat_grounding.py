@@ -4,8 +4,8 @@ This module is the single place that turns cached/stored data into accurate,
 structured grounding for both the rule-based and the optional LLM chatbot paths.
 It performs no new network calls: it reads ``market_cache`` (prices written by the
 market refresh job) and the latest-context bucket (populated through the existing
-TTL-bounded ``fetch_latest_asset_context``). It never generates AI reports
-(AGENTS.md section 14); report summaries are produced from stored ``AIReport``
+TTL-bounded ``fetch_latest_asset_context``). It never generates AI reports;
+report summaries are produced from stored ``AIReport``
 rows by the caller.
 
 The guard helpers verify that price/percent numbers in a composed answer come

@@ -4,8 +4,8 @@ This module makes the chatbot less passive and better at understanding natural
 language, while staying grounded and safe:
 
 - It never generates AI reports. No report-generation tool exists here. The
-  caller passes an already-fetched *stored* report summary only (AGENTS.md
-  section 14: users/chatbot read stored scheduled reports only).
+  caller passes an already-fetched *stored* report summary only;
+  users and the chatbot read stored scheduled reports only.
 - It does not hallucinate market data. The caller gathers candidates, category,
   a cached market snippet, and the stored report summary deterministically and
   passes them as grounding. The LLM may only use the supplied grounding; if a
