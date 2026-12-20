@@ -238,7 +238,7 @@ M-08(`external_api_service.py` 삭제)은 리포트 입력이 바뀌므로 여�
 - [ ] Postgres(`docker compose up -d db`, 마커 `-m postgres`):
   - 발송 태스크 2개를 동시에 돌린다. 이벤트 20건 각각 정확히 1회 발송되어야 한다.
   - 임대가 지난 sending을 다시 집으면 attempts가 증가해야 한다.
-  - CI에 Postgres 서비스 job을 추가한다. `.github/workflows/backend-tests.yml`은 지금 SQLite만 쓴다.
+  - ~~CI에 Postgres 서비스 job을 추가한다.~~ PR-CI에서 추가했다(`.github/workflows/ci.yml`의 `backend-postgres`). 여기서는 `@pytest.mark.postgres` 동시성 테스트만 더한다. `postgres_url` 픽스처는 `tests/conftest.py`에 있다.
 - [ ] 성능: 기준은 **지금 코드에서** 먼저 잰다.
   - 지표: Gmail 응답을 8초 늦추는 가짜 서버를 둔 상태로 `/test`를 호출하는 동안, `/health` p95 응답시간.
   - 기준선: 지금 코드는 수 초 [추정].
@@ -247,6 +247,7 @@ M-08(`external_api_service.py` 삭제)은 리포트 입력이 바뀌므로 여�
 ### PR-8. 승인이 필요한 삭제·계약 변경 (6절 답을 받은 뒤)
 - [ ] 의존: 6절 승인
 - [ ] 변경 후보:
+  - `backend/package.json`(`@supabase/*`만 있고 Python 백엔드가 쓰지 않음). 2026-12-20 승인
   - C-11 `POST /api/ai/generate/{ticker}` 라우트와 함수
   - H-14·F-17 `get_optional_current_user`, 챗봇 비로그인 분기, 스키마 필드 `context.authenticated`·`conversation_id`·`client_message_id`
   - H-17 공개 응답의 `reports_count`
@@ -342,6 +343,8 @@ M-08(`external_api_service.py` 삭제)은 리포트 입력이 바뀌므로 여�
 | PR-8 위치 | PR-12 앞 | 4-3절 표에 빠져 있었다 |
 | CI Python 버전 | 배포 이미지와 같게 | 측정 이미지 3.12, 지금 테스트 venv 3.13이 다르다. PR-CI에서 맞춘다 |
 | 뉴스 알림 두 번째 사용자 누락 의심(`notification_service.py:872`) | PR-9에서 테스트로 확인 후 수정 | 코드로 확인되지 않았다 |
+
+PR-CI 진행(2026-12-20): 계획 `pr-ci-plan-2026-12-20.md`, 기록 `pr-ci-ci-pipeline-2026-12-20.md`. 로컬 검증 완료, GitHub 실행은 push 뒤. 배포는 AWS로 가고 Render는 쓰지 않는다(사용자 결정). 이후 병합은 GitHub PR로 하고 `main`에 필수 검사를 건다(사용자 승인).
 
 9절 표는 2026-12-19 기준이다. 그 뒤 바뀐 처리 위치는 4-3절과 이 절이 우선한다.
 
