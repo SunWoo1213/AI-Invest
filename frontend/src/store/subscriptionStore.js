@@ -11,9 +11,6 @@ const defaultEntitlements = {
 const initialState = {
   tier: "FREE",
   status: "NONE",
-  currentPeriodStart: null,
-  currentPeriodEnd: null,
-  cancelAtPeriodEnd: false,
   entitlements: defaultEntitlements,
   isLoading: false,
   error: null,
@@ -37,9 +34,6 @@ const useSubscriptionStore = create((set) => ({
       set({
         tier: data.tier || "FREE",
         status: data.status || "NONE",
-        currentPeriodStart: data.current_period_start || null,
-        currentPeriodEnd: data.current_period_end || null,
-        cancelAtPeriodEnd: Boolean(data.cancel_at_period_end),
         entitlements,
         isLoading: false,
         error: null,

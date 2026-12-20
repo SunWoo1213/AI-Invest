@@ -704,8 +704,6 @@ def _build_generation_metadata(
         "readiness": report_facts.get("readiness", {}),
         "report_evaluator_enabled": settings.ENABLE_REPORT_EVALUATOR,
         "evaluator_skipped": bool(result.get("evaluator_skipped")),
-        "critic_mode": settings.REPORT_CRITIC_MODE,
-        "llm_report_critics_enabled": settings.ENABLE_LLM_REPORT_CRITICS,
         "analysis_framework": report_facts.get("analysis_framework", {}),
         "research_packet": research_packet,
         "source_table": research_packet.get("source_table", []),
@@ -826,8 +824,6 @@ async def generate_report_for_ticker(ticker: str, db: AsyncSession) -> dict:
             "readiness": readiness,
             "report_evaluator_enabled": settings.ENABLE_REPORT_EVALUATOR,
             "evaluator_skipped": False,
-            "critic_mode": settings.REPORT_CRITIC_MODE,
-            "llm_report_critics_enabled": settings.ENABLE_LLM_REPORT_CRITICS,
             "analysis_framework": report_facts.get("analysis_framework", {}),
             "research_packet": blocked_packet,
             "source_table": blocked_packet.get("source_table", []),
@@ -846,9 +842,7 @@ async def generate_report_for_ticker(ticker: str, db: AsyncSession) -> dict:
         },
         "news_data": merged_news,
         "latest_context": latest_context,
-        "asset_category": category.name,
         "report_facts": report_facts,
-        "generation_metadata": {},
         "financial_context": "",
         "news_context": "",
         "macro_context": "",
@@ -872,13 +866,11 @@ async def generate_report_for_ticker(ticker: str, db: AsyncSession) -> dict:
         "final_report": "",
         "feedback": "",
         "revision_count": 0,
-        "retry_count": 0,
         "is_pass": False,
         "evaluator_skipped": False,
     }
 
-    config = {"configurable": {"thread_id": ticker}}
-    result = await graph_app.ainvoke(initial_state, config=config)
+    result = await graph_app.ainvoke(initial_state)
     metadata = _build_generation_metadata(ticker, report_facts, result)
     result["generation_metadata"] = metadata
 
@@ -950,12 +942,6 @@ async def generate_daily_reports() -> None:
     try:
         cooldown_cutoff = datetime.now() - timedelta(hours=settings.REPORT_SCHEDULER_ASSET_COOLDOWN_HOURS)
         async with AsyncSessionLocal() as db_session:
-            coverage = settings.REPORT_SCHEDULER_COVERAGE.lower().strip()
-            if coverage != "conservative":
-                logger.warning(
-                    "REPORT_SCHEDULER_COVERAGE=%s requested, but broad scheduled generation remains disabled by policy.",
-                    settings.REPORT_SCHEDULER_COVERAGE,
-                )
             assets = await ensure_scheduled_report_assets(db_session)
             logger.info("리포트 생성 대상 자산 수: %d", len(assets))
 
@@ -979,7 +965,7 @@ async def generate_daily_reports() -> None:
                         .limit(1)
                     )
                     if existing_report_result.scalar_one_or_none() is not None:
-                        logger.info("%s 오늘 리포트 이미 존재 - 건너뜀", ticker)
+                        logger.info("%s 쿨다운 안에 리포트가 있어 건너뜀", ticker)
                         continue
 
                     logger.info("%s 리포트 생성 시작", ticker)

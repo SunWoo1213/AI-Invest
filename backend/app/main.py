@@ -28,16 +28,12 @@ from .services.notification_service import (
 from .services.price_providers import fetch_market_history
 try:
     from app.services.macro_service import (
-        fetch_kr_bond_data,
         fetch_kr_bond_history,
-        fetch_us_bond_data,
         fetch_us_bond_history,
     )
 except ModuleNotFoundError:
     from .services.macro_service import (
-        fetch_kr_bond_data,
         fetch_kr_bond_history,
-        fetch_us_bond_data,
         fetch_us_bond_history,
     )
 from .api import auth, billing, chat, community, favorites, notifications, profile
@@ -208,20 +204,12 @@ async def lifespan(app: FastAPI):
         )
 
         if settings.ENABLE_AI_REPORT_GENERATION:
-            async def run_daily_reports_job() -> None:
-                logger.info("AI 리포트 생성 시작")
-                try:
-                    await generate_daily_reports()
-                    logger.info("AI 리포트 생성 종료")
-                except Exception as e:
-                    logger.error(f"리포트 생성 중 에러 발생: {e}", exc_info=True)
-
             # interval 트리거의 최초 발화는 기본적으로 +1주기(=INTERVAL_HOURS) 후다.
             # sleep/재시작형 런타임(예: Render free)에서는 인스턴스가 그 전에 종료돼 리포트가
             # 한 번도 생성되지 못한다. 기동 직후(startup delay 후)에 1회 발화하도록 next_run_time을
             # 명시하고 이후 주기를 따른다. 별도 startup date job은 이 한 줄로 대체된다.
             scheduler.add_job(
-                run_daily_reports_job,
+                generate_daily_reports,
                 "interval",
                 hours=settings.REPORT_SCHEDULER_INTERVAL_HOURS,
                 id="generate_daily_reports",
@@ -415,8 +403,6 @@ async def get_market_history(ticker: str, period: str = Query("1y", pattern="^(1
             "KTB_10Y",
             "KTB_20Y",
             "KTB_30Y",
-            "0101500",
-            "0102000",
         ]:
             points = await fetch_kr_bond_history(asset_ticker, lookback_days=period_days_map.get(period, 365))
             if not points:

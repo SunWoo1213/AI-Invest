@@ -16,8 +16,8 @@ from app.services.graph.nodes import (
     _find_unsupported_numbers,
     _llm_with_flexible_structured_output,
     _normalize_numeric_token,
-    bear_agent_node,
-    bull_agent_node,
+    bear_thesis_node,
+    bull_thesis_node,
     evaluator_bypass_node,
     evaluator_node,
     fact_checker_node,
@@ -370,7 +370,6 @@ def test_fact_checker_passes_when_numbers_exist_in_structured_facts():
             "macro_facts": {},
             "feedback": "",
             "revision_count": 0,
-            "retry_count": 0,
         }
     )
 
@@ -397,7 +396,6 @@ def test_report_format_validator_passes_fixed_template_sections():
         "draft_report": draft,
         "feedback": "",
         "revision_count": 0,
-        "retry_count": 0,
     }
 
     result = report_format_validator_node(state)
@@ -433,7 +431,6 @@ def test_report_format_validator_passes_framework_topics():
         },
         "feedback": "",
         "revision_count": 0,
-        "retry_count": 0,
     }
 
     result = report_format_validator_node(state)
@@ -466,7 +463,6 @@ def test_report_format_validator_rejects_missing_framework_topics():
         },
         "feedback": "",
         "revision_count": 0,
-        "retry_count": 0,
     }
 
     result = report_format_validator_node(state)
@@ -504,7 +500,6 @@ def test_report_format_validator_rejects_framework_topics_outside_asset_framewor
         },
         "feedback": "",
         "revision_count": 0,
-        "retry_count": 0,
     }
 
     result = report_format_validator_node(state)
@@ -539,7 +534,6 @@ def test_report_format_validator_rejects_label_only_framework_topics():
         },
         "feedback": "",
         "revision_count": 0,
-        "retry_count": 0,
     }
 
     result = report_format_validator_node(state)
@@ -571,7 +565,6 @@ def test_report_format_validator_rejects_missing_fixed_headings_even_when_framew
         },
         "feedback": "",
         "revision_count": 0,
-        "retry_count": 0,
     }
 
     result = report_format_validator_node(state)
@@ -588,7 +581,6 @@ def test_report_format_validator_rejects_missing_sections_and_routes_to_writer()
         "draft_report": "## 핵심 요약\n가격 설명만 있습니다.",
         "feedback": "",
         "revision_count": 0,
-        "retry_count": 0,
     }
 
     result = report_format_validator_node(state)
@@ -605,7 +597,6 @@ def test_report_format_validator_routes_to_end_after_revision_limit():
         "draft_report": "## 핵심 요약\n불완전한 리포트입니다.",
         "feedback": "",
         "revision_count": settings.REPORT_MAX_REVISIONS - 1,
-        "retry_count": settings.REPORT_MAX_REVISIONS - 1,
     }
 
     result = report_format_validator_node(state)
@@ -672,7 +663,6 @@ def test_fact_checker_rejects_unsupported_numbers_and_routes_to_writer():
         "macro_facts": {},
         "feedback": "",
         "revision_count": 0,
-        "retry_count": 0,
     }
     result = fact_checker_node(state)
 
@@ -699,7 +689,6 @@ def test_fact_checker_keeps_routing_to_writer_below_revision_limit():
         "macro_facts": {},
         "feedback": "",
         "revision_count": settings.REPORT_MAX_REVISIONS - 2,
-        "retry_count": settings.REPORT_MAX_REVISIONS - 2,
     }
     result = fact_checker_node(state)
 
@@ -718,7 +707,6 @@ def test_fact_checker_routes_to_end_after_revision_limit():
         "macro_facts": {},
         "feedback": "",
         "revision_count": settings.REPORT_MAX_REVISIONS - 1,
-        "retry_count": settings.REPORT_MAX_REVISIONS - 1,
     }
     result = fact_checker_node(state)
 
@@ -737,7 +725,6 @@ def test_qualitative_claim_checker_rejects_unsupported_high_risk_claims():
         "macro_facts": {},
         "feedback": "",
         "revision_count": 0,
-        "retry_count": 0,
     }
 
     result = qualitative_claim_checker_node(state)
@@ -758,7 +745,6 @@ def test_qualitative_claim_checker_passes_when_evidence_exists():
         "macro_facts": {},
         "feedback": "",
         "revision_count": 0,
-        "retry_count": 0,
     }
 
     result = qualitative_claim_checker_node(state)
@@ -851,8 +837,8 @@ def test_role_nodes_derive_separate_views_without_llm():
         },
     }
 
-    bull = bull_agent_node(state)["bull_thesis"]
-    bear = bear_agent_node(state)["bear_thesis"]
+    bull = bull_thesis_node(state)["bull_thesis"]
+    bear = bear_thesis_node(state)["bear_thesis"]
     risk = risk_officer_node(state)["risk_review"]
 
     assert bull["stance"] == "positive_scenario"
@@ -953,7 +939,6 @@ def test_fact_checker_is_sign_insensitive_for_change_pct():
         "macro_facts": {},
         "feedback": "",
         "revision_count": 0,
-        "retry_count": 0,
     }
 
     word_direction = fact_checker_node({**base_state, "draft_report": "가격 200달러, 3.62% 하락했습니다."})

@@ -93,32 +93,6 @@ KR_TOP10 = {
     "KB Financial Group": "105560.KS",
 }
 
-ALL_ASSETS = {
-    **INDICES,
-    **BONDS,
-    **KR_BONDS,
-    **COMMODITIES,
-    **FX,
-    **US_TOP10,
-    **KR_TOP10,
-    **CRYPTOS,
-}
-
-
-def _normalize_payload(
-    current_price: float,
-    change_percent: float,
-    history_prices: list[float],
-    market_cap: float = 0,
-) -> dict[str, Any]:
-    return {
-        "currentPrice": round(float(current_price), 6),
-        "changePercent": round(float(change_percent), 6),
-        "history_prices": [round(float(v), 6) for v in history_prices],
-        "marketCap": float(market_cap or 0),
-    }
-
-
 def _coerce_normalized_payload(payload: dict[str, Any] | None) -> dict[str, Any]:
     payload = payload or {}
     current_price = payload.get("currentPrice", payload.get("price", 0))
@@ -189,14 +163,6 @@ BOND_ASSETS = {
 COMMODITY_ASSETS = _build_asset_group(COMMODITIES, "COMMODITY")
 CRYPTO_ASSETS = _build_asset_group(CRYPTOS, "CRYPTO")
 
-NEWS_ASSETS = {
-    **INDICES,
-    **US_TOP10,
-    **KR_TOP10,
-    **CRYPTOS,
-    **COMMODITIES_NEWS_SYMBOLS,
-}
-
 def _latest_context_ttl_seconds() -> int:
     # Configurable via MARKET_LATEST_CONTEXT_TTL_MINUTES; read at call time so
     # the cadence reflects the current environment without code changes.
@@ -206,16 +172,7 @@ def _latest_context_ttl_seconds() -> int:
 LATEST_CONTEXT_FORCE_REFRESH_COOLDOWN_SECONDS = 300
 
 
-def _resolve_provider_news_symbol(ticker: str) -> str:
-    normalized = (ticker or "").strip().upper()
-    if normalized == "XAU":
-        return "GC=F"
-    if normalized == "XAG":
-        return "SI=F"
-    return ticker
-
-
-def _is_latest_context_fresh(payload: dict[str, Any] | None, now: datetime) -> bool:
+def _fetched_within(payload: dict[str, Any] | None, now: datetime, seconds: float) -> bool:
     if not payload:
         return False
     fetched_at_raw = payload.get("fetched_at")
@@ -227,22 +184,7 @@ def _is_latest_context_fresh(payload: dict[str, Any] | None, now: datetime) -> b
         return False
     if fetched_at.tzinfo is None:
         fetched_at = fetched_at.replace(tzinfo=timezone.utc)
-    return (now - fetched_at).total_seconds() < _latest_context_ttl_seconds()
-
-
-def _is_latest_context_force_refresh_cooldown(payload: dict[str, Any] | None, now: datetime) -> bool:
-    if not payload:
-        return False
-    fetched_at_raw = payload.get("fetched_at")
-    if not fetched_at_raw:
-        return False
-    try:
-        fetched_at = datetime.fromisoformat(str(fetched_at_raw))
-    except ValueError:
-        return False
-    if fetched_at.tzinfo is None:
-        fetched_at = fetched_at.replace(tzinfo=timezone.utc)
-    return (now - fetched_at).total_seconds() < LATEST_CONTEXT_FORCE_REFRESH_COOLDOWN_SECONDS
+    return (now - fetched_at).total_seconds() < seconds
 
 
 async def fetch_latest_asset_context(ticker: str, *, force_refresh: bool = False) -> dict[str, Any]:
@@ -250,12 +192,11 @@ async def fetch_latest_asset_context(ticker: str, *, force_refresh: bool = False
     now = datetime.now(timezone.utc)
     cache_bucket = market_cache.setdefault("latest_context", {})
     cached = cache_bucket.get(asset_ticker)
-    if not force_refresh and _is_latest_context_fresh(cached, now):
-        return cached
-    if force_refresh and _is_latest_context_force_refresh_cooldown(cached, now):
+    window = LATEST_CONTEXT_FORCE_REFRESH_COOLDOWN_SECONDS if force_refresh else _latest_context_ttl_seconds()
+    if _fetched_within(cached, now, window):
         return cached
 
-    symbol = _resolve_provider_news_symbol(asset_ticker)
+    symbol = COMMODITIES_NEWS_SYMBOLS.get(asset_ticker.upper(), asset_ticker)
     if not is_live_market_ticker(asset_ticker):
         # mock은 티커만으로 결정되므로 캐시하지 않는다. 임의 문자열 요청으로 캐시가 커지지 않게 한다.
         return mock_latest_context(asset_ticker, symbol)
@@ -310,13 +251,6 @@ async def ensure_price_cache_for_ticker(ticker: str) -> dict[str, Any] | None:
             if existing:
                 return existing
 
-            if not is_live_market_ticker(payload["ticker"]):
-                normalized = _coerce_normalized_payload(mock_price_payload(payload["ticker"], payload["category"]))
-                cached_payload = {"symbol": payload["ticker"], **_to_frontend_shape(normalized)}
-                market_cache.setdefault("prices", {}).setdefault(group_name, {})[label] = cached_payload
-                market_cache.setdefault("last_updated", {})["prices"] = datetime.now(timezone.utc).isoformat()
-                return cached_payload
-
             try:
                 normalized = await asyncio.wait_for(
                     fetch_asset_data(payload["ticker"], payload["category"]),
@@ -361,11 +295,6 @@ async def _collect_prices_group(
         ticker = payload["ticker"]
         category = payload["category"]
         try:
-            if not is_live_market_ticker(ticker):
-                normalized = _coerce_normalized_payload(mock_price_payload(ticker, category))
-                results[label] = {"symbol": ticker, **_to_frontend_shape(normalized)}
-                return
-
             timeout_seconds = settings.MARKET_PRICE_FETCH_TIMEOUT_SECONDS
             normalized = await asyncio.wait_for(fetch_asset_data(ticker, category), timeout=timeout_seconds)
             results[label] = {"symbol": ticker, **_to_frontend_shape(normalized)}

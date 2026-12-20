@@ -80,21 +80,14 @@ async def create_checkout_session(
             # 운영(Toss) 환경에서는 이 분기로 진입하지 않는다.
             await activate_mock_subscription(db=db, user=current_user, tier=payload.tier)
             return BillingCheckoutResponse(checkout_url=success_url, activated=True)
-        if provider.provider_name == "toss":
-            session = await create_toss_billing_auth_session(
-                db=db,
-                user=current_user,
-                tier=payload.tier,
-                success_url=success_url,
-                fail_url=cancel_url,
-            )
-        else:
-            session = await provider.create_checkout_session(
-                user=current_user,
-                tier=payload.tier,
-                success_url=success_url,
-                cancel_url=cancel_url,
-            )
+        # get_payment_provider는 mock 아니면 toss만 돌려준다.
+        session = await create_toss_billing_auth_session(
+            db=db,
+            user=current_user,
+            tier=payload.tier,
+            success_url=success_url,
+            fail_url=cancel_url,
+        )
     except PaymentProviderUnavailable as exc:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from exc
 

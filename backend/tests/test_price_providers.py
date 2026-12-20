@@ -15,17 +15,6 @@ def setup_function():
     market_cache.setdefault("latest_context", {}).clear()
 
 
-def test_parse_stooq_csv_preserves_provider_dates():
-    csv_text = "Date,Open,High,Low,Close,Volume\n2026-05-31,1,2,1,10,100\n2026-06-02,1,2,1,12,100\n"
-
-    points = price_providers._parse_stooq_csv(csv_text)
-
-    assert points == [
-        {"date": "2026-05-31", "value": 10.0},
-        {"date": "2026-06-02", "value": 12.0},
-    ]
-
-
 def test_demo_default_live_tickers_include_dashboard_only_not_all(monkeypatch):
     configured_default = Settings.model_fields["MARKET_LIVE_TICKERS"].default
 
@@ -39,85 +28,6 @@ def test_demo_default_live_tickers_include_dashboard_only_not_all(monkeypatch):
     assert demo_market_data.is_live_market_ticker("NVDA")
     assert not demo_market_data.is_live_market_ticker("AAPL")
     assert not demo_market_data.is_live_market_ticker("^KQ11")
-
-
-def test_parse_stooq_csv_degrades_when_key_required():
-    assert price_providers._parse_stooq_csv("Get your apikey: open stooq") == []
-
-
-def test_parse_stooq_challenge_detects_pow_html():
-    html = (
-        '<script>(async()=>{const c="SEED123",d=4,t="0".repeat(d);'
-        'await fetch("/__verify",{method:"POST"})})()</script>'
-    )
-
-    assert price_providers._parse_stooq_challenge(html) == ("SEED123", 4)
-
-
-def test_parse_stooq_challenge_returns_none_for_csv():
-    csv_text = "Date,Open,High,Low,Close,Volume\n2026-06-01,1,2,1,19000,100\n"
-
-    assert price_providers._parse_stooq_challenge(csv_text) is None
-
-
-def test_solve_stooq_challenge_finds_valid_nonce():
-    import hashlib
-
-    nonce = price_providers._solve_stooq_challenge("seed", 2)
-
-    assert hashlib.sha256(f"seed{nonce}".encode()).hexdigest().startswith("00")
-
-
-@pytest.mark.asyncio
-async def test_get_stooq_text_solves_pow_then_returns_csv(monkeypatch):
-    # 첫 GET은 PoW 챌린지 HTML, /__verify POST 후 두 번째 GET에서 CSV가 내려오는
-    # 실제 stooq 흐름을 가짜 httpx 클라이언트로 재현한다.
-    price_providers._failed_call_cache.clear()
-    price_providers._stooq_verify_cookies.clear()
-
-    challenge_html = (
-        '<script>(async()=>{const c="seed",d=2,t="0".repeat(d);'
-        'await fetch("/__verify",{method:"POST"})})()</script>'
-    )
-    csv_text = "Date,Open,High,Low,Close,Volume\n2026-06-01,1,2,1,19000,100\n"
-    calls = {"get": 0, "post": 0}
-
-    class FakeResponse:
-        def __init__(self, text):
-            self.text = text
-
-        def raise_for_status(self):
-            return None
-
-    class FakeClient:
-        def __init__(self, *args, **kwargs):
-            self.cookies = {"verify": "ok"}
-
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *args):
-            return False
-
-        async def get(self, url, params=None):
-            calls["get"] += 1
-            if calls["get"] == 1:
-                return FakeResponse(challenge_html)
-            return FakeResponse(csv_text)
-
-        async def post(self, url, data=None):
-            calls["post"] += 1
-            assert data["c"] == "seed"
-            assert isinstance(data["n"], int)
-            return FakeResponse("ok")
-
-    monkeypatch.setattr(price_providers.httpx, "AsyncClient", FakeClient)
-
-    text = await price_providers._get_stooq_text({"s": "^ndx", "i": "d", "apikey": "k"}, timeout=5)
-
-    assert text == csv_text
-    assert calls == {"get": 2, "post": 1}
-    assert price_providers._stooq_verify_cookies == {"verify": "ok"}
 
 
 def test_parse_fmp_history_preserves_provider_dates():
@@ -424,12 +334,7 @@ async def test_ixic_history_requires_fred_key(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_krw_fx_snapshot_has_no_change(monkeypatch):
-    # USD/KRW 등락 표시는 삭제됨: Stooq를 호출하지 않고 changePercent=0.
-    monkeypatch.setattr(price_providers.settings, "STOOQ_API_KEY", "test-key")
-    monkeypatch.setattr(price_providers.settings, "ENABLE_STOOQ_FALLBACK", True)
-
-    async def fail_stooq(*args, **kwargs):
-        raise AssertionError("Stooq must not be called for USD/KRW after change removal")
+    # USD/KRW 등락 표시는 삭제됨: changePercent=0.
 
     async def fake_get_json(provider, url, **kwargs):
         return {
@@ -438,7 +343,6 @@ async def test_krw_fx_snapshot_has_no_change(monkeypatch):
             "time_last_update_utc": "2026-06-10",
         }
 
-    monkeypatch.setattr(price_providers, "fetch_stooq_history", fail_stooq)
     monkeypatch.setattr(price_providers, "_get_json", fake_get_json)
 
     payload = await price_providers.fetch_market_snapshot("KRW=X", "FX")
@@ -510,38 +414,13 @@ async def test_market_history_uses_ticker_period_cache(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_fx_snapshot_falls_back_when_stooq_empty(monkeypatch):
-    monkeypatch.setattr(price_providers.settings, "ENABLE_STOOQ_FALLBACK", True)
-
-    async def fake_get_json(provider, url, **kwargs):
-        return {"rates": {"KRW": 1386.0}, "provider": "open.er-api.com"}
-
-    async def fake_stooq_history(ticker, period):
-        return price_providers._history_payload("KRW=X", [], unit="KRW")
-
-    monkeypatch.setattr(price_providers, "_get_json", fake_get_json)
-    monkeypatch.setattr(price_providers, "fetch_stooq_history", fake_stooq_history)
-
-    snapshot = await price_providers._fetch_fx_snapshot("KRW=X")
-
-    assert snapshot["currentPrice"] == 1386.0
-    assert snapshot["changePercent"] == 0.0
-    assert snapshot["provider_meta"]["change_source"] == "none"
-
-
 @pytest.mark.asyncio
-async def test_fx_snapshot_keeps_open_rate_without_stooq_fallback(monkeypatch):
-    monkeypatch.setattr(price_providers.settings, "ENABLE_STOOQ_FALLBACK", False)
-    monkeypatch.setattr(price_providers.settings, "STOOQ_API_KEY", None)
+async def test_fx_snapshot_keeps_open_rate_without_change(monkeypatch):
 
     async def fake_get_json(provider, url, **kwargs):
         return {"rates": {"KRW": 1386.0}, "provider": "open.er-api.com"}
 
-    async def fail_stooq_history(ticker, period):
-        raise AssertionError("Stooq must not be called without fallback flag or key")
-
     monkeypatch.setattr(price_providers, "_get_json", fake_get_json)
-    monkeypatch.setattr(price_providers, "fetch_stooq_history", fail_stooq_history)
 
     snapshot = await price_providers._fetch_fx_snapshot("KRW=X")
 
@@ -553,8 +432,6 @@ async def test_fx_snapshot_keeps_open_rate_without_stooq_fallback(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_fx_history_fallback_normalizes_open_er_api_rfc_date(monkeypatch):
-    monkeypatch.setattr(price_providers.settings, "ENABLE_STOOQ_FALLBACK", False)
-    monkeypatch.setattr(price_providers.settings, "STOOQ_API_KEY", None)
 
     async def fake_fx_snapshot(ticker):
         return {
@@ -576,108 +453,10 @@ async def test_fx_history_fallback_normalizes_open_er_api_rfc_date(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_stooq_history_uses_configured_timeout(monkeypatch):
-    monkeypatch.setattr(price_providers.settings, "STOOQ_API_KEY", "test-key")
-    monkeypatch.setattr(price_providers.settings, "ENABLE_STOOQ_FALLBACK", True)
-    monkeypatch.setattr(price_providers.settings, "STOOQ_FETCH_TIMEOUT_SECONDS", 20)
-    captured = {}
-
-    async def fake_get_stooq_text(params, *, timeout=10.0):
-        captured["params"] = params
-        captured["timeout"] = timeout
-        return "Date,Open,High,Low,Close,Volume\n2026-06-02,1,2,1,12,100\n"
-
-    monkeypatch.setattr(price_providers, "_get_stooq_text", fake_get_stooq_text)
-
-    payload = await price_providers.fetch_stooq_history("^GSPC", "1mo")
-
-    assert captured["params"]["s"] == "^spx"
-    assert captured["timeout"] == 20.0
-    assert payload["points"] == [{"date": "2026-06-02", "value": 12.0}]
-
-
 @pytest.mark.asyncio
-async def test_stooq_history_returns_stale_cache_when_refresh_fails(monkeypatch):
-    monkeypatch.setattr(price_providers.settings, "STOOQ_API_KEY", "test-key")
-    monkeypatch.setattr(price_providers.settings, "ENABLE_STOOQ_FALLBACK", True)
-    cache_key = "stooq:^GSPC:1mo"
-    stale_payload = price_providers._history_payload(
-        "^GSPC",
-        [{"date": "2026-06-01", "value": 5300.0}],
-    )
-    price_providers._history_cache[cache_key] = (
-        price_providers.monotonic() - price_providers.HISTORY_CACHE_TTL_SECONDS - 1,
-        stale_payload,
-    )
-
-    async def failing_get_stooq_text(*args, **kwargs):
-        raise TimeoutError("stooq timeout")
-
-    monkeypatch.setattr(price_providers, "_get_stooq_text", failing_get_stooq_text)
-
-    payload = await price_providers.fetch_stooq_history("^GSPC", "1mo")
-
-    assert payload == stale_payload
-
-
 @pytest.mark.asyncio
-async def test_stooq_history_disabled_by_default(monkeypatch):
-    monkeypatch.setattr(price_providers.settings, "STOOQ_API_KEY", "test-key")
-    monkeypatch.setattr(price_providers.settings, "ENABLE_STOOQ_FALLBACK", False)
-
-    async def fail_get_stooq_text(*args, **kwargs):
-        raise AssertionError("Stooq provider should not be called by default")
-
-    monkeypatch.setattr(price_providers, "_get_stooq_text", fail_get_stooq_text)
-
-    payload = await price_providers.fetch_stooq_history("^GSPC", "1mo")
-
-    assert payload["points"] == []
-    assert payload["legacy"] == []
-
-
 @pytest.mark.asyncio
-async def test_stooq_history_does_not_cache_empty_result(monkeypatch):
-    # 빈 파싱 결과를 12h 캐시에 넣으면 일시적 실패가 종일 0으로 고착된다.
-    # 빈 결과는 캐시하지 않고 다음 호출이 곧바로 live 재시도하도록 둔다.
-    monkeypatch.setattr(price_providers.settings, "STOOQ_API_KEY", "test-key")
-    monkeypatch.setattr(price_providers.settings, "ENABLE_STOOQ_FALLBACK", True)
-    cache_key = "stooq:^NDX:1mo"
-
-    async def empty_get_stooq_text(params, *, timeout=10.0):
-        return "Get your apikey: open stooq"
-
-    monkeypatch.setattr(price_providers, "_get_stooq_text", empty_get_stooq_text)
-
-    payload = await price_providers.fetch_stooq_history("^NDX", "1mo")
-
-    assert payload["points"] == []
-    # 핵심: 빈 payload가 12h 히스토리 캐시에 남지 않아야 한다.
-    assert cache_key not in price_providers._history_cache
-
-
 @pytest.mark.asyncio
-async def test_stooq_history_reuses_last_good_when_parse_empties(monkeypatch):
-    # 직전 유효값이 있으면 빈 파싱 시 그 값을 유지한다(0으로 떨어뜨리지 않음).
-    monkeypatch.setattr(price_providers.settings, "STOOQ_API_KEY", "test-key")
-    monkeypatch.setattr(price_providers.settings, "ENABLE_STOOQ_FALLBACK", True)
-    cache_key = "stooq:^NDX:1mo"
-    good = price_providers._history_payload("^NDX", [{"date": "2026-06-09", "value": 29500.0}])
-    price_providers._history_cache[cache_key] = (
-        price_providers.monotonic() - price_providers.HISTORY_CACHE_TTL_SECONDS - 1,
-        good,
-    )
-
-    async def empty_get_stooq_text(params, *, timeout=10.0):
-        return "Get your apikey: open stooq"
-
-    monkeypatch.setattr(price_providers, "_get_stooq_text", empty_get_stooq_text)
-
-    payload = await price_providers.fetch_stooq_history("^NDX", "1mo")
-
-    assert payload["points"] == [{"date": "2026-06-09", "value": 29500.0}]
-
-
 @pytest.mark.asyncio
 async def test_finnhub_stock_snapshot_keeps_quote_when_optional_sources_fail(monkeypatch):
     async def fake_get_json(provider, url, **kwargs):
@@ -687,16 +466,14 @@ async def test_finnhub_stock_snapshot_keeps_quote_when_optional_sources_fail(mon
     async def failing_market_cap(symbol):
         raise TimeoutError("profile timeout")
 
-    async def failing_stooq_history(ticker, period):
-        raise TimeoutError("stooq timeout")
+    async def failing_history(ticker, period):
+        raise TimeoutError("history timeout")
 
     monkeypatch.setattr(price_providers.settings, "FINNHUB_API_KEY", "test-key")
-    monkeypatch.setattr(price_providers.settings, "ENABLE_STOOQ_FALLBACK", True)
     monkeypatch.setattr(price_providers, "_get_json", fake_get_json)
     monkeypatch.setattr(price_providers, "_fetch_finnhub_profile_market_cap", failing_market_cap)
     monkeypatch.setattr(price_providers, "_fetch_fmp_profile_market_cap", failing_market_cap)
-    monkeypatch.setattr(price_providers, "fetch_fmp_history", failing_stooq_history)
-    monkeypatch.setattr(price_providers, "fetch_stooq_history", failing_stooq_history)
+    monkeypatch.setattr(price_providers, "fetch_fmp_history", failing_history)
 
     snapshot = await price_providers._fetch_finnhub_stock_snapshot("NVDA")
 
@@ -729,7 +506,6 @@ async def test_finnhub_stock_snapshot_falls_back_to_fmp_quote_when_finnhub_502(m
         raise TimeoutError("history timeout")
 
     monkeypatch.setattr(price_providers.settings, "FINNHUB_API_KEY", "test-key")
-    monkeypatch.setattr(price_providers.settings, "ENABLE_STOOQ_FALLBACK", False)
     monkeypatch.setattr(price_providers, "_get_json", failing_get_json)
     monkeypatch.setattr(price_providers, "_fetch_fmp_quote_snapshot", fake_fmp_quote)
     monkeypatch.setattr(price_providers, "_fetch_finnhub_profile_market_cap", failing_market_cap)
@@ -767,7 +543,6 @@ async def test_finnhub_stock_snapshot_falls_back_to_history_last_close(monkeypat
         )
 
     monkeypatch.setattr(price_providers.settings, "FINNHUB_API_KEY", "test-key")
-    monkeypatch.setattr(price_providers.settings, "ENABLE_STOOQ_FALLBACK", False)
     monkeypatch.setattr(price_providers, "_get_json", failing_get_json)
     monkeypatch.setattr(price_providers, "_fetch_fmp_quote_snapshot", empty_fmp_quote)
     monkeypatch.setattr(price_providers, "_fetch_finnhub_profile_market_cap", failing_market_cap)
@@ -827,10 +602,10 @@ async def test_market_snapshot_does_not_cache_zero_price_without_stale(monkeypat
 async def test_market_price_collection_mocks_non_live_tickers(monkeypatch):
     monkeypatch.setattr(market_service.settings, "MARKET_LIVE_TICKERS", "NVDA")
 
-    async def fail_fetch_asset_data(*args, **kwargs):
+    async def fail_provider(*args, **kwargs):
         raise AssertionError("non-live ticker should not call a provider")
 
-    monkeypatch.setattr(market_service, "fetch_asset_data", fail_fetch_asset_data)
+    monkeypatch.setattr(market_service, "fetch_market_snapshot", fail_provider)
 
     group_name, results = await market_service._collect_prices_group(
         "us_top10",

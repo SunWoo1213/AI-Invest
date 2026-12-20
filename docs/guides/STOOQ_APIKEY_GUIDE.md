@@ -1,5 +1,7 @@
 # Stooq apikey 발급 및 연결 가이드
 
+> **2026-12-20 — Stooq 코드와 설정을 모두 삭제했다(PR-0).** 아래 절차는 더 이상 동작하지 않는다. 기록용으로만 남긴다. 근거: [pr-0-dead-code-cleanup-2026-12-20.md](../harness/records/project/pr-0-dead-code-cleanup-2026-12-20.md)
+
 > **2026-06-10 업데이트 — Stooq는 라이브 기본 경로에서 더 이상 사용하지 않는다.**
 > Stooq 무료 apikey CSV 경로가 막혀(새 키로도 모든 심볼이 빈 200 응답, PoW는 성공) 신뢰할 수 없게 되었다.
 > - **나스닥 지수**는 FRED NASDAQ Composite(`NASDAQCOM`, 티커 `^IXIC`)로 이전했다(`FRED_API_KEY` 사용).
