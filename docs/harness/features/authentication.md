@@ -99,3 +99,7 @@ Document variable names only. Do not write actual client IDs, JWT secrets, token
 - Existing databases should be aligned through the current Alembic workflow before production-like startup, especially for auth-related user columns such as `users.google_sub`.
 - Auth tests are not yet documented as present.
 - Auth UI now uses the shared frontend API client; future auth API additions should keep using `frontend/src/utils/apiClient.js`.
+
+2026-12-18: `ENVIRONMENT` 기본값이 `production`으로 바뀌어, `ENVIRONMENT=development`를 명시하지 않으면 `SECRET_KEY`가 비어 있을 때 시작이 실패한다. JWT 서명 방식·비밀번호 처리·로그인 흐름은 바뀌지 않았다.
+
+- `docs/harness/records/project/p0-security-hotfix-implementation-2026-12-18.md`

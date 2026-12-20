@@ -175,3 +175,7 @@ Supported groups include major indices, US/Korean stocks, bonds, commodities, an
 - Full scheduled report coverage is intentionally not enabled; changing `REPORT_SCHEDULER_COVERAGE` away from `conservative` currently logs a warning and still avoids broad seeding because broader LLM/API usage needs product approval.
 - The report scheduler now wakes every 6 hours and uses a 6-hour per-asset cooldown, but coverage is limited to the configured representative ticker list.
 - Startup report jobs are delayed by `REPORT_SCHEDULER_STARTUP_DELAY_SECONDS` so broad market warm-up and provider queues can begin first. `ensure_price_cache_for_ticker()` still fills a single report target on cache miss, and US stock snapshots keep successful Finnhub quotes when optional profile/Stooq history calls fail. Provider key absence or primary quote outage still degrades to empty data/readiness block.
+
+2026-12-18: `GET /api/market/latest-context/{ticker}`의 `ticker`는 20자 이하, `^[A-Za-z0-9.^=\-]+$` 형식만 받는다(아니면 422). `MARKET_LIVE_TICKERS` 밖의 ticker는 `demo_mock` 결과를 캐시에 넣지 않는다(임의 ticker로 캐시를 키우는 경로 차단). provider 실패 시 `source_status`는 `failed: HTTP 429`처럼 분류값만 담고 예외 원문(요청 URL·키 포함)은 담지 않는다. FMP·Finnhub 키는 URL 문자열이 아니라 `params`로 넘긴다.
+
+- `docs/harness/records/project/p0-security-hotfix-implementation-2026-12-18.md`

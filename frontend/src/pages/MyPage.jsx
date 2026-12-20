@@ -60,8 +60,6 @@ const fallbackAssets = Object.entries(ASSET_NAMES).map(([symbol, name]) => ({
   categoryKey: null,
 }));
 
-const telegramManualHelp =
-  "Telegram bot과 먼저 대화를 시작한 뒤, 숫자 chat_id와 발급된 연결 코드를 함께 입력해 검증합니다.";
 
 export default function MyPage() {
   const [searchParams] = useSearchParams();
@@ -216,24 +214,21 @@ export default function MyPage() {
 
   const requestTelegramCode = async () => {
     try {
-      const response = await apiClient.post("/api/notifications/channels/telegram/connect", {}, { headers });
-      setTelegramCode(response.data.verification_code || "");
-      setStatusMessage(response.data.message || telegramManualHelp);
-      setStatusMessage("Telegram 연결 코드가 발급되었습니다. 봇과 대화 후 코드를 전송하세요.");
-      setStatusMessage(response.data.message || telegramManualHelp);
+      const response = await apiClient.post(
+        "/api/notifications/channels/telegram/connect",
+        { chat_id: telegramChatId },
+        { headers }
+      );
+      setStatusMessage(response.data.message || "Telegram으로 확인 코드를 보냈습니다.");
       await reloadChannels();
     } catch (error) {
-      setStatusMessage(error?.response?.data?.detail || "Telegram 연결 코드를 만들지 못했습니다.");
+      setStatusMessage(error?.response?.data?.detail || "Telegram 확인 코드를 보내지 못했습니다.");
     }
   };
 
   const verifyTelegram = async () => {
     try {
-      await apiClient.post(
-        "/api/notifications/channels/telegram/verify",
-        { code: telegramCode, chat_id: telegramChatId },
-        { headers }
-      );
+      await apiClient.post("/api/notifications/channels/telegram/verify", { code: telegramCode }, { headers });
       setStatusMessage("Telegram 채널을 연결했습니다.");
       setTelegramCode("");
       setTelegramChatId("");
@@ -449,22 +444,9 @@ export default function MyPage() {
               ) : (
                 <div className="mt-3 space-y-2">
                   <p className="text-xs leading-5 text-slate-400">
-                    봇과 1회 대화한 뒤 받은 <span className="text-slate-200">숫자 chat_id</span>를 입력하세요. 먼저 코드를 발급받아 봇에게 전송한 후 검증합니다.
+                    봇과 먼저 대화를 시작한 뒤 <span className="text-slate-200">숫자 chat_id</span>를 입력하고 코드를 받으세요. 봇이 보낸 코드를 입력하면 연결됩니다.
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={requestTelegramCode}
-                      className="rounded-md bg-slate-700 px-3 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-600"
-                    >
-                      코드 발급
-                    </button>
-                    <input
-                      value={telegramCode}
-                      onChange={(event) => setTelegramCode(event.target.value)}
-                      placeholder="연결 코드"
-                      className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
-                    />
                     <input
                       value={telegramChatId}
                       onChange={(event) => setTelegramChatId(event.target.value)}
@@ -474,8 +456,22 @@ export default function MyPage() {
                     />
                     <button
                       type="button"
+                      onClick={requestTelegramCode}
+                      disabled={!telegramChatId}
+                      className="rounded-md bg-slate-700 px-3 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-600 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      코드 받기
+                    </button>
+                    <input
+                      value={telegramCode}
+                      onChange={(event) => setTelegramCode(event.target.value)}
+                      placeholder="봇이 보낸 코드"
+                      className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                    />
+                    <button
+                      type="button"
                       onClick={verifyTelegram}
-                      disabled={!telegramCode || !telegramChatId}
+                      disabled={!telegramCode}
                       className="rounded-md bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       확인

@@ -18,6 +18,16 @@ _SENSITIVE_QUERY_PARAM = re.compile(
 )
 
 
+def error_label(exc: BaseException) -> str:
+    """응답·프롬프트에 실어도 안전한 실패 분류값. 예외 원문(요청 URL 포함)은 쓰지 않는다."""
+    status_code = getattr(getattr(exc, "response", None), "status_code", None)
+    if isinstance(status_code, int):
+        return f"HTTP {status_code}"
+    if isinstance(exc, TimeoutError) or "Timeout" in type(exc).__name__:
+        return "timeout"
+    return type(exc).__name__
+
+
 def redact_secrets(value: object, extra_secrets: Iterable[str] | None = None) -> str:
     """문자열로 변환한 뒤 민감 정보를 ``***``로 치환한다.
 

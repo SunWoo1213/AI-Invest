@@ -18,7 +18,7 @@ Google 최초 가입 시에는 Gmail welcome email을 한 번 시도한다. Emai
 
 ## Ownership Map
 
-2026-06-08 implementation note: Gmail delivery now exposes secret-safe configuration diagnostics through the notification test response. Telegram verification is the manual numeric `chat_id` flow; this backend still does not process Telegram inbound `/start <code>` webhook messages.
+2026-06-08 implementation note: Gmail delivery now exposes secret-safe configuration diagnostics through the notification test response. Telegram verification is the numeric `chat_id` flow; this backend still does not process Telegram inbound `/start <code>` webhook messages. 2026-12-18: the code is now sent by the bot to the submitted `chat_id` and is not returned in the API response.
 
 - Backend models: `backend/app/models.py`
 - Backend schemas: `backend/app/schemas.py`
@@ -41,7 +41,7 @@ Google 최초 가입 시에는 Gmail welcome email을 한 번 시도한다. Emai
 5. Digest 이벤트는 자산별 개별 메시지가 아니라 검증되고 수신 동의된 Telegram/email 채널별 1건이다.
 6. 같은 사용자/채널/날짜/정시 슬롯은 `digest:{user_id}:{YYYYMMDD}:{HHMM}` dedupe key로 한 번만 생성한다.
 7. Digest 본문은 cache item의 외부 뉴스 URL이나 report 본문을 싣지 않고 자산 상세 페이지로 안내한다.
-8. Telegram 발송 adapter는 저장된 숫자 `chat_id`로 Telegram Bot API `sendMessage`를 호출한다. 현재 연결 방식은 webhook 자동 수신이 아니라 수동 `chat_id` 입력이다.
+8. Telegram 발송 adapter는 저장된 숫자 `chat_id`로 Telegram Bot API `sendMessage`를 호출한다. 현재 연결 방식은 webhook 자동 수신이 아니라 수동 `chat_id` 입력이다. 2026-12-18부터 순서는 `connect {chat_id}` → 봇이 그 chat으로 코드 발송(실패 시 503) → `verify {code}`이며, 인증되는 대상은 코드를 보낸 저장된 `chat_id`다.
 9. Email 발송 adapter는 Gmail API만 지원한다. Gmail 설정이 없거나 provider가 `gmail`이 아니면 failed 이력으로 남긴다.
 10. Email 채널 인증 코드는 API 응답으로 노출하지 않고 Gmail로 발송한다. Gmail 발송 실패 시 인증 요청은 `503`으로 실패하며 channel 상태는 재요청 가능한 pending/delivery failure 상태로 남는다.
 11. Welcome message는 Google 최초 가입의 email 채널 또는 각 알림 채널의 최초 검증 완료 시점에 즉시 발송을 시도하며, 실패가 가입/채널 검증 성공 응답을 막지 않는다.
@@ -119,4 +119,11 @@ Runtime variables are documented by name only: `ENABLE_NOTIFICATION_SCHEDULER`, 
 
 As of `docs/harness/records/user-features/mypage-profile-implementation-2026-06-02.md`, `/mypage` provides Telegram and Google Mail consent toggles through `PUT /api/notifications/preferences`. The legacy `/settings/notifications` route renders the same MyPage screen. Turning off consent does not delete channel connection records.
 
-As of `docs/harness/records/notifications/notification-channel-inline-setup-implementation-2026-06-04.md`, `/mypage`의 "수신 동의" 섹션은 각 토글 아래에 채널 연결·검증·해제 인라인 UI를 함께 제공한다. Telegram은 `channels/telegram/connect`→`verify`(숫자 chat_id 입력), Email은 `channels/email/verify`→`confirm`(Gmail 코드)으로 검증하고, 각각 DELETE로 해제한다. 연결된 destination은 화면에서 마스킹 표시된다. `frontend/src/pages/NotificationsSettings.jsx`는 동일 기능을 가지지만 라우팅되지 않는 사장 코드이며, 삭제는 별도 승인 대상이다.
+As of `docs/harness/records/notifications/notification-channel-inline-setup-implementation-2026-06-04.md`, `/mypage`의 "수신 동의" 섹션은 각 토글 아래에 채널 연결·검증·해제 인라인 UI를 함께 제공한다. Telegram은 `channels/telegram/connect`(숫자 chat_id 입력 → 봇이 코드 발송)→`verify`(코드만 입력), Email은 `channels/email/verify`→`confirm`(Gmail 코드)으로 검증하고, 각각 DELETE로 해제한다. 연결된 destination은 화면에서 마스킹 표시된다. `frontend/src/pages/NotificationsSettings.jsx`는 동일 기능을 가지지만 라우팅되지 않는 사장 코드이며, 삭제는 별도 승인 대상이다.
+
+2026-12-18 보안 수정(`docs/harness/records/project/p0-security-hotfix-implementation-2026-12-18.md`):
+- Email 확인은 코드를 보낸 주소만 인증한다. 확인 요청의 `email`이 다르면 400이고 연결은 미인증으로 남는다.
+- Telegram 연결 코드는 응답에 싣지 않고 봇이 입력된 `chat_id`로 보낸다. 다른 사람의 `chat_id`를 넣어도 그 chat의 주인만 코드를 받는다.
+- 인증 코드 재요청은 채널별 60초 쿨다운(429). 발송이 실패한(`delivery_failed`) 코드는 쿨다운에서 빠진다.
+
+- `docs/harness/records/project/p0-security-hotfix-implementation-2026-12-18.md`

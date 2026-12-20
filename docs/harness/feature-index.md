@@ -6,10 +6,8 @@ This index tells future harness agents which feature document to read before cha
 
 ## Documentation Workflow
 
-- Agent entry points: `AGENTS.md` (Codex / single source of truth), `CLAUDE.md` (Claude Code, imports `AGENTS.md` via `@AGENTS.md`)
-- Claude Code harness tooling: `.claude/settings.json`, `.claude/commands/`, `.claude/agents/`
-- Claude Code harness integration record: `docs/harness/records/project/claude-code-harness-integration-2026-06-02.md`
-- Documentation guide: `docs/harness/feature-documentation-guide.md`
+- 2026-12-19: 하네스 규칙(`AGENTS.md`, 폴더별 `DEVELOPMENT_DIRECTION.md`, `.claude/commands/`, `.claude/agents/`, `.codex/agents/`, 문서화 가이드)을 삭제했다. 아래 기능 문서와 변경 기록은 참고 이력으로 남는다. (`docs/harness/records/project/harness-policy-removal-2026-12-19.md`)
+- Claude Code 설정: `CLAUDE.md`(최소판), `.claude/settings.json`(`.env` 읽기 차단 등 권한 규칙)
 - Error casebook (지금까지의 오류 사례 모음, 신규 오류 발생 시 누적): `docs/harness/error-casebook-2026-06-03.md`
 - Architecture overview: `docs/architecture/ARCHITECTURE.md`
 - Repository structure map: `docs/architecture/PROJECT_STRUCTURE_ANALYSIS.md`
@@ -19,6 +17,9 @@ This index tells future harness agents which feature document to read before cha
 - Repository docs reorganization record: `docs/harness/records/project/repository-docs-reorganization-2026-09-17.md`
 - print 로그 정리·datetime.utcnow() 교체: `docs/harness/records/project/logging-and-utcnow-cleanup-2026-09-19.md`
 - GitHub Actions 백엔드 테스트 CI 추가·환경 의존 테스트 수정: `docs/harness/records/project/ci-backend-tests-2026-09-19.md`
+- 함수 단위 구조 분석·개선 우선순위: `docs/architecture/FUNCTION_LEVEL_ANALYSIS.md` (기록: `docs/harness/records/project/function-level-structure-analysis-2026-12-18.md`)
+- P0 보안 수정(키 노출·결제 기본값·알림 채널 인증·eval·CORS/SECRET_KEY 기본값): 계획 `docs/harness/records/project/p0-security-hotfix-plan-2026-12-18.md`, 구현 `docs/harness/records/project/p0-security-hotfix-implementation-2026-12-18.md`
+- P1~P4 해결 계획(독립 검토 반영): `docs/harness/records/project/issue-remediation-plan-2026-12-19.md`, 검토 기록 `docs/harness/records/project/issue-remediation-plan-review-2026-12-19.md`
 - AI 리포트 생성 반복 측정(통과율·비용): `docs/harness/records/ai-report/report-generation-measurement-2026-09-19.md`
 - LLM 편집장 프롬프트에 오늘 날짜·데이터 기준 시각·알려진 한계 제공(재측정 포함): `docs/harness/records/ai-report/report-evaluator-date-context-2026-09-19.md`
 - Project structure documentation update: `docs/harness/records/project/project-structure-documentation-update-2026-06-02.md`

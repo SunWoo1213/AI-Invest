@@ -132,7 +132,7 @@ AI 리포트 scheduler나 알림 scheduler를 켜면 외부 API와 LLM 비용이
 4. `ALGORITHM`은 `HS256`을 유지한다.
 5. `ACCESS_TOKEN_EXPIRE_MINUTES`는 로그인 유지 정책으로 정한다. 기본값 `10080`은 7일이다.
 
-처음 실행에서는 `ENVIRONMENT=development`를 권장한다. `production`으로 바꾼다고 앱이 자동으로 배포 환경이 되는 것은 아니며, CORS, DB, migration, scheduler 정책까지 함께 맞아야 한다.
+처음 실행에서는 `ENVIRONMENT=development`를 권장한다. 2026-12-18부터 **값을 비우면 `production`으로 동작한다.** 그래서 로컬에서 `ENVIRONMENT`를 생략하면 `SECRET_KEY`가 필수가 되고 localhost CORS origin이 허용 목록에서 빠진다. 로컬 개발은 반드시 `ENVIRONMENT=development`를 적는다. `production`으로 바꾼다고 앱이 자동으로 배포 환경이 되는 것은 아니며, CORS, DB, migration, scheduler 정책까지 함께 맞아야 한다.
 
 ### 2.3 2단계: frontend와 backend 주소 확인
 
@@ -293,7 +293,7 @@ ENABLE_LLM_REPORT_CRITICS=false
 
 ### 2.11 10단계: 결제 provider 값 준비
 
-결제 provider가 아직 확정되지 않았으면 결제 변수는 비워두고 mock 흐름만 사용할 수 있다.
+결제 provider가 아직 확정되지 않았으면 결제 변수는 비워둘 수 있다. 단 2026-12-18부터 `PAYMENT_PROVIDER`가 비었거나 `toss`·`mock`이 아니면 checkout·webhook이 503을 돌려준다(예전에는 mock으로 떨어져 결제 없이 유료 권한이 생겼다). 데모에서 mock 결제를 쓰려면 `PAYMENT_PROVIDER=mock`을 명시한다.
 
 mock 검증:
 
@@ -390,7 +390,7 @@ Gmail API:
 
 - `PROJECT_NAME`: FastAPI 앱 이름.
 - `API_V1_STR`: v1 API prefix. 현재 앱은 `/api/...` 라우트도 함께 사용한다.
-- `ENVIRONMENT`: `development`, `staging`, `production` 중 현재 런타임 구분값.
+- `ENVIRONMENT`: `development`, `staging`, `production` 중 현재 런타임 구분값. 기본값은 `production`이고, `development`일 때만 임시 `SECRET_KEY` 생성과 `LOCAL_CORS_ORIGINS` 허용이 켜진다.
 
 ## 4. Frontend public runtime
 
@@ -532,7 +532,7 @@ ENABLE_LLM_REPORT_CRITICS=false
 
 결제 provider가 확정되지 않았으면 provider 값은 비워둘 수 있다.
 
-- `PAYMENT_PROVIDER`: 실제 provider 이름.
+- `PAYMENT_PROVIDER`: `toss` 또는 `mock`. 비우거나 다른 값이면 결제가 막힌다(503).
 - `PAYMENT_WEBHOOK_SECRET`: provider webhook 서명 검증 secret.
 - `PAYMENT_PLUS_PLAN_ID`, `PAYMENT_PRO_PLAN_ID`: provider에 생성한 상품 또는 요금제 ID.
 - `PAYMENT_MOCK_CHECKOUT_BASE_URL`: mock checkout redirect base URL.

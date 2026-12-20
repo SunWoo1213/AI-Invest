@@ -6,6 +6,7 @@ from typing import Any
 import httpx
 
 from ..core.config import settings
+from ..core.log_sanitizer import error_label
 
 FMP_API_KEY = settings.FMP_API_KEY or ""
 FINNHUB_API_KEY = settings.FINNHUB_API_KEY or ""
@@ -49,10 +50,10 @@ async def fetch_fmp_financials_structured(ticker: str) -> dict[str, Any]:
     if not ticker or not FMP_API_KEY:
         return _empty_provider_payload("FMP", "missing", "FMP_API_KEY가 없어 FMP 재무 데이터를 수집하지 않았습니다.")
 
-    url = f"https://financialmodelingprep.com/api/v3/profile/{ticker}?apikey={FMP_API_KEY}"
+    url = f"https://financialmodelingprep.com/api/v3/profile/{ticker}"
     try:
         async with httpx.AsyncClient(timeout=15.0) as client:
-            response = await client.get(url)
+            response = await client.get(url, params={"apikey": FMP_API_KEY})
             response.raise_for_status()
             payload = response.json()
 
@@ -105,7 +106,7 @@ async def fetch_fmp_financials_structured(ticker: str) -> dict[str, Any]:
             "limitations": [] if items else ["FMP profile에서 사용 가능한 재무 항목이 없었습니다."],
         }
     except Exception as exc:
-        return _empty_provider_payload("FMP", "failed", f"FMP 재무 데이터 수집 실패: {exc}")
+        return _empty_provider_payload("FMP", "failed", f"FMP 재무 데이터 수집 실패: {error_label(exc)}")
 
 
 async def fetch_fmp_financials(ticker: str) -> str:
@@ -119,14 +120,12 @@ async def fetch_finnhub_news_structured(ticker: str) -> dict[str, Any]:
 
     today = datetime.now().date()
     week_ago = today - timedelta(days=7)
-    url = (
-        "https://finnhub.io/api/v1/company-news"
-        f"?symbol={ticker}&from={week_ago.isoformat()}&to={today.isoformat()}&token={FINNHUB_API_KEY}"
-    )
+    url = "https://finnhub.io/api/v1/company-news"
+    params = {"symbol": ticker, "from": week_ago.isoformat(), "to": today.isoformat(), "token": FINNHUB_API_KEY}
 
     try:
         async with httpx.AsyncClient(timeout=15.0) as client:
-            response = await client.get(url)
+            response = await client.get(url, params=params)
             response.raise_for_status()
             payload = response.json()
 
@@ -161,7 +160,7 @@ async def fetch_finnhub_news_structured(ticker: str) -> dict[str, Any]:
             "limitations": [] if items else ["Finnhub 뉴스 항목에 제목/요약이 없습니다."],
         }
     except Exception as exc:
-        return _empty_provider_payload("Finnhub", "failed", f"Finnhub 뉴스 수집 실패: {exc}")
+        return _empty_provider_payload("Finnhub", "failed", f"Finnhub 뉴스 수집 실패: {error_label(exc)}")
 
 
 async def fetch_finnhub_news(ticker: str) -> str:
@@ -237,7 +236,7 @@ async def fetch_coingecko_data_structured(ticker: str) -> dict[str, Any]:
             "limitations": [] if items else ["CoinGecko 응답에 사용 가능한 가격 항목이 없습니다."],
         }
     except Exception as exc:
-        return _empty_provider_payload("CoinGecko", "failed", f"CoinGecko 데이터 수집 실패: {exc}")
+        return _empty_provider_payload("CoinGecko", "failed", f"CoinGecko 데이터 수집 실패: {error_label(exc)}")
 
 
 async def fetch_coingecko_data(ticker: str) -> str:

@@ -1,3 +1,6 @@
+import ast
+import operator
+
 from langchain_core.tools import tool
 from langchain_community.tools import DuckDuckGoSearchResults
 
@@ -18,18 +21,35 @@ def search_tool(query: str) -> str:
             "Do not guess; use only the market data already provided."
         )
 
+_BINARY_OPS = {
+    ast.Add: operator.add,
+    ast.Sub: operator.sub,
+    ast.Mult: operator.mul,
+    ast.Div: operator.truediv,
+}
+_UNARY_OPS = {ast.UAdd: operator.pos, ast.USub: operator.neg}
+_MAX_EXPRESSION_LENGTH = 200
+
+
+def _evaluate(node: ast.AST) -> float:
+    if isinstance(node, ast.Constant) and type(node.value) in (int, float):
+        return node.value
+    if isinstance(node, ast.BinOp) and type(node.op) in _BINARY_OPS:
+        return _BINARY_OPS[type(node.op)](_evaluate(node.left), _evaluate(node.right))
+    if isinstance(node, ast.UnaryOp) and type(node.op) in _UNARY_OPS:
+        return _UNARY_OPS[type(node.op)](_evaluate(node.operand))
+    raise ValueError("only numbers, + - * / and parentheses are allowed")
+
+
 @tool
 def calculator_tool(expression: str) -> str:
-    """Calculate the result of a mathematical expression. Input the mathematical formula as a string (e.g. '150 * 1.2')."""
+    """Calculate the result of an arithmetic expression using + - * / and parentheses (e.g. '150 * 1.2')."""
+    if len(expression) > _MAX_EXPRESSION_LENGTH:
+        return "Error: Expression is too long."
     try:
-        # Warning: eval is used here simply for the clone scope. In production, use numexpr or ast.literal_eval.
-        allowed_chars = set("0123456789+-*/(). ")
-        if not all(c in allowed_chars for c in expression):
-            return "Error: Invalid characters in expression."
-        
-        result = eval(expression)
-        return str(result)
-    except Exception as e:
-        return f"Error computing expression: {e}"
+        return str(_evaluate(ast.parse(expression, mode="eval").body))
+    except (SyntaxError, ValueError, ZeroDivisionError, OverflowError) as exc:
+        return f"Error computing expression: {exc}"
+
 
 tools = [search_tool, calculator_tool]

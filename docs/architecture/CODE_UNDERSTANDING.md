@@ -2,7 +2,7 @@
 
 > 최초 작성: 2026-06-10
 > 목적: `Project_Finance` 저장소를 처음 보는 사람(개발자·하네스 에이전트)이 **전체 구조와 데이터 흐름을 한 번에 이해**하도록 돕는 단일 안내 문서.
-> 이 문서는 요약 지도이며, 세부 규칙과 최신 변경 이력은 [AGENTS.md](../../AGENTS.md), [docs/harness/feature-index.md](../harness/feature-index.md), 각 `docs/harness/features/*.md`가 진실의 소스이다. 문서와 코드가 충돌하면 **현재 코드가 우선**한다.
+> 이 문서는 요약 지도이며, 최신 변경 이력은 [docs/harness/feature-index.md](../harness/feature-index.md), 각 `docs/harness/features/*.md`가 진실의 소스이다. 문서와 코드가 충돌하면 **현재 코드가 우선**한다.
 
 ---
 
@@ -62,8 +62,7 @@ Project_Finance/
 ├─ scripts/                       # 환경변수 문서 동기화 검사기, test_api.py·test_db.py 수동 점검 헬퍼
 ├─ docker-compose.yml             # PostgreSQL 서비스
 ├─ README.md                      # 프로젝트 소개 (포트폴리오)
-├─ AGENTS.md / CLAUDE.md          # 하네스 운영 규칙 (단일 진실 소스)
-└─ DEVELOPMENT_DIRECTION.md       # 개발 방향/주의점 (폴더별로도 존재)
+└─ CLAUDE.md                      # 스택·명령·.env 금지 (최소판)
 ```
 
 ---
@@ -140,7 +139,7 @@ FastAPI 앱을 조립하고 lifespan에서 다음을 수행한다.
 | 즐겨찾기 | [favorite_service.py](../../backend/app/services/favorite_service.py) | 목록·추가·삭제·대량 import |
 | 프로필 | [profile_service.py](../../backend/app/services/profile_service.py) | 닉네임 검증·중복 확인·업데이트 |
 
-> 규칙: **비즈니스 로직은 서비스에, 라우트 핸들러는 얇게 유지**한다 ([AGENTS.md](../../AGENTS.md) §4).
+> 규칙: **비즈니스 로직은 서비스에, 라우트 핸들러는 얇게 유지**한다.
 
 ### 3.4 스케줄러 (APScheduler)
 
@@ -171,7 +170,7 @@ writer_node → report_format_validator → fact_checker → qualitative_claim_c
 
 품질 게이트: 포맷 검증 → 숫자 사실 검증(근거 없는 숫자 차단) → 정성적 주장 검증 → 최종 평가. 결과는 `AIReport` 테이블에 품질 메타데이터와 함께 저장된다.
 
-> **중요 규칙** ([AGENTS.md](../../AGENTS.md) §14): 사용자/챗봇 요청은 리포트를 **실시간 생성하지 않는다**. 스케줄러가 만든 **저장된 리포트만 읽는다.**
+> **중요 규칙**: 사용자/챗봇 요청은 리포트를 **실시간 생성하지 않는다**. 스케줄러가 만든 **저장된 리포트만 읽는다.**
 
 ### 3.6 데이터 모델 — [backend/app/models.py](../../backend/app/models.py)
 
@@ -197,7 +196,7 @@ writer_node → report_format_validator → fact_checker → qualitative_claim_c
 
 핵심 안전장치 (모두 [chat_service.py](../../backend/app/services/chat_service.py)·[chat_llm.py](../../backend/app/services/chat_llm.py)·[chat_grounding.py](../../backend/app/services/chat_grounding.py)):
 
-1. **리포트 생성 금지** — 챗봇에는 리포트 생성 도구가 없다. 저장된 리포트 요약(`_summarize_report`)만 전달하며, 없으면 "아직 저장된 리포트가 없다"고 안내한다([AGENTS.md](../../AGENTS.md) §14 준수).
+1. **리포트 생성 금지** — 챗봇에는 리포트 생성 도구가 없다. 저장된 리포트 요약(`_summarize_report`)만 전달하며, 없으면 "아직 저장된 리포트가 없다"고 안내한다.
 2. **Grounding 한정** — LLM은 호출부가 모은 grounding(자산 후보, 카테고리, 캐시 시세, 시장 스냅샷, 저장 리포트 요약)에 있는 사실만 쓰도록 시스템 프롬프트로 강제한다. 모르면 모른다고 답한다.
 3. **수치 가드** (`CHATBOT_GROUNDING_GUARD`) — `chat_grounding.guard_answer`가 근거 없는 가격/퍼센트 수치를 감지하면 답을 다시 쓰지 않고 confidence를 낮추고 "참고용" 경고 문구를 덧붙인다.
 4. **네비게이션 계약** — 액션 URL은 백엔드(호출부)가 결정적으로 만들고, LLM은 노출할 액션 인덱스만 고른다. 백엔드는 직접 화면 이동을 하지 않고 actions만 반환한다.
@@ -210,7 +209,7 @@ writer_node → report_format_validator → fact_checker → qualitative_claim_c
 모든 알림은 [notification_service.py](../../backend/app/services/notification_service.py)에서 처리한다. 발송 채널은 `in_app`(즉시 sent 처리), `telegram`, `email` 세 가지다.
 
 **채널 연결·검증 흐름** (`NotificationChannelConnection`, 코드 30분 유효):
-- **Telegram** — `POST /api/notifications/channels/telegram/connect`로 인증 코드 발급 → 사용자가 봇과 대화 후 자신의 숫자 `chat_id`를 확인 → `/verify`에 코드+chat_id 제출(`verification_mode="manual_chat_id"`). 검증 성공 시 환영 알림 발송.
+- **Telegram** — 사용자가 봇과 먼저 대화한 뒤 숫자 `chat_id`를 `POST /api/notifications/channels/telegram/connect`에 제출 → 서버가 봇으로 그 chat에 인증 코드를 보냄(응답에는 코드 없음, 발송 실패 시 503) → `/verify`에 코드만 제출하면 저장된 `chat_id`가 인증됨. 인증 코드 재요청은 채널별 60초 쿨다운(429). 검증 성공 시 환영 알림 발송.
 - **Email(Gmail)** — `POST /api/notifications/channels/email/verify`가 인증 코드를 **Gmail로 발송** → `/confirm`에 코드 제출. 검증 성공 시 환영 알림 발송.
 
 **발송 구현**:
@@ -314,7 +313,7 @@ Pricing → POST /api/billing/checkout (provider=toss)
 - 빌링키 최종화 엔드포인트 `POST /api/billing/toss/billing-key`는 **HTTP 501 NOT_IMPLEMENTED**를 반환한다("승인된 billing 스키마 마이그레이션이 필요"). 즉 Toss로 카드 인증을 마쳐도 구독이 등록되지 않는다.
 - Toss 웹훅(`normalize_event`)은 tier/status/subscription_id를 채우지 않아 **구독 상태 전이가 일어나지 않는다**.
 - 정기 청구 스케줄러(`ENABLE_BILLING_SCHEDULER`)는 기본 비활성.
-- 따라서 실사용 결제 경로는 **mock(즉시 활성화)뿐**이며, 운영에서 `PAYMENT_PROVIDER`를 비워 두면 누구나 무료로 유료 권한을 얻으므로 주의([payment_service.py](../../backend/app/services/payment_service.py) `resolve_payment_provider_name` 주석).
+- 따라서 실사용 결제 경로는 **mock(즉시 활성화)뿐**이다. mock은 `PAYMENT_PROVIDER=mock`일 때만 동작하고, 비었거나 오타면 checkout·webhook이 503이다(2026-12-18 이전에는 미설정이 mock으로 떨어져 무료로 유료 권한이 생겼다. [payment_service.py](../../backend/app/services/payment_service.py) `resolve_payment_provider_name`).
 - 구독 취소(`POST /api/billing/cancel`)는 기간 말 취소 예약으로 동작한다.
 
 > 향후 Toss 결제를 완성하려면 billingKey·갱신 상태 저장용 스키마 마이그레이션 → `billing-key` 최종화 구현 → 웹훅 정규화·구독 전이 연결 순으로 작업해야 한다.
@@ -358,7 +357,7 @@ npm run build
 npm run dev
 ```
 
-변경 범위에 맞는 최소 검증 세트를 사용한다([AGENTS.md](../../AGENTS.md) §6):
+변경 범위에 맞는 최소 검증 세트를 사용한다:
 - 백엔드 API/서비스 → 관련 `pytest`.
 - 프론트 → `npm run lint`, `npm run build`.
 - 교차 변경 → 양쪽 모두.
@@ -368,46 +367,11 @@ npm run dev
 
 ---
 
-## 7. 작업 시 반드시 지킬 규칙 (요약)
-
-상세는 [AGENTS.md](../../AGENTS.md)·[CLAUDE.md](../../CLAUDE.md)가 진실의 소스다.
-
-1. `.env` 및 모든 시크릿(API 키, DB 비밀번호, JWT secret)을 출력·복사·커밋하지 않는다.
-2. 사용자 변경을 되돌리거나 파괴적 git 명령, 파일 삭제, DB/볼륨 드롭을 임의로 하지 않는다.
-3. 사용자/챗봇 요청은 AI 리포트를 실시간 생성하지 않는다. 저장된 스케줄 리포트만 읽는다([AGENTS.md](../../AGENTS.md) §14).
-4. 문서와 코드가 충돌하면 현재 코드를 기준으로 판단하고 구식 문서를 갱신한다.
-5. 비즈니스 로직은 서비스에, 라우트는 얇게. 기존 비동기 SQLAlchemy 패턴과 React+Vite 스타일을 유지한다.
-6. 코드를 의미 있게 바꾸면 `docs/harness/`에 한국어 변경 기록을 남기고 관련 feature 문서·`feature-index.md`를 갱신한다.
-
----
-
-## 8. 이 문서의 유지보수 규칙 (하네스 엔지니어링 연동)
-
-**이 문서(`docs/architecture/CODE_UNDERSTANDING.md`)는 저장소의 구조·데이터 흐름을 설명하는 상위 지도이므로, 코드 구조가 바뀌면 반드시 함께 최신화한다.** 하네스 워크플로우(plan → implement → verify → 문서화)의 문서화 단계에서 다음을 점검한다.
-
-다음 변경이 발생하면 **이 문서를 갱신해야 한다**:
-
-- **라우트/엔드포인트 추가·삭제·경로 변경** → §3.1, §3.2, §4.1 갱신.
-- **서비스/모듈 추가·이동·삭제** → §3.3, §3.5 및 §2 구조 트리 갱신.
-- **데이터 모델(테이블/주요 필드) 변경** → §3.6 갱신.
-- **스케줄러 작업/주기 변경** → §3.4 갱신.
-- **Zustand 스토어·핵심 유틸·페이지 변경** → §4 갱신.
-- **데이터 흐름(인증/시장/리포트/결제/알림)의 동작 방식 변경** → §5 갱신.
-- **기술 스택·빌드/실행 명령 변경** → §1, §6 갱신.
-
-갱신 절차 (기존 하네스 규율과 동일하게 동작):
-
-1. 코드 변경과 함께 이 문서의 해당 절을 수정한다. **문서화 없이 의미 있는 코드 변경을 끝내지 않는다.**
-2. 같은 변경에 대해 [docs/harness/](../harness/)에 한국어 변경 기록을 남기고, 관련 `docs/harness/features/*.md`와 [docs/harness/feature-index.md](../harness/feature-index.md)를 갱신한다(상세: [docs/harness/feature-documentation-guide.md](../harness/feature-documentation-guide.md)).
-3. 이 문서 상단의 "최초 작성" 줄 아래에 필요하면 마지막 갱신일을 적고, 변경 기록 링크를 §9에 추가한다.
-4. 시크릿·환경 변수 실제 값은 적지 않는다. 변수 이름만 문서화한다.
-
-> 이 규칙은 [CLAUDE.md](../../CLAUDE.md)의 "문서 동기화 규율" 절에도 연결되어 있다.
-
----
-
-## 9. 변경 기록 (이 문서의 이력)
+## 7. 변경 기록 (이 문서의 이력)
 
 - 2026-06-10: 최초 작성. 전체 구조·데이터 흐름 정리. (변경 기록: [docs/harness/records/project/code-understanding-doc-2026-06-10.md](../harness/records/project/code-understanding-doc-2026-06-10.md))
 - 2026-06-10: 챗봇(§3.8)·알림 Gmail/Telegram(§3.9) 상세 보강, Toss 결제 미구현 상태 명시(§1, §3.2, §3.3, §5.4). (변경 기록: [docs/harness/records/project/code-understanding-doc-chatbot-notification-toss-2026-06-10.md](../harness/records/project/code-understanding-doc-chatbot-notification-toss-2026-06-10.md))
 - 2026-09-17: 문서 재배치(`docs/architecture/`로 이동) 및 §2 구조 트리 갱신. (변경 기록: [repository-docs-reorganization-2026-09-17.md](../harness/records/project/repository-docs-reorganization-2026-09-17.md))
+- 2026-12-18: 함수 단위 상세 분석과 개선 우선순위는 별도 문서 [FUNCTION_LEVEL_ANALYSIS.md](FUNCTION_LEVEL_ANALYSIS.md)로 분리. (변경 기록: [function-level-structure-analysis-2026-12-18.md](../harness/records/project/function-level-structure-analysis-2026-12-18.md))
+- 2026-12-18: P0 보안 수정 반영 — Telegram 연결 순서(§3.9), 결제 provider 미설정 시 503(§5.4). (변경 기록: [p0-security-hotfix-implementation-2026-12-18.md](../harness/records/project/p0-security-hotfix-implementation-2026-12-18.md))
+- 2026-12-19: 하네스 규칙 문서(AGENTS.md, 폴더별 DEVELOPMENT_DIRECTION.md)와 하네스 명령·에이전트를 삭제하고 CLAUDE.md를 최소판으로 교체. (변경 기록: [harness-policy-removal-2026-12-19.md](../harness/records/project/harness-policy-removal-2026-12-19.md))

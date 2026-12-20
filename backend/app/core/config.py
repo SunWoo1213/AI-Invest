@@ -79,7 +79,8 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_ID: str | None = None
 
     # Deployment/runtime environment
-    ENVIRONMENT: str = "development"
+    # 기본값은 production이다. 개발 편의 동작(임시 SECRET_KEY, localhost CORS)은 명시적으로 development일 때만 켠다.
+    ENVIRONMENT: str = "production"
     BACKEND_CORS_ORIGINS: str = ""
     BACKEND_CORS_ORIGIN_REGEX: str | None = None
     LOCAL_CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
@@ -116,7 +117,7 @@ class Settings(BaseSettings):
     # drain across scheduler cycles. Concurrency is deliberately conservative:
     # data.go.kr rate-limits aggressively and returns a gateway block page
     # ("허용되지 않는 요청") under load, so default to 2 and only raise via env if
-    # the deployment tolerates it (see AGENTS.md section 9).
+    # the deployment tolerates it.
     DATA_GO_KR_FETCH_TIMEOUT_SECONDS: int = 25
     DATA_GO_KR_MAX_CONCURRENCY: int = 2
     FMP_FETCH_TIMEOUT_SECONDS: int = 10
@@ -145,7 +146,7 @@ class Settings(BaseSettings):
     # Chatbot LLM intent understanding. Default off so the rule-based path stays
     # the safe baseline and no OpenAI cost is incurred unless explicitly enabled.
     # The LLM path is tool-grounded and must never generate AI reports; it only
-    # reads stored scheduled reports (see AGENTS.md section 14).
+    # reads stored scheduled reports.
     ENABLE_LLM_CHATBOT: bool = False
     CHATBOT_LLM_MODEL: str = "gpt-4o-mini"
     CHATBOT_HISTORY_MAX_TURNS: int = 10
@@ -325,7 +326,10 @@ class Settings(BaseSettings):
 
     def cors_origins(self) -> list[str]:
         origins: list[str] = []
-        for raw_origins in (self.LOCAL_CORS_ORIGINS, self.BACKEND_CORS_ORIGINS):
+        sources = [self.BACKEND_CORS_ORIGINS]
+        if self.ENVIRONMENT == "development":
+            sources.insert(0, self.LOCAL_CORS_ORIGINS)
+        for raw_origins in sources:
             origins.extend(
                 origin.strip().rstrip("/")
                 for origin in raw_origins.split(",")

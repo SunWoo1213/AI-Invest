@@ -395,24 +395,24 @@ class TossPaymentsProvider(PaymentProvider):
 
 
 def resolve_payment_provider_name() -> str:
-    """설정된 결제 provider 이름을 'toss' 또는 'mock'으로 정규화한다.
+    """설정된 결제 provider 이름을 'toss', 'mock', 'disabled' 중 하나로 정규화한다.
 
-    `PAYMENT_PROVIDER=toss`로 명시된 경우에만 Toss로 동작하고, 그 외(mock 명시
-    또는 미설정 포함)는 모두 mock으로 본다. 결제 연동이 준비되지 않은 데모/미설정
-    환경에서도 "구독 시작"이 503으로 끊기지 않고 mock 즉시 구독 활성화 경로로
-    진입하도록 하기 위함이다.
-
-    주의: 이 폴백 때문에 운영에서 `PAYMENT_PROVIDER`를 비워 두면 누구나 무료로
-    유료 권한을 얻는다. 운영 배포에서는 반드시 `PAYMENT_PROVIDER=toss`를 설정한다.
+    mock은 `PAYMENT_PROVIDER=mock`으로 명시한 경우에만 쓴다. 미설정이나 오타는
+    'disabled'로 보고 결제 경로를 막는다. 설정 누락이 무료 유료권한으로 이어지지 않게 한다.
     """
     provider = (settings.PAYMENT_PROVIDER or "").strip().lower()
-    return "toss" if provider == "toss" else "mock"
+    if provider in ("toss", "mock"):
+        return provider
+    return "disabled"
 
 
 def get_payment_provider() -> PaymentProvider:
-    if resolve_payment_provider_name() == "toss":
+    provider = resolve_payment_provider_name()
+    if provider == "toss":
         return TossPaymentsProvider()
-    return MockPaymentProvider()
+    if provider == "mock":
+        return MockPaymentProvider()
+    raise PaymentProviderUnavailable("Payment provider is not configured. Set PAYMENT_PROVIDER to toss or mock.")
 
 
 def get_plan_id(tier: SubscriptionTier) -> str | None:

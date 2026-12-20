@@ -200,3 +200,7 @@ The report reason selector in `AssetDetail.jsx` does not change the API request 
 - Detail pages no longer trigger manual report generation on 404, so unsupported or not-yet-generated assets can show a pending report state until the scheduler produces a stored report.
 - Free users and users without loaded report entitlement now see a paywall and should not trigger report fetches from the detail page.
 - Remaining report-quality follow-ups are prioritized in `docs/harness/records/ai-report/report-quality-follow-up-plan-2026-05-31.md`.
+
+2026-12-18: 리포트 근거 수집 실패 사유(`limitations`, `source_status`)가 LLM 프롬프트에 들어가므로, 실패 사유에서 예외 원문을 빼고 `error_label()` 분류값만 남긴다. LangGraph `calculator_tool`은 `eval` 대신 AST 기반 사칙연산만 계산한다(거듭제곱·이름·호출 거부, 200자 제한). 사용자 요청이 리포트를 생성하는 경로는 이번 변경으로 생기지 않았다.
+
+- `docs/harness/records/project/p0-security-hotfix-implementation-2026-12-18.md`

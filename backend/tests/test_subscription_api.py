@@ -144,10 +144,8 @@ async def test_billing_checkout_rejects_free_tier_before_provider_work():
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("tier", ["PLUS", "PRO"])
-@pytest.mark.parametrize("provider", ["mock", None])
-async def test_billing_checkout_mock_activates_subscription_immediately(tier, provider, monkeypatch):
-    # 미설정(None)도 mock 즉시 활성화 경로로 들어간다 (resolve_payment_provider_name).
-    monkeypatch.setattr(settings, "PAYMENT_PROVIDER", provider)
+async def test_billing_checkout_mock_activates_subscription_immediately(tier, monkeypatch):
+    monkeypatch.setattr(settings, "PAYMENT_PROVIDER", "mock")
     engine, Session = await create_test_sessionmaker()
     async with Session() as db:
         user = User(email="mock-checkout@example.com", nickname="mock-checkout")
@@ -192,6 +190,42 @@ async def test_billing_checkout_mock_activates_subscription_immediately(tier, pr
         assert me_payload["status"] == "ACTIVE"
         assert me_payload["entitlements"]["can_view_reports"] is True
         assert me_payload["entitlements"]["can_use_chatbot"] is (tier == "PRO")
+    finally:
+        await engine.dispose()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("provider", [None, "", "tosss"])
+async def test_billing_checkout_without_configured_provider_grants_nothing(provider, monkeypatch):
+    # 미설정·오타는 mock으로 떨어지지 않는다. 결제 없이 유료 권한이 생기면 안 된다.
+    monkeypatch.setattr(settings, "PAYMENT_PROVIDER", provider)
+    engine, Session = await create_test_sessionmaker()
+    async with Session() as db:
+        user = User(email="unset-provider@example.com", nickname="unset-provider")
+        db.add(user)
+        await db.commit()
+        await db.refresh(user)
+        user_id = user.id
+
+    async def override_user():
+        return SimpleNamespace(id=user_id, email="unset-provider@example.com", nickname="unset-provider")
+
+    async def override_real_db():
+        async with Session() as db:
+            yield db
+
+    app = FastAPI()
+    app.include_router(billing.router)
+    app.dependency_overrides[billing.get_current_user] = override_user
+    app.dependency_overrides[billing.get_db] = override_real_db
+
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            response = await client.post("/api/billing/checkout", json={"tier": "PRO"})
+            assert response.status_code == 503
+            me_response = await client.get("/api/billing/me")
+
+        assert me_response.json()["tier"] == "FREE"
     finally:
         await engine.dispose()
 

@@ -186,50 +186,140 @@ async def test_email_verify_does_not_expose_code_when_gmail_delivery_fails(monke
         await engine.dispose()
 
 
-@pytest.mark.asyncio
-async def test_telegram_connect_contract_uses_manual_chat_id_flow():
-    engine, Session = await create_test_sessionmaker()
+async def _paid_user_app(Session):
     async with Session() as db:
         db.add(User(email="notify@example.com", nickname="notify"))
         await db.commit()
-
     await seed_paid_subscription(Session)
+    return build_notifications_app(Session)
 
-    app = build_notifications_app(Session)
+
+async def _stored_code(Session, channel):
+    async with Session() as db:
+        result = await db.execute(
+            select(NotificationChannelConnection).where(
+                NotificationChannelConnection.user_id == 1,
+                NotificationChannelConnection.channel == channel,
+            )
+        )
+        return result.scalar_one().verification_code
+
+
+@pytest.mark.asyncio
+async def test_telegram_code_is_sent_to_chat_and_not_returned(monkeypatch):
+    engine, Session = await create_test_sessionmaker()
+    app = await _paid_user_app(Session)
+    sent = []
+
+    async def fake_send_text(chat_id, text):
+        sent.append((chat_id, text))
+        return DeliveryResult(success=True)
+
+    async def fake_send_welcome(db, *, user_id, channel, destination):
+        return None
+
+    monkeypatch.setattr(notification_service, "_send_telegram_text", fake_send_text)
+    monkeypatch.setattr(notifications, "send_welcome_notification_for_channel", fake_send_welcome)
 
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            response = await client.post("/api/notifications/channels/telegram/connect", json={})
+            response = await client.post("/api/notifications/channels/telegram/connect", json={"chat_id": "12345"})
             assert response.status_code == 200
-            payload = response.json()
-            assert payload["verification_code"]
-            assert "manual chat_id" in payload["message"]
-            assert "/start" not in payload["message"]
+            assert response.json()["verification_code"] is None
+
+            code = await _stored_code(Session, "telegram")
+            assert sent and sent[0][0] == "12345" and code in sent[0][1]
+
+            verify = await client.post("/api/notifications/channels/telegram/verify", json={"code": code})
+            assert verify.status_code == 200
+            assert verify.json()["verified"] is True
+            assert verify.json()["destination"] == "12345"
     finally:
         await engine.dispose()
 
 
 @pytest.mark.asyncio
-async def test_telegram_verify_rejects_non_numeric_chat_id():
+async def test_telegram_connect_returns_503_when_bot_cannot_reach_chat(monkeypatch):
     engine, Session = await create_test_sessionmaker()
-    async with Session() as db:
-        db.add(User(email="notify@example.com", nickname="notify"))
-        await db.commit()
+    app = await _paid_user_app(Session)
 
-    await seed_paid_subscription(Session)
+    async def fake_send_text(chat_id, text):
+        return DeliveryResult(success=False, error_message="Forbidden: bot can't initiate conversation")
 
-    app = build_notifications_app(Session)
+    monkeypatch.setattr(notification_service, "_send_telegram_text", fake_send_text)
 
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            connect_response = await client.post("/api/notifications/channels/telegram/connect", json={})
-            code = connect_response.json()["verification_code"]
+            response = await client.post("/api/notifications/channels/telegram/connect", json={"chat_id": "12345"})
+            assert response.status_code == 503
+            assert "verification_code" not in response.text
+    finally:
+        await engine.dispose()
 
+
+@pytest.mark.asyncio
+async def test_telegram_connect_rejects_non_numeric_chat_id():
+    engine, Session = await create_test_sessionmaker()
+    app = await _paid_user_app(Session)
+
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
             response = await client.post(
-                "/api/notifications/channels/telegram/verify",
-                json={"code": code, "chat_id": "not-a-chat-id"},
+                "/api/notifications/channels/telegram/connect", json={"chat_id": "not-a-chat-id"}
             )
             assert response.status_code == 422
+    finally:
+        await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_email_confirm_rejects_address_other_than_the_one_the_code_was_sent_to(monkeypatch):
+    engine, Session = await create_test_sessionmaker()
+    app = await _paid_user_app(Session)
+
+    async def fake_send_verification_code(db, connection):
+        return DeliveryResult(success=True)
+
+    monkeypatch.setattr(notifications, "send_email_verification_code", fake_send_verification_code)
+
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            await client.post("/api/notifications/channels/email/verify", json={"email": "attacker@example.com"})
+            code = await _stored_code(Session, "email")
+
+            response = await client.post(
+                "/api/notifications/channels/email/confirm",
+                json={"email": "victim@example.com", "code": code},
+            )
+            assert response.status_code == 400
+
+            channels = (await client.get("/api/notifications/channels")).json()
+            email = next(channel for channel in channels if channel["channel"] == "email")
+            assert email["verified"] is False
+            assert email["destination"] == "attacker@example.com"
+    finally:
+        await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_verification_code_resend_is_rate_limited(monkeypatch):
+    engine, Session = await create_test_sessionmaker()
+    app = await _paid_user_app(Session)
+    sent = []
+
+    async def fake_send_verification_code(db, connection):
+        sent.append(connection.destination)
+        return DeliveryResult(success=True)
+
+    monkeypatch.setattr(notifications, "send_email_verification_code", fake_send_verification_code)
+
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            first = await client.post("/api/notifications/channels/email/verify", json={"email": "a@example.com"})
+            second = await client.post("/api/notifications/channels/email/verify", json={"email": "b@example.com"})
+            assert first.status_code == 200
+            assert second.status_code == 429
+            assert sent == ["a@example.com"]
     finally:
         await engine.dispose()
 

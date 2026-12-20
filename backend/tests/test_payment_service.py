@@ -10,6 +10,7 @@ from app.schemas import SubscriptionStatus, SubscriptionTier
 from app.services.payment_service import (
     MockPaymentProvider,
     TossPaymentsProvider,
+    PaymentProviderUnavailable,
     PaymentSignatureVerificationError,
     get_payment_provider,
     process_webhook_event,
@@ -18,9 +19,17 @@ from billing_test_utils import create_test_sessionmaker, signed_json_headers
 from app.core.clock import utcnow
 
 
-def test_get_payment_provider_defaults_to_mock_when_unset(monkeypatch):
-    # PAYMENT_PROVIDER가 비어 있으면 데모가 503으로 끊기지 않도록 mock으로 동작한다.
-    monkeypatch.setattr(settings, "PAYMENT_PROVIDER", None)
+@pytest.mark.parametrize("provider", [None, "", "tosss"])
+def test_get_payment_provider_refuses_when_not_configured(provider, monkeypatch):
+    # 미설정·오타는 mock으로 떨어지지 않고 결제를 막는다.
+    monkeypatch.setattr(settings, "PAYMENT_PROVIDER", provider)
+
+    with pytest.raises(PaymentProviderUnavailable):
+        get_payment_provider()
+
+
+def test_get_payment_provider_uses_mock_only_when_explicit(monkeypatch):
+    monkeypatch.setattr(settings, "PAYMENT_PROVIDER", "mock")
 
     assert isinstance(get_payment_provider(), MockPaymentProvider)
 

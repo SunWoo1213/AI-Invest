@@ -104,3 +104,7 @@ The target tier model is:
 - Toss automatic billing requires app-owned recurring charge scheduling; there is no billing renewal scheduler in the current implementation.
 - Monthly billing policies for VAT, cancellation, failed renewals, downgrades, and refunds need product confirmation.
 - Existing report scheduler coverage is conservative, so paid users may still see pending reports for assets without stored scheduled reports.
+
+2026-12-18: `PAYMENT_PROVIDER`가 비었거나 `toss`·`mock`이 아니면 `resolve_payment_provider_name()`이 `disabled`를 돌려주고 checkout·webhook은 503이다. 예전 동작(미설정이면 mock으로 즉시 유료 활성화)은 운영에서 결제 없이 PRO 권한을 주는 경로였으므로 없앴다. mock은 `PAYMENT_PROVIDER=mock`일 때만 동작한다.
+
+- `docs/harness/records/project/p0-security-hotfix-implementation-2026-12-18.md`

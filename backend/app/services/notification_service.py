@@ -37,6 +37,8 @@ from ..core.clock import utcnow
 logger = logging.getLogger(__name__)
 
 DEFAULT_CHANNELS = ("in_app",)
+VERIFICATION_CODE_TTL = timedelta(minutes=30)
+VERIFICATION_RESEND_COOLDOWN = timedelta(seconds=60)
 DELIVERY_CHANNELS = ("telegram", "email")
 # 알림 본문에 들어갈 수 있는 앱 내부 로컬 개발 origin. 발송 직전 보정 대상.
 LOCALHOST_APP_ORIGINS = ("http://localhost:5173", "http://127.0.0.1:5173")
@@ -56,6 +58,10 @@ WELCOME_NOTIFICATION_BODY = (
     "Add assets to your favorites to receive key reports and notifications in this channel.\n"
     "Have a great day."
 )
+
+
+class VerificationCooldownError(ValueError):
+    pass
 
 
 @dataclass
@@ -430,8 +436,17 @@ async def create_channel_verification(
         )
     )
     connection = result.scalar_one_or_none()
+    now = _now()
+    if (
+        connection is not None
+        and connection.verification_code is not None
+        and connection.verification_status != "delivery_failed"
+        and connection.verification_expires_at is not None
+        and connection.verification_expires_at - VERIFICATION_CODE_TTL > now - VERIFICATION_RESEND_COOLDOWN
+    ):
+        raise VerificationCooldownError("Verification code was requested recently. Try again shortly.")
     code = _verification_code()
-    expires_at = _now() + timedelta(minutes=30)
+    expires_at = now + VERIFICATION_CODE_TTL
 
     if connection is None:
         connection = NotificationChannelConnection(
@@ -459,7 +474,7 @@ async def verify_channel(
     user_id: int,
     channel: str,
     code: str,
-    destination: str,
+    destination: str | None = None,
 ) -> NotificationChannelConnection:
     result = await db.execute(
         select(NotificationChannelConnection).where(
@@ -479,7 +494,10 @@ async def verify_channel(
         await db.commit()
         raise ValueError("Verification code expired.")
 
-    connection.destination = destination
+    if connection.destination and destination and destination != connection.destination:
+        raise ValueError("Verification code was issued for a different destination.")
+    if not connection.destination:
+        raise ValueError("Verification destination is missing.")
     connection.verified = True
     connection.verification_status = "verified"
     connection.verification_code = None
@@ -1011,11 +1029,33 @@ async def send_pending_notifications(db: AsyncSession, *, limit: int = 50) -> tu
 
 
 async def _send_telegram(chat_id: str, event: NotificationEvent) -> DeliveryResult:
+    return await _send_telegram_text(chat_id, f"{event.title}\n\n{_normalize_app_links(event.body)}")
+
+
+async def send_telegram_verification_code(
+    db: AsyncSession,
+    connection: NotificationChannelConnection,
+) -> DeliveryResult:
+    """코드를 사용자가 입력한 chat_id로 봇이 직접 보낸다. 그 chat을 가진 사람만 코드를 알 수 있다."""
+    if not connection.destination or not connection.verification_code:
+        return DeliveryResult(success=False, error_message="Telegram verification destination or code is missing.")
+    delivery = await _send_telegram_text(
+        connection.destination,
+        "Project Finance 알림 연결 코드입니다.\n\n"
+        f"확인 코드: {connection.verification_code}\n\n"
+        "이 코드는 30분 동안 유효합니다. 본인이 요청하지 않았다면 무시하세요.",
+    )
+    if not delivery.success:
+        connection.verification_status = "delivery_failed"
+        await db.commit()
+    return delivery
+
+
+async def _send_telegram_text(chat_id: str, text: str) -> DeliveryResult:
     token = settings.TELEGRAM_BOT_TOKEN
     if not token:
         return DeliveryResult(success=False, error_message="Telegram bot token is not configured.")
 
-    text = f"{event.title}\n\n{_normalize_app_links(event.body)}"
     request = urllib.request.Request(
         f"https://api.telegram.org/bot{token}/sendMessage",
         data=json.dumps({"chat_id": chat_id, "text": text}).encode("utf-8"),

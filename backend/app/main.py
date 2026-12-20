@@ -4,7 +4,7 @@ import logging
 from datetime import datetime, timedelta
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Path, Query
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import inspect, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -363,16 +363,10 @@ async def db_check(db: AsyncSession = Depends(get_db)):
         result = await db.execute(text("SELECT 1"))
         value = result.scalar()
         if value == 1:
-            return {
-                "status": "db_connected",
-                "database": settings.database_url_diagnostics(),
-            }
+            return {"status": "db_connected"}
         raise HTTPException(
             status_code=503,
-            detail={
-                "message": "Database connectivity check returned an unexpected result.",
-                "database": settings.database_url_diagnostics(),
-            },
+            detail={"message": "Database connectivity check returned an unexpected result."},
         )
     except HTTPException:
         raise
@@ -383,10 +377,7 @@ async def db_check(db: AsyncSession = Depends(get_db)):
         )
         raise HTTPException(
             status_code=503,
-            detail={
-                "message": "Database connectivity check failed.",
-                "database": settings.database_url_diagnostics(),
-            },
+            detail={"message": "Database connectivity check failed."},
         )
 
 
@@ -401,7 +392,10 @@ async def get_market_news():
 
 
 @app.get("/api/market/latest-context/{ticker}")
-async def get_latest_market_context(ticker: str, force_refresh: bool = Query(False)):
+async def get_latest_market_context(
+    ticker: str = Path(..., max_length=20, pattern=r"^[A-Za-z0-9.^=\-]+$"),
+    force_refresh: bool = Query(False),
+):
     return await fetch_latest_asset_context(ticker, force_refresh=force_refresh)
 
 

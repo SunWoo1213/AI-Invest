@@ -15,6 +15,7 @@ from ..schemas import (
     NotificationPreferenceUpdate,
     NotificationTestRequest,
     NotificationTestResponse,
+    TelegramConnectRequest,
     TelegramVerifyRequest,
 )
 from ..services.notification_service import (
@@ -25,7 +26,9 @@ from ..services.notification_service import (
     get_or_create_preferences,
     list_channels,
     list_history,
+    VerificationCooldownError,
     send_email_verification_code,
+    send_telegram_verification_code,
     send_welcome_notification_for_channel,
     update_preferences,
     verify_channel,
@@ -87,6 +90,13 @@ async def put_preferences(
     return _preference_response(preference)
 
 
+async def _create_verification_or_429(db: AsyncSession, *, user_id: int, channel: str, destination: str):
+    try:
+        return await create_channel_verification(db, user_id=user_id, channel=channel, destination=destination)
+    except VerificationCooldownError as exc:
+        raise HTTPException(status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail=str(exc)) from exc
+
+
 @router.get("/channels", response_model=list[NotificationChannelResponse])
 async def get_channels(
     current_user: User = Depends(get_current_user),
@@ -97,22 +107,27 @@ async def get_channels(
 
 @router.post("/channels/telegram/connect", response_model=ChannelConnectResponse)
 async def connect_telegram(
+    payload: TelegramConnectRequest,
     current_user: User = Depends(require_notification_access),
     db: AsyncSession = Depends(get_db),
 ):
-    connection = await create_channel_verification(
+    connection = await _create_verification_or_429(
         db,
         user_id=current_user.id,
         channel="telegram",
+        destination=payload.chat_id,
     )
+    delivery = await send_telegram_verification_code(db, connection)
+    if not delivery.success:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Telegram verification code delivery failed. Start a chat with the bot first and check the chat_id.",
+        )
     return ChannelConnectResponse(
         channel="telegram",
-        verification_code=connection.verification_code or "",
+        verification_code=None,
         verification_expires_at=connection.verification_expires_at,
-        message=(
-            "Telegram verification uses manual chat_id entry. "
-            "Start a chat with the bot, find your numeric chat_id, then submit it with this code."
-        ),
+        message="A verification code has been sent to your Telegram chat.",
     )
 
 
@@ -128,7 +143,6 @@ async def verify_telegram(
             user_id=current_user.id,
             channel="telegram",
             code=payload.code,
-            destination=payload.chat_id,
         )
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
@@ -160,7 +174,7 @@ async def request_email_verification(
     db: AsyncSession = Depends(get_db),
 ):
     destination = str(payload.email or current_user.email).lower()
-    connection = await create_channel_verification(
+    connection = await _create_verification_or_429(
         db,
         user_id=current_user.id,
         channel="email",
@@ -186,7 +200,7 @@ async def confirm_email(
     current_user: User = Depends(require_notification_access),
     db: AsyncSession = Depends(get_db),
 ):
-    destination = str(payload.email or current_user.email).lower()
+    destination = str(payload.email).lower() if payload.email else None
     try:
         connection = await verify_channel(
             db,

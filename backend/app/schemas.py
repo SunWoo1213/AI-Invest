@@ -320,9 +320,12 @@ class ChannelConnectResponse(BaseModel):
     message: str
 
 
+class TelegramConnectRequest(BaseModel):
+    chat_id: str = Field(..., min_length=3, max_length=32, pattern=r"^-?\d+$")
+
+
 class TelegramVerifyRequest(BaseModel):
     code: str = Field(..., min_length=4, max_length=40)
-    chat_id: str = Field(..., min_length=3, max_length=32, pattern=r"^-?\d+$")
 
 
 class EmailVerifyRequest(BaseModel):

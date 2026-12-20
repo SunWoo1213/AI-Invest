@@ -7,7 +7,7 @@ from typing import Any
 
 from ..core.cache import market_cache
 from ..core.config import settings
-from ..core.log_sanitizer import redact_secrets
+from ..core.log_sanitizer import error_label, redact_secrets
 
 try:
     from app.services.demo_market_data import (
@@ -257,10 +257,8 @@ async def fetch_latest_asset_context(ticker: str, *, force_refresh: bool = False
 
     symbol = _resolve_provider_news_symbol(asset_ticker)
     if not is_live_market_ticker(asset_ticker):
-        payload = mock_latest_context(asset_ticker, symbol)
-        cache_bucket[asset_ticker] = payload
-        market_cache.setdefault("last_updated", {}).setdefault("latest_context", {})[asset_ticker] = now.isoformat()
-        return payload
+        # mock은 티커만으로 결정되므로 캐시하지 않는다. 임의 문자열 요청으로 캐시가 커지지 않게 한다.
+        return mock_latest_context(asset_ticker, symbol)
 
     try:
         fetched = await asyncio.wait_for(
@@ -270,7 +268,7 @@ async def fetch_latest_asset_context(ticker: str, *, force_refresh: bool = False
         source_status = "fresh"
     except Exception as exc:
         fetched = {"news": [], "events": []}
-        source_status = f"failed: {exc}"
+        source_status = f"failed: {error_label(exc)}"
 
     payload = {
         "ticker": asset_ticker,
