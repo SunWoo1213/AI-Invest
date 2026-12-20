@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# verify-ai-invest CLI. Every subcommand reads VERIFY_ROOT and the running instance's state.
+#   vai launch | doctor | cleanup
+#   vai evidence FEATURE_ID            print a fresh evidence directory path and create it
+#   vai browse [--as P] --out DIR STEP...
+#   vai api [--as P] [--out DIR] METHOD PATH [JSON]
+#   vai db [--out DIR --name N] "SELECT ..."
+#   vai env                            print the instance URLs and paths (no secrets)
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+cmd="${1:-}"; shift || true
+case "$cmd" in
+  launch|doctor|cleanup) exec bash "$here/$cmd.sh" "$@" ;;
+esac
+. "$here/env.sh"
+[ -f "$STATE_FILE" ] || { echo "vai: no instance in $RUN_DIR. Run: vai launch" >&2; exit 1; }
+case "$cmd" in
+  evidence)
+    dir="$EVIDENCE_ROOT/$(date -u +%Y%m%dT%H%M%SZ)-${1:?feature id}"
+    mkdir -p "$dir"; echo "$dir" ;;
+  browse) exec "$TOOLS_PY" "$here/browse.py" "$@" ;;
+  api) exec "$VERIFY_PY" "$here/api.py" "$@" ;;
+  db) exec "$VERIFY_PY" "$here/db.py" "$@" ;;
+  env)
+    echo "RUN_ID=$RUN_ID"; echo "FRONTEND_URL=$FRONTEND_URL"; echo "BACKEND_URL=$BACKEND_URL"
+    echo "RUN_DIR=$RUN_DIR"; echo "EVIDENCE_ROOT=$EVIDENCE_ROOT" ;;
+  *) sed -n '2,9p' "$0"; exit 2 ;;
+esac
