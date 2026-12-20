@@ -1,9 +1,9 @@
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import json
-import base64
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -15,10 +15,10 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from ..core.clock import utcnow
 from ..core.config import settings
 from ..models import BillingEvent, Subscription, User
 from ..schemas import SubscriptionStatus, SubscriptionTier
-from ..core.clock import utcnow
 
 
 class PaymentProviderUnavailable(RuntimeError):
@@ -449,7 +449,7 @@ def parse_datetime(value: Any) -> datetime | None:
 
 
 def build_toss_basic_authorization(secret_key: str) -> str:
-    encoded = base64.b64encode(f"{secret_key}:".encode("utf-8")).decode("ascii")
+    encoded = base64.b64encode(f"{secret_key}:".encode()).decode("ascii")
     return f"Basic {encoded}"
 
 

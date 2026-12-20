@@ -8,7 +8,10 @@ os.environ.setdefault("PROJECT_NAME", "test")
 os.environ.setdefault("API_V1_STR", "/api")
 os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///./test.db")
 
+from billing_test_utils import create_test_sessionmaker
+
 from app.core.cache import market_cache
+from app.core.clock import utcnow
 from app.models import (
     AIReport,
     Asset,
@@ -19,8 +22,8 @@ from app.models import (
     User,
 )
 from app.schemas import SubscriptionStatus, SubscriptionTier
-from app.services.favorite_service import upsert_user_favorite
 from app.services import notification_service
+from app.services.favorite_service import upsert_user_favorite
 from app.services.notification_service import (
     DeliveryResult,
     create_notification_events,
@@ -29,11 +32,9 @@ from app.services.notification_service import (
     get_delivery_configuration_status,
     list_history,
     send_email_verification_code,
-    send_welcome_notification_for_channel,
     send_pending_notifications,
+    send_welcome_notification_for_channel,
 )
-from billing_test_utils import create_test_sessionmaker
-from app.core.clock import utcnow
 
 
 def _build_paid_subscription(user_id, *, tier=SubscriptionTier.PLUS):

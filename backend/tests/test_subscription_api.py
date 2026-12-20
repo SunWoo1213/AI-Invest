@@ -1,18 +1,18 @@
-from types import SimpleNamespace
 from datetime import timedelta
+from types import SimpleNamespace
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from billing_test_utils import create_test_sessionmaker
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select
 
 from app.api import billing
+from app.core.clock import utcnow
 from app.core.config import settings
 from app.models import Subscription, User
 from app.schemas import SubscriptionStatus, SubscriptionTier
-from billing_test_utils import create_test_sessionmaker
-from app.core.clock import utcnow
 
 
 async def override_db():

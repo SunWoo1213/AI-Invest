@@ -1,5 +1,4 @@
-﻿from typing import List
-
+﻿
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -146,7 +145,7 @@ async def create_comment(
     return _comment_response_payload(db_comment, current_user.nickname, likes_count=0, reports_count=0)
 
 
-@router.get("/{asset_id}/comments", response_model=List[CommentResponseWithAuthor])
+@router.get("/{asset_id}/comments", response_model=list[CommentResponseWithAuthor])
 async def get_comments(asset_id: str, db: AsyncSession = Depends(get_db)):
     asset = await _resolve_asset(db, asset_id)
     if not asset:

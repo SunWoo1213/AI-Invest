@@ -11,13 +11,14 @@ os.environ.setdefault("PROJECT_NAME", "test")
 os.environ.setdefault("API_V1_STR", "/api")
 os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///./test.db")
 
+from billing_test_utils import create_test_sessionmaker
+
 from app.api import notifications
+from app.core.clock import utcnow
 from app.models import NotificationChannelConnection, Subscription, User
 from app.schemas import SubscriptionStatus, SubscriptionTier
 from app.services import notification_service
 from app.services.notification_service import DeliveryResult
-from billing_test_utils import create_test_sessionmaker
-from app.core.clock import utcnow
 
 
 async def override_current_user():

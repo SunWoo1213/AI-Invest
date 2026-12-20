@@ -1,6 +1,6 @@
 import asyncio
-from contextlib import asynccontextmanager
 import logging
+from contextlib import asynccontextmanager
 from datetime import datetime, timedelta
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
@@ -17,8 +17,8 @@ from .models import AIReport, Asset, Base
 from .services.ai_service import (
     generate_daily_reports,
 )
-from .services.market_service import fetch_latest_asset_context, update_news_task, update_prices_task
 from .services.demo_market_data import is_live_market_ticker, mock_history_payload
+from .services.market_service import fetch_latest_asset_context, update_news_task, update_prices_task
 from .services.notification_service import (
     create_scheduled_digest_notifications,
     notification_digest_schedule_times,
@@ -26,6 +26,7 @@ from .services.notification_service import (
     send_pending_notifications,
 )
 from .services.price_providers import fetch_market_history
+
 try:
     from app.services.macro_service import (
         fetch_kr_bond_history,
@@ -37,8 +38,8 @@ except ModuleNotFoundError:
         fetch_us_bond_history,
     )
 from .api import auth, billing, chat, community, favorites, notifications, profile
-from .models import User
 from .api.deps import get_current_user, require_report_access
+from .models import User
 
 logging.basicConfig(
     level=logging.INFO,

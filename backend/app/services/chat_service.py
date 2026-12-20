@@ -12,8 +12,8 @@ from ..models import AIReport, Asset, User
 from ..schemas import ChatContext, ChatMessageRequest, ChatResponse
 from . import chat_grounding, chat_llm
 from .chat_tools import (
-    ambiguous_bond_candidates,
     action_for_asset,
+    ambiguous_bond_candidates,
     card_for_asset,
     category_action,
     detect_feature,
@@ -24,7 +24,6 @@ from .chat_tools import (
     login_action,
 )
 from .market_service import fetch_latest_asset_context
-
 
 DISCLAIMER = "제공 정보는 투자 참고용이며 매수·매도 판단을 대신하지 않습니다."
 NON_FINANCIAL_ANSWER = (

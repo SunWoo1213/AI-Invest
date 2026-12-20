@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import Enum
-
 from typing import Any
 
-from pydantic import BaseModel, EmailStr, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from .models import AssetCategory
+
 
 # -----------------
 # User Schemas
@@ -20,7 +20,7 @@ class UserResponse(BaseModel):
     created_at: datetime
     nickname_confirmed: bool = False
     profile_complete: bool = False
-    
+
     # ORM 모델의 객체 인스턴스를 Pydantic 모델로 변환할 수 있도록 설정
     model_config = ConfigDict(from_attributes=True)
 

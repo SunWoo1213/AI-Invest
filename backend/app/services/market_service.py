@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from ..core.cache import market_cache
@@ -183,13 +183,13 @@ def _fetched_within(payload: dict[str, Any] | None, now: datetime, seconds: floa
     except ValueError:
         return False
     if fetched_at.tzinfo is None:
-        fetched_at = fetched_at.replace(tzinfo=timezone.utc)
+        fetched_at = fetched_at.replace(tzinfo=UTC)
     return (now - fetched_at).total_seconds() < seconds
 
 
 async def fetch_latest_asset_context(ticker: str, *, force_refresh: bool = False) -> dict[str, Any]:
     asset_ticker = (ticker or "").strip()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     cache_bucket = market_cache.setdefault("latest_context", {})
     cached = cache_bucket.get(asset_ticker)
     window = LATEST_CONTEXT_FORCE_REFRESH_COOLDOWN_SECONDS if force_refresh else _latest_context_ttl_seconds()
@@ -256,7 +256,7 @@ async def ensure_price_cache_for_ticker(ticker: str) -> dict[str, Any] | None:
                     fetch_asset_data(payload["ticker"], payload["category"]),
                     timeout=settings.MARKET_PRICE_FETCH_TIMEOUT_SECONDS,
                 )
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 logger.warning(
                     "[ensure_price_cache_for_ticker] %s failed: timeout after %ss",
                     f"{label}({asset_ticker}, {payload['category']})",
@@ -269,7 +269,7 @@ async def ensure_price_cache_for_ticker(ticker: str) -> dict[str, Any] | None:
 
             cached_payload = {"symbol": payload["ticker"], **_to_frontend_shape(normalized)}
             market_cache.setdefault("prices", {}).setdefault(group_name, {})[label] = cached_payload
-            market_cache.setdefault("last_updated", {})["prices"] = datetime.now(timezone.utc).isoformat()
+            market_cache.setdefault("last_updated", {})["prices"] = datetime.now(UTC).isoformat()
             return cached_payload
 
     return None
@@ -298,7 +298,7 @@ async def _collect_prices_group(
             timeout_seconds = settings.MARKET_PRICE_FETCH_TIMEOUT_SECONDS
             normalized = await asyncio.wait_for(fetch_asset_data(ticker, category), timeout=timeout_seconds)
             results[label] = {"symbol": ticker, **_to_frontend_shape(normalized)}
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.warning(
                 "[update_prices_task] %s failed: timeout after %ss",
                 f"{label}({ticker}, {category})",
@@ -325,7 +325,7 @@ async def _collect_news_group(group_name: str, tickers: dict[str, str]) -> tuple
             timeout_seconds = settings.MARKET_NEWS_FETCH_TIMEOUT_SECONDS
             news_data = await asyncio.wait_for(fetch_market_news_items(symbol), timeout=timeout_seconds)
             results[label] = {"symbol": symbol, "items": news_data}
-        except asyncio.TimeoutError:
+        except TimeoutError:
             logger.warning(
                 "[update_news_task] %s failed: timeout after %ss",
                 f"{label}({symbol})",
@@ -348,7 +348,7 @@ async def update_prices_task() -> None:
         _collect_prices_group("cryptos", CRYPTO_ASSETS),
     )
     market_cache["prices"] = {group_name: data for group_name, data in grouped}
-    market_cache["last_updated"]["prices"] = datetime.now(timezone.utc).isoformat()
+    market_cache["last_updated"]["prices"] = datetime.now(UTC).isoformat()
     logger.info("[update_prices_task] cache updated")
 
 
@@ -361,5 +361,5 @@ async def update_news_task() -> None:
         _collect_news_group("commodities", COMMODITIES_NEWS_SYMBOLS),
     )
     market_cache["news"] = {group_name: data for group_name, data in grouped}
-    market_cache["last_updated"]["news"] = datetime.now(timezone.utc).isoformat()
+    market_cache["last_updated"]["news"] = datetime.now(UTC).isoformat()
     logger.info("[update_news_task] cache updated")

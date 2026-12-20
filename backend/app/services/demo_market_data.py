@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from ..core.config import settings
@@ -77,7 +77,7 @@ def mock_history_points(ticker: str, period: str = "1mo", category: str | None =
         "1y": 365,
         "5y": 1825,
     }.get(period, 30)
-    today = datetime.now(timezone.utc).date()
+    today = datetime.now(UTC).date()
     base = _mock_base_value(ticker, category)
     seed = _stable_seed(ticker)
     change = _mock_change_percent(ticker)
@@ -152,7 +152,7 @@ def mock_history_payload(ticker: str, period: str = "1y", category: str | None =
 
 def mock_news_items(ticker: str, limit: int = 5) -> list[dict[str, Any]]:
     normalized = _normalize_ticker(ticker)
-    today = datetime.now(timezone.utc).date().isoformat()
+    today = datetime.now(UTC).date().isoformat()
     items = [
         {
             "title": f"{normalized} demo market update",
@@ -169,7 +169,7 @@ def mock_news_items(ticker: str, limit: int = 5) -> list[dict[str, Any]]:
 def mock_latest_context(ticker: str, symbol: str | None = None, *, limit: int = 8) -> dict[str, Any]:
     asset_ticker = ticker or symbol or ""
     resolved_symbol = symbol or asset_ticker
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     return {
         "ticker": asset_ticker,
         "symbol": resolved_symbol,
