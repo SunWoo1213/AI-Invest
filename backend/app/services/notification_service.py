@@ -1062,7 +1062,7 @@ async def _send_telegram_text(chat_id: str, text: str) -> DeliveryResult:
         method="POST",
     )
     try:
-        with urllib.request.urlopen(request, timeout=8) as response:
+        with urllib.request.urlopen(request, timeout=8) as response:  # noqa: ASYNC210 - 블로킹 호출, PR-7에서 제거
             if 200 <= response.status < 300:
                 return DeliveryResult(success=True)
             return DeliveryResult(success=False, error_message=f"Telegram returned HTTP {response.status}.")
@@ -1134,7 +1134,7 @@ async def _send_gmail_message(destination: str, subject: str, body: str) -> Deli
     )
 
     try:
-        with urllib.request.urlopen(request, timeout=8) as response:
+        with urllib.request.urlopen(request, timeout=8) as response:  # noqa: ASYNC210 - 블로킹 호출, PR-7에서 제거
             if 200 <= response.status < 300:
                 return DeliveryResult(success=True)
             return DeliveryResult(success=False, error_message=f"Gmail returned HTTP {response.status}.")

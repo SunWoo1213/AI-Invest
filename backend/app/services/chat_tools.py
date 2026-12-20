@@ -159,9 +159,7 @@ def is_financial_query(query: str) -> bool:
             alias_compact = alias_norm.replace(" ", "")
             if alias_norm and (alias_norm in normalized or alias_compact in compact):
                 return True
-    if find_category(query) is not None:
-        return True
-    return False
+    return find_category(query) is not None
 
 
 def detect_feature(query: str) -> str | None:
