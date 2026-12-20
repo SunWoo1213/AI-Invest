@@ -31,9 +31,9 @@ It refuses if `$VERIFY_ROOT/run/state.env` exists (run `$V doctor` to reuse it, 
 
 1. Installs tooling once, idempotently: `npm ci` when `frontend/node_modules` is missing, and a Playwright venv at `$VERIFY_ROOT/.tools-venv` (uv if present, else venv + pip, then `playwright install chromium`). The app's Python gets no new dependency.
 2. Picks two free ports (never 8000/5173), writes a random `SECRET_KEY` to `run/secret_key`, and records ports and PIDs in `run/state.env`.
-3. Starts `scripts/serve_backend.py`, which refuses to start unless the instance is hermetic (all `ENABLE_*` LLM/scheduler flags off, every external key empty, `PAYMENT_PROVIDER=mock`, SQLite DB, `MARKET_LIVE_TICKERS=VERIFY_NONE`, `OPENAI_BASE_URL=http://127.0.0.1:9`) and swaps Telegram/Gmail delivery for fakes that append to `run/fake_deliveries.jsonl`. Env vars beat the repo-root `.env`, so a real `.env` cannot leak in.
+3. Starts `scripts/serve_backend.py`, which refuses to start unless every setting matches its rule in `scripts/hermetic.py` (LLM and scheduler flags off, every credential empty, `PAYMENT_PROVIDER=mock`, `MARKET_LIVE_TICKERS=VERIFY_NONE`, everything else at its `config.py` default), the DB is SQLite and `OPENAI_BASE_URL=http://127.0.0.1:9`. It prints the names that break a rule, never their values, and swaps Telegram/Gmail delivery for fakes that append to `run/fake_deliveries.jsonl`. `AI_INVEST_SKIP_DOTENV=1` stops `config.py` reading the repo-root `.env`. A value left in your shell for a setting that must stay at its default makes the start fail and names the setting.
 4. Starts Vite directly (`node node_modules/vite/bin/vite.js --port <p> --strictPort`) with `VITE_API_BASE_URL` pointed at the backend.
-5. Waits until usable: `/health` reports this run's `PROJECT_NAME`, `/db-check` passes, the demo price cache contains NVDA, then seeds, then waits for Vite to serve `index.html` and `src/main.jsx`.
+5. Waits until usable: `/health` reports this run's `PROJECT_NAME`, `/db-check` passes, the demo price cache contains NVDA, then seeds, then waits for Vite to serve `index.html` and `src/main.jsx`. If the backend or Vite exits first, launch prints the end of its log, runs cleanup and exits 1.
 
 Ready line: `[launch] ready run=<RUN_ID>`, followed by both URLs. Takes about 3 seconds after the first install.
 
@@ -140,4 +140,4 @@ All in `scripts/`, all invoked through `vai`:
 
 ## Maintaining the map
 
-When a PR adds, removes or renames a user path, update the matching `features/*.md` in the same PR and drive it. `/maintain-verification-skill` (pstack) keeps the map honest over time.
+When a PR adds, removes or renames a user path, update the matching `features/*.md` in the same PR and drive it. When a PR adds, removes or renames a field of `Settings`, give it a rule in `scripts/hermetic.py` (and an export in `scripts/env.sh` unless the rule is `DEFAULT`). `backend/tests/test_verify_skill_contract.py` fails until you do, and the `verify-skill` CI job launches the instance and drives one journey on every PR. `/maintain-verification-skill` (pstack) keeps the map honest over time.

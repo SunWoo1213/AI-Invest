@@ -1,6 +1,7 @@
 """Start the FastAPI backend for verification.
 
-Refuses to start unless every LLM, scheduler and external-delivery setting is off,
+Refuses to start unless every setting matches its rule in hermetic.py (LLM, schedulers and
+external delivery off, credentials empty, everything else at its default),
 and replaces Telegram/Gmail delivery with fakes that append to $FAKE_DELIVERY_LOG.
 Run through launch.sh, which sources env.sh first.
 """
@@ -15,26 +16,9 @@ sys.path.insert(0, str(REPO_ROOT / "backend"))
 
 from app.core.config import settings  # noqa: E402
 
-MUST_BE_FALSE = [
-    "ENABLE_SCHEDULER", "ENABLE_NOTIFICATION_SCHEDULER", "ENABLE_BILLING_SCHEDULER",
-    "ENABLE_AI_REPORT_GENERATION", "ENABLE_REPORT_EVALUATOR", "ENABLE_LLM_REPORT_CRITICS",
-    "ENABLE_LLM_CHATBOT", "ENABLE_STOOQ_FALLBACK",
-]
-MUST_BE_EMPTY = [
-    "OPENAI_API_KEY", "TELEGRAM_BOT_TOKEN", "EMAIL_PROVIDER", "GMAIL_CLIENT_ID",
-    "GMAIL_CLIENT_SECRET", "GMAIL_REFRESH_TOKEN", "TOSS_CLIENT_KEY", "TOSS_SECRET_KEY",
-    "FMP_API_KEY", "FRED_API_KEY", "FINNHUB_API_KEY", "ALPHA_VANTAGE_API_KEY",
-    "ECOS_API_KEY", "COINGECKO_DEMO_API_KEY", "DATA_GO_KR_API_KEY", "STOOQ_API_KEY",
-]
+from hermetic import violations as rule_violations  # noqa: E402
 
-violations = [name for name in MUST_BE_FALSE if getattr(settings, name)]
-violations += [name for name in MUST_BE_EMPTY if getattr(settings, name)]
-if settings.MARKET_LIVE_TICKERS != "VERIFY_NONE":
-    violations.append("MARKET_LIVE_TICKERS")
-if settings.ENVIRONMENT != "development":
-    violations.append("ENVIRONMENT")
-if (settings.PAYMENT_PROVIDER or "").lower() != "mock":
-    violations.append("PAYMENT_PROVIDER")
+violations = rule_violations(settings, type(settings).model_fields)
 if not settings.DATABASE_URL.startswith("sqlite+aiosqlite:///"):
     violations.append("DATABASE_URL")
 if not os.environ.get("OPENAI_BASE_URL", "").startswith("http://127.0.0.1:9"):

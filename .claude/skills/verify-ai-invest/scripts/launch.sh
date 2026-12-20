@@ -10,7 +10,8 @@ if [ -f "$STATE_FILE" ]; then
 fi
 
 # One-time tooling, idempotent.
-if ! "$VERIFY_PY" -c "import fastapi, aiosqlite, uvicorn" 2>/dev/null; then
+# greenlet is listed on its own: on Apple Silicon a bare sqlalchemy install leaves it out.
+if ! "$VERIFY_PY" -c "import fastapi, aiosqlite, uvicorn, greenlet" 2>/dev/null; then
   echo "[launch] $VERIFY_PY lacks backend deps. Set VERIFY_PY to a python with backend/requirements.txt installed." >&2
   exit 1
 fi
@@ -56,14 +57,21 @@ VITE_API_BASE_URL="$BACKEND_URL" nohup node node_modules/vite/bin/vite.js \
 echo "export FRONTEND_PID=$!" >> "$STATE_FILE"
 . "$STATE_FILE"
 
-wait_for() {  # name, seconds, command...
-  local name="$1" secs="$2"; shift 2
+give_up() {  # name, reason: show why, stop what was started, keep the logs
+  echo "[launch] $1 $2. Last lines of ${1}.log:" >&2
+  tail -n 15 "$RUN_DIR/${1}.log" >&2
+  "$(dirname "$0")/cleanup.sh" >&2
+  exit 1
+}
+
+wait_for() {  # name, pid, seconds, command...
+  local name="$1" pid="$2" secs="$3"; shift 3
   for _ in $(seq 1 "$((secs * 2))"); do
     if "$@" >/dev/null 2>&1; then return 0; fi
+    kill -0 "$pid" 2>/dev/null || give_up "$name" "exited before it was ready"
     sleep 0.5
   done
-  echo "[launch] $name not ready after ${secs}s. See $RUN_DIR/${name}.log" >&2
-  return 1
+  give_up "$name" "not ready after ${secs}s"
 }
 
 backend_ready() {
@@ -76,9 +84,9 @@ frontend_ready() {
     curl -fsS "$FRONTEND_URL/src/main.jsx" >/dev/null
 }
 
-wait_for backend 60 backend_ready
-"$VERIFY_PY" "$SKILL_DIR/scripts/seed.py"
-wait_for frontend 60 frontend_ready
+wait_for backend "$BACKEND_PID" 60 backend_ready
+"$VERIFY_PY" "$SKILL_DIR/scripts/seed.py" || give_up backend "seeding failed"
+wait_for frontend "$FRONTEND_PID" 60 frontend_ready
 
 echo "[launch] ready run=$RUN_ID"
 echo "[launch] backend  $BACKEND_URL  (pid $BACKEND_PID, log $RUN_DIR/backend.log)"
