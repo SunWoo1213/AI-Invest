@@ -3,7 +3,7 @@
 - 날짜: 2026-12-20
 - 브랜치: `pr-ci/github-actions`
 - 계획: `pr-ci-plan-2026-12-20.md` (독립 검토 15건 반영)
-- 상태: **로컬 검증 완료. GitHub에서의 실제 실행은 아직 하지 않았다(push 전).**
+- 상태: **GitHub 러너에서 확인 완료.** PR #1
 
 ## 1. 문제
 
@@ -56,11 +56,17 @@
 | 모델에 컬럼만 추가하고 `alembic check` | 종료 코드 255, `add_column users.ci_probe_column` |
 | `CI=true`인데 `TEST_POSTGRES_URL` 없이 `-m postgres` | 종료 코드 1 |
 
-## 5. 아직 증명하지 못한 것
+## 5. GitHub 러너에서의 확인
 
-- **GitHub 러너에서의 실제 실행.** 로컬 검증은 `uses:` 입력(버전 파일 경로, 캐시)과 서비스 컨테이너 설정을 확인하지 못한다. push 뒤 첫 실행이 이 증명이다.
-- 실제 CI에서 일부러 깨뜨린 커밋이 빨갛게 되는지(계획 5절 9단계).
-- `main` 필수 검사 지정(GitHub 설정, 첫 실행 뒤에 가능).
+| 확인 | 결과 | 근거 |
+|---|---|---|
+| PR #1의 다섯 검사 | 모두 통과 (`backend (py3.12)`, `backend (py3.13)`, `backend-lint`, `backend-postgres`, `frontend`) | https://github.com/SunWoo1213/AI-Invest/actions/runs/50593969308 |
+| 버전 파일이 실제로 읽혔다 | `backend-postgres`·`backend-lint`가 CPython 3.12.16, 매트릭스가 3.12.16·3.13.18, 프론트가 `Resolved frontend/.nvmrc as 24`(24.24.0) | 같은 실행의 로그 |
+| 일부러 깨뜨린 PR #2 (모델에 컬럼만 추가) | `backend-postgres`만 실패: `FAILED: New upgrade operations detected: add_column users.ci_probe_column`. 나머지 넷은 통과 | https://github.com/SunWoo1213/AI-Invest/actions/runs/50594154764 |
+
+PR #2는 병합하지 않고 닫았고 브랜치를 지웠다. 같은 변경이 SQLite pytest에서는 통과했다는 점이 Postgres 작업을 따로 둔 이유를 보여 준다.
+
+`main` push 때는 Vercel이 프론트를 배포한다(PR에는 미리보기 배포가 붙는다). Render는 정지했다(사용자 확인).
 
 ## 6. 남긴 것
 
