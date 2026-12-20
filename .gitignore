@@ -27,3 +27,6 @@ backend/node_modules/
 .pytest_deps/
 .codex-runtime/
 .obsidian/
+
+# Claude Code agent worktrees
+.claude/worktrees/
