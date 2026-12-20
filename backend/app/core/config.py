@@ -1,5 +1,6 @@
 import hashlib
 import logging
+import os
 import secrets
 from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
@@ -8,6 +9,8 @@ from pydantic import PrivateAttr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT_ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
+# 테스트, CI, 검증 스킬은 이 값을 1로 두어 저장소 루트 .env(운영 값일 수 있다)를 읽지 않는다.
+SKIP_DOTENV_ENV_NAME = "AI_INVEST_SKIP_DOTENV"
 ALLOWED_DATABASE_URL_SCHEMES = {"postgresql+asyncpg", "sqlite+aiosqlite"}
 POSTGRES_FALLBACK_ENV_NAMES = ("POSTGRES_URL_NON_POOLING", "POSTGRES_URL")
 POSTGRES_SSLMODES_REQUIRING_SSL = {"allow", "prefer", "require", "verify-ca", "verify-full"}
@@ -180,7 +183,7 @@ class Settings(BaseSettings):
     GMAIL_REFRESH_TOKEN: str | None = None
 
     model_config = SettingsConfigDict(
-        env_file=str(ROOT_ENV_FILE),
+        env_file=None if os.environ.get(SKIP_DOTENV_ENV_NAME) == "1" else str(ROOT_ENV_FILE),
         extra="ignore",
     )
 

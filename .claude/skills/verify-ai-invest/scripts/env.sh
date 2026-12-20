@@ -1,5 +1,6 @@
 # Sourced by every helper. Defines paths and the hermetic environment for one verification instance.
-# Never put real secrets here. Every external credential is forced empty so a repo-root .env cannot leak in.
+# Never put real secrets here. AI_INVEST_SKIP_DOTENV stops config.py reading the repo-root .env, and
+# scripts/hermetic.py says what each setting must be. serve_backend.py refuses to start on any mismatch.
 
 SKILL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO_ROOT="$(cd "$SKILL_DIR/../../.." && pwd)"
@@ -22,6 +23,7 @@ fi
 [ -f "$STATE_FILE" ] && . "$STATE_FILE"
 
 if [ -n "${RUN_ID:-}" ]; then
+  export AI_INVEST_SKIP_DOTENV=1
   export ENVIRONMENT=development
   export PROJECT_NAME="VerifyAIInvest-$RUN_ID"
   export API_V1_STR=/api
@@ -29,17 +31,16 @@ if [ -n "${RUN_ID:-}" ]; then
   export SECRET_KEY="$(cat "$RUN_DIR/secret_key")"
   export ENABLE_DB_SCHEMA_BOOTSTRAP=true
 
-  export ENABLE_SCHEDULER=false ENABLE_NOTIFICATION_SCHEDULER=false ENABLE_BILLING_SCHEDULER=false
-  export ENABLE_AI_REPORT_GENERATION=false ENABLE_REPORT_EVALUATOR=false
-  export ENABLE_LLM_REPORT_CRITICS=false ENABLE_LLM_CHATBOT=false
+  export ENABLE_SCHEDULER=false ENABLE_NOTIFICATION_SCHEDULER=false
+  export ENABLE_AI_REPORT_GENERATION=false ENABLE_REPORT_EVALUATOR=false ENABLE_LLM_CHATBOT=false
   # Warm-up fills the price/news cache the UI reads. With no live tickers it uses demo data only, no network.
-  export ENABLE_MARKET_WARMUP=true ENABLE_STOOQ_FALLBACK=false
+  export ENABLE_MARKET_WARMUP=true
   export MARKET_LIVE_TICKERS=VERIFY_NONE
   export LANGCHAIN_TRACING_V2=false LANGSMITH_TRACING=false
 
   export OPENAI_API_KEY= OPENAI_BASE_URL=http://127.0.0.1:9
-  export ALPHA_VANTAGE_API_KEY= FRED_API_KEY= ECOS_API_KEY= FMP_API_KEY= FINNHUB_API_KEY=
-  export COINGECKO_DEMO_API_KEY= DATA_GO_KR_API_KEY= STOOQ_API_KEY= GOOGLE_CLIENT_ID=
+  export FRED_API_KEY= ECOS_API_KEY= FMP_API_KEY= FINNHUB_API_KEY=
+  export COINGECKO_DEMO_API_KEY= DATA_GO_KR_API_KEY= GOOGLE_CLIENT_ID=
   export TELEGRAM_BOT_TOKEN= TELEGRAM_WEBHOOK_SECRET=
   export EMAIL_PROVIDER= EMAIL_FROM_ADDRESS= GMAIL_CLIENT_ID= GMAIL_CLIENT_SECRET= GMAIL_REFRESH_TOKEN=
   export PAYMENT_PROVIDER=mock TOSS_CLIENT_KEY= TOSS_SECRET_KEY= PAYMENT_WEBHOOK_SECRET=
