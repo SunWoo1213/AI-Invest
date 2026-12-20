@@ -293,7 +293,7 @@
 - 요청: 없음.
 - 응답: `market_cache["prices"]` 그대로. 그룹 키 `macro`, `us_top10`, `kr_top10`, `bonds`, `commodities`, `cryptos` 아래에 라벨별 `{symbol, price, change_pct, history_prices, marketCap, currentPrice, changePercent}`가 있다(`svc/market:147-156`). response model이 없다. 기동 직후 warm-up 전에는 `{}`다.
 - 오류: 없음.
-- 호출 흐름: 핸들러는 캐시를 읽기만 한다. 채우는 쪽은 `update_prices_task` → `_collect_prices_group`(`svc/market:355`) → live면 `fetch_asset_data`(`svc/market:159`) → `fetch_market_snapshot`(`svc/pp:1284`), `fetch_commodity_data`, `fetch_us_bond_data`, `fetch_kr_bond_data`. 비-live면 `mock_price_payload`다. 실패하면 직전 값을 이어 쓰고, 직전 값이 없으면 0을 넣는다(`svc/market:344-352`).
+- 호출 흐름: 핸들러는 캐시를 읽기만 한다. 채우는 쪽은 `update_prices_task` → `_collect_prices_group`(`svc/market:355`) → live면 `fetch_asset_data`(`svc/market:159`) → `fetch_market_snapshot`, `fetch_commodity_data`, `fetch_us_bond_data`, `fetch_kr_bond_data`. live 판정은 `fetch_asset_data` 한 곳에서만 한다. 비-live면 `mock_price_payload`다(PR-0에서 M-13 중복 판정 제거). 실패하면 직전 값을 이어 쓰고, 직전 값이 없으면 0을 넣는다(`svc/market:344-352`).
 - 부수 효과: 없음. 요청이 외부 호출을 일으키지 않는다. AI 리포트 생성 없음.
 - 상태: 부분 구현. live 9종 밖 자산은 mock 가격이다. `_coerce_normalized_payload`가 `provider_meta`를 버리므로(`svc/market:122-144`) 응답만 보고 mock인지 알 수 없다.
 - 프론트: `FE:Home:17`, `FE:CategoryView:22`, `FE:MarketSnapshot:61`, `FE:AssetDetail:95`, `FE:MyPage:96`.
@@ -321,7 +321,7 @@
 - 오류: 422(path 형식). 공급자 실패는 오류가 아니라 200 + `failed: ...`다.
 - 호출 흐름: `fetch_latest_asset_context`(`svc/market:248`).
   1. `market_cache["latest_context"][ticker]`가 TTL(`MARKET_LATEST_CONTEXT_TTL_MINUTES`, 기본 10분) 안이면 그대로 반환한다.
-  2. `force_refresh=true`라도 마지막 수집이 300초 안이면 캐시를 반환한다(`svc/market:211,233`).
+  2. `force_refresh=true`라도 마지막 수집이 300초 안이면 캐시를 반환한다. TTL과 쿨다운 판정은 `_fetched_within` 하나가 기준값만 바꿔 한다(PR-0, M-13).
   3. 비-live 티커는 캐시하지 않고 mock을 반환한다(`svc/market:258-260`).
   4. live면 `fetch_latest_provider_context`(`svc/pp:1557`)를 8초 제한으로 부른다. 내부에서 `fetch_market_news_items`와 `fetch_finnhub_earnings_events`(`svc/pp:1517`)를 부른다.
 - 부수 효과: live 티커면 외부 공급자 호출과 `market_cache["latest_context"]`, `market_cache["last_updated"]["latest_context"]` 쓰기가 일어난다. AI 리포트 생성 없음.
@@ -337,7 +337,7 @@
   - query `period`: `1d|1mo|1y|5y`, 기본 `1y`.
 - 응답: `{ticker, series_type, unit, points, legacy}`와 선택 필드 `provider_meta`. `points`는 `{date, value}` 배열이고 `legacy`는 `{date, close, value}` 배열이다.
 - 오류:
-  - 404는 한국 국채(`KTB_*`, `0101500`, `0102000`) 또는 미국 국채(`DGS10`, `DGS30`, `DGS1`, `DGS3MO`, `DGS2MO`) 데이터가 비었을 때다.
+  - 404는 한국 국채(`KTB_*`) 또는 미국 국채(`DGS10`, `DGS30`, `DGS1`, `DGS3MO`, `DGS2MO`) 데이터가 비었을 때다.
   - 500은 그 외 예외다. `detail`은 `redact_secrets(str(e))`다.
   - 422는 `period` 형식이 틀렸을 때다.
 - 호출 흐름:
@@ -347,7 +347,7 @@
 - 부수 효과: 외부 공급자 호출과 모듈 전역 `_history_cache` 쓰기. AI 리포트 생성 없음.
 - 상태: 죽은 경로. `frontend/src`에서 이 경로를 부르는 곳이 없다. `history_prices` 필드를 읽는 프론트 코드도 없다(grep 0건).
 - 프론트: 프론트 미사용.
-- 관련 ID: C-06(500 detail에 예외 문자열), M-07(예외 결과 12시간 캐시), M-11(KRW=X는 1점), M-16(`0101500` 코드 체계).
+- 관련 ID: C-06(500 detail에 예외 문자열), M-07(예외 결과 12시간 캐시), M-11(KRW=X는 1점), M-16(`0101500`·`0102000` 옛 코드. PR-0에서 제거).
 
 ## 6. AI 리포트
 
@@ -548,11 +548,11 @@
 - 호출 흐름:
   - mock: `activate_mock_subscription`(`svc/payment:645`)이 `subscriptions`에 `provider="mock"`, `provider_subscription_id="mock_{user_id}"` 행을 만들거나 갱신한다. `ACTIVE`, 30일 기간을 쓴다. 같은 사용자의 다른 `ACTIVE`·`CANCELED` 행은 `EXPIRED`로 바꾼다. 응답은 `{checkout_url: success_url, activated: true}`다.
   - toss: `create_toss_billing_auth_session`(`svc/payment:547`)이 intent id와 customer key를 만들고 `billing_events`에 `event_type="billing_intent.created"`, `processed_status="pending"`, 만료 30분짜리 요약을 INSERT한다. 응답 `checkout_url`은 `{success_url의 origin}/billing/toss/auth?intent_id=...`다.
-  - 다른 공급자 분기(`provider.create_checkout_session`)는 두 공급자 모두 이 분기에 오지 않으므로 도달하지 않는다.
+  - `get_payment_provider`는 mock과 toss만 돌려주므로 다른 분기는 없다(PR-0에서 B-11 `create_checkout_session` 제거).
 - 부수 효과: mock이면 결제 없이 유료 구독이 바로 활성화된다. toss면 `billing_events` INSERT만 있다. AI 리포트 생성 없음.
 - 상태: mock·데모 전용. 실제로 구독이 열리는 경로는 mock뿐이다. Toss 경로는 intent 생성까지만 가고 9.5에서 501로 끝난다.
 - 프론트: `FE:Pricing:74`. `activated`가 true면 `/billing/success`로, 아니면 `checkout_url`로 이동한다.
-- 관련 ID: B-01(mock 폴백. 분석 이후 수정됨. 이제 미설정이면 503), B-07(intent를 감사 로그 테이블에 저장), B-08(`success_url` 미검증), B-11(호출자 없는 `create_checkout_session`).
+- 관련 ID: B-01(mock 폴백. 분석 이후 수정됨. 이제 미설정이면 503), B-07(intent를 감사 로그 테이블에 저장), B-08(`success_url` 미검증), B-11(호출자 없는 `create_checkout_session`. PR-0에서 제거).
 
 ### 9.4 GET `/api/billing/checkout/{intent_id}`
 

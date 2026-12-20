@@ -661,9 +661,9 @@ def _fallback_thesis(message: str, structured_facts: dict[str, Any]) -> list[str
     return [message]
 
 
-def bull_agent_node(state: AgentState) -> dict[str, Any]:
+def bull_thesis_node(state: AgentState) -> dict[str, Any]:
     ticker = state.get("ticker", "")
-    logger.info("graph_node: bull_agent_node start (ticker=%s)", ticker)
+    logger.info("graph_node: bull_thesis_node start (ticker=%s)", ticker)
     structured_facts = state.get("structured_facts", {}) or {}
     thesis = _list_from_facts(structured_facts.get("bull_factors"))
     if not thesis:
@@ -685,9 +685,9 @@ def bull_agent_node(state: AgentState) -> dict[str, Any]:
     }
 
 
-def bear_agent_node(state: AgentState) -> dict[str, Any]:
+def bear_thesis_node(state: AgentState) -> dict[str, Any]:
     ticker = state.get("ticker", "")
-    logger.info("graph_node: bear_agent_node start (ticker=%s)", ticker)
+    logger.info("graph_node: bear_thesis_node start (ticker=%s)", ticker)
     structured_facts = state.get("structured_facts", {}) or {}
     thesis = _list_from_facts(structured_facts.get("bear_factors"))
     if not thesis:
@@ -997,7 +997,6 @@ def report_format_validator_node(state: AgentState) -> dict[str, Any]:
         "feedback": combined_feedback,
         "is_pass": False,
         "revision_count": next_revision,
-        "retry_count": state.get("retry_count", 0) + 1,
     }
 
 
@@ -1031,7 +1030,6 @@ def fact_checker_node(state: AgentState) -> dict[str, Any]:
         "feedback": combined_feedback,
         "is_pass": False,
         "revision_count": next_revision,
-        "retry_count": state.get("retry_count", 0) + 1,
     }
 
 
@@ -1064,7 +1062,6 @@ def qualitative_claim_checker_node(state: AgentState) -> dict[str, Any]:
         "feedback": combined_feedback,
         "is_pass": False,
         "revision_count": next_revision,
-        "retry_count": state.get("retry_count", 0) + 1,
     }
 
 
@@ -1138,5 +1135,4 @@ def evaluator_node(state: AgentState) -> dict[str, Any]:
         "is_pass": result.is_pass,
         "feedback": result.feedback,
         "revision_count": state.get("revision_count", 0) + 1,
-        "retry_count": state.get("retry_count", 0) + 1,
     }

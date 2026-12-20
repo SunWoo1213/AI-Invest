@@ -78,11 +78,9 @@ const useChatStore = create((set, get) => ({
         id: createId(),
         role: "assistant",
         content: data.answer,
-        intent: data.intent,
         actions: data.actions || [],
         cards: data.cards || [],
         disclaimer: data.disclaimer,
-        requiresAuth: data.requires_auth,
       };
 
       set((state) => ({

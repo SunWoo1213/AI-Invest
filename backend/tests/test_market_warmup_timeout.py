@@ -64,15 +64,9 @@ def test_fmp_settings_accept_configured_values():
     settings = Settings(
         FMP_FETCH_TIMEOUT_SECONDS=15,
         FMP_DAILY_CALL_BUDGET=120,
-        ENABLE_STOOQ_FALLBACK=True,
     )
     assert settings.FMP_FETCH_TIMEOUT_SECONDS == 15
     assert settings.FMP_DAILY_CALL_BUDGET == 120
-    assert settings.ENABLE_STOOQ_FALLBACK is True
-
-
-def test_stooq_fallback_is_disabled_by_default():
-    assert Settings.model_fields["ENABLE_STOOQ_FALLBACK"].default is False
 
 
 @pytest.mark.asyncio

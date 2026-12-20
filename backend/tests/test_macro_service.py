@@ -5,11 +5,6 @@ import pytest
 from app.services import macro_service
 
 
-def test_normalize_kr_bond_item_code_keeps_valid_code():
-    assert macro_service._normalize_kr_bond_item_code("0101500") == "0101500"
-    assert macro_service._normalize_kr_bond_item_code("0102000") == "0102000"
-
-
 def test_normalize_kr_bond_ticker_to_ecos_item_code():
     assert macro_service._normalize_kr_bond_item_code("KTB_1Y") == "010190000"
     assert macro_service._normalize_kr_bond_item_code("KTB_10Y") == "010210000"

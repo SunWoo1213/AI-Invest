@@ -23,12 +23,10 @@ KR_BOND_TICKER_TO_ITEM_CODE = {
     "KTB_20Y": "010220000",
     "KTB_30Y": "010230000",
 }
-LEGACY_KR_BOND_CODES = {"0101500", "0102000"}
 FAILED_CALL_TTL_SECONDS = 300
 
 logger = logging.getLogger(__name__)
 
-ALPHA_VANTAGE_API_KEY = os.getenv("ALPHA_VANTAGE_API_KEY") or settings.ALPHA_VANTAGE_API_KEY
 ECOS_API_KEY = os.getenv("ECOS_API_KEY") or settings.ECOS_API_KEY
 
 DEFAULT_RESPONSE = {
@@ -100,9 +98,6 @@ def _normalize_kr_bond_item_code(asset_ticker: str) -> str:
     normalized = (asset_ticker or "").strip().upper()
     if normalized in KR_BOND_TICKER_TO_ITEM_CODE:
         return KR_BOND_TICKER_TO_ITEM_CODE[normalized]
-    if normalized in LEGACY_KR_BOND_CODES:
-        # backward compatibility: legacy caller passes ECOS item code directly
-        return normalized
     raise ValueError(f"Unsupported KR bond ticker/item code: {asset_ticker}")
 
 
@@ -211,11 +206,6 @@ async def fetch_kr_bond_data(
     if _should_skip_failed_call(request_key):
         logger.warning("Skipping repeated failed ECOS call: %s", request_key)
         return DEFAULT_RESPONSE
-
-    url = (
-        f"{ECOS_BASE_URL}/{ECOS_API_KEY}/json/kr/1/100/{KR_BOND_STAT_CODE}/"
-        f"D/{start_date}/{end_date_str}/{normalized_item_code}"
-    )
 
     try:
         points = await fetch_kr_bond_history(asset_ticker, lookback_days=lookback_days, end_date=end_date)

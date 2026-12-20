@@ -68,14 +68,12 @@ class Settings(BaseSettings):
     POSTGRES_URL: str | None = None
     POSTGRES_URL_NON_POOLING: str | None = None
     OPENAI_API_KEY: str | None = None
-    ALPHA_VANTAGE_API_KEY: str | None = None
     FRED_API_KEY: str | None = None
     ECOS_API_KEY: str | None = None
     FMP_API_KEY: str | None = None
     FINNHUB_API_KEY: str | None = None
     COINGECKO_DEMO_API_KEY: str | None = None
     DATA_GO_KR_API_KEY: str | None = None
-    STOOQ_API_KEY: str | None = None
     GOOGLE_CLIENT_ID: str | None = None
 
     # Deployment/runtime environment
@@ -122,11 +120,8 @@ class Settings(BaseSettings):
     DATA_GO_KR_MAX_CONCURRENCY: int = 2
     FMP_FETCH_TIMEOUT_SECONDS: int = 10
     FMP_DAILY_CALL_BUDGET: int = 180
-    ENABLE_STOOQ_FALLBACK: bool = False
-    STOOQ_FETCH_TIMEOUT_SECONDS: int = 12
 
     ENABLE_AI_REPORT_GENERATION: bool = True
-    REPORT_SCHEDULER_COVERAGE: str = "conservative"
     REPORT_SCHEDULER_INTERVAL_HOURS: int = 6
     # 기동 후 첫 리포트 생성까지 지연(초). interval 잡의 next_run_time으로 사용된다.
     # sleep/재시작형 런타임에서 인스턴스가 일찍 죽어도 첫 발화를 놓치지 않도록 짧게 둔다
@@ -136,8 +131,6 @@ class Settings(BaseSettings):
     REPORT_SCHEDULER_ASSET_COOLDOWN_HOURS: int = 6
     REPORT_SCHEDULER_TARGET_TICKERS: str = "DGS10,XAU,BTC-USD,NVDA,005930.KS"
     ENABLE_REPORT_EVALUATOR: bool = True
-    ENABLE_LLM_REPORT_CRITICS: bool = False
-    REPORT_CRITIC_MODE: str = "deterministic"
     # 품질 게이트(포맷/숫자/정성/평가) 실패 시 writer 재작성 최대 횟수.
     # 이 값에 도달하면 그래프가 END로 빠진다(이후 숫자 정제 폴백 저장 시도).
     # 값이 클수록 통과율은 오르지만 실패 리포트당 LLM 호출이 늘어 비용이 증가한다.
@@ -145,8 +138,8 @@ class Settings(BaseSettings):
 
     # Chatbot LLM intent understanding. Default off so the rule-based path stays
     # the safe baseline and no OpenAI cost is incurred unless explicitly enabled.
-    # The LLM path is tool-grounded and must never generate AI reports; it only
-    # reads stored scheduled reports.
+    # The LLM path answers from assembled grounding data (it has no agent tools) and
+    # must never generate AI reports; it only reads stored scheduled reports.
     ENABLE_LLM_CHATBOT: bool = False
     CHATBOT_LLM_MODEL: str = "gpt-4o-mini"
     CHATBOT_HISTORY_MAX_TURNS: int = 10
@@ -160,7 +153,6 @@ class Settings(BaseSettings):
     PAYMENT_WEBHOOK_SECRET: str | None = None
     PAYMENT_PLUS_PLAN_ID: str | None = None
     PAYMENT_PRO_PLAN_ID: str | None = None
-    PAYMENT_MOCK_CHECKOUT_BASE_URL: str | None = None
     TOSS_API_BASE_URL: str = "https://api.tosspayments.com"
     TOSS_CLIENT_KEY: str | None = None
     TOSS_SECRET_KEY: str | None = None
@@ -168,10 +160,6 @@ class Settings(BaseSettings):
     TOSS_PRO_AMOUNT_KRW: int = 3000
     TOSS_BILLING_SUCCESS_URL: str | None = None
     TOSS_BILLING_FAIL_URL: str | None = None
-    ENABLE_BILLING_SCHEDULER: bool = False
-    BILLING_RENEWAL_INTERVAL_MINUTES: int = 60
-    BILLING_RETRY_LIMIT: int = 3
-    BILLING_RETRY_BACKOFF_HOURS: int = 24
 
     # Favorite asset notification boundary. Provider secrets must stay in env only.
     ENABLE_NOTIFICATION_SCHEDULER: bool = False
@@ -275,7 +263,6 @@ class Settings(BaseSettings):
         "MARKET_NEWS_FETCH_TIMEOUT_SECONDS",
         "DATA_GO_KR_FETCH_TIMEOUT_SECONDS",
         "FMP_FETCH_TIMEOUT_SECONDS",
-        "STOOQ_FETCH_TIMEOUT_SECONDS",
     )
     @classmethod
     def enforce_minimum_fetch_timeout(cls, value: int) -> int:
@@ -293,20 +280,10 @@ class Settings(BaseSettings):
     def enforce_non_negative_payment_amount(cls, value: int) -> int:
         return max(0, int(value))
 
-    @field_validator("BILLING_RENEWAL_INTERVAL_MINUTES", "BILLING_RETRY_BACKOFF_HOURS")
-    @classmethod
-    def enforce_minimum_billing_interval(cls, value: int) -> int:
-        return max(1, int(value))
-
     @field_validator("NOTIFICATION_DIGEST_MAX_ASSETS")
     @classmethod
     def enforce_minimum_notification_digest_assets(cls, value: int) -> int:
         return max(1, int(value))
-
-    @field_validator("BILLING_RETRY_LIMIT")
-    @classmethod
-    def enforce_non_negative_retry_limit(cls, value: int) -> int:
-        return max(0, int(value))
 
     @field_validator("REPORT_SCHEDULER_STARTUP_DELAY_SECONDS")
     @classmethod

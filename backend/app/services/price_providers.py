@@ -1,10 +1,7 @@
 from __future__ import annotations
 
-import csv
 from email.utils import parsedate_to_datetime
-import hashlib
 import html
-import io
 import logging
 import re
 from datetime import datetime, timedelta, timezone
@@ -22,11 +19,6 @@ logger = logging.getLogger(__name__)
 FINNHUB_BASE_URL = "https://finnhub.io/api/v1"
 COINGECKO_BASE_URL = "https://api.coingecko.com/api/v3"
 FMP_BASE_URL = "https://financialmodelingprep.com/stable"
-STOOQ_DAILY_CSV_URL = "https://stooq.com/q/d/l/"
-# stooq.com은 일반 HTTP 클라이언트에 JS proof-of-work(PoW) anti-bot 챌린지를 먼저 준다.
-# 챌린지를 풀어 이 엔드포인트로 검증하면 세션 쿠키가 발급되고, 같은 클라이언트로
-# apikey 요청을 재시도해야 CSV가 내려온다. apikey만으로는 PoW를 우회하지 못한다.
-STOOQ_VERIFY_URL = "https://stooq.com/__verify"
 EXCHANGE_RATE_OPEN_URL = "https://open.er-api.com/v6/latest/USD"
 DATA_GO_STOCK_URL = "https://apis.data.go.kr/1160100/service/GetStockSecuritiesInfoService/getStockPriceInfo"
 DATA_GO_INDEX_URL = "https://apis.data.go.kr/1160100/service/GetMarketIndexInfoService/getStockMarketIndex"
@@ -53,46 +45,14 @@ COINGECKO_TICKER_MAP = {
     "ETH-USD": "ethereum",
 }
 
-STOOQ_SYMBOLS = {
-    "^GSPC": "^spx",
-    "^NDX": "^ndq",
-    "AAPL": "aapl.us",
-    "MSFT": "msft.us",
-    "NVDA": "nvda.us",
-    "GOOGL": "googl.us",
-    "AMZN": "amzn.us",
-    "META": "meta.us",
-    "BRK-B": "brk-b.us",
-    "LLY": "lly.us",
-    "AVGO": "avgo.us",
-    "TSLA": "tsla.us",
-    "XAU": "xauusd",
-    "GC=F": "xauusd",
-    "XAG": "xagusd",
-    "SI=F": "xagusd",
-    "KRW=X": "usdkrw",
-}
-
-# FMP free/stable 플랜이 정상 반환하지 못하는 지수의 Stooq 1차 집합.
-# 2026-06-10: 나스닥은 Stooq 무료 CSV 경로가 막혀(새 키로도 빈 응답) FRED로 이전했다.
-# 따라서 이 집합은 비어 있다(라이브 기본 경로에서 Stooq 지수 호출 없음). Stooq 폴백 코드는
-# ENABLE_STOOQ_FALLBACK 게이트로만 남겨 두며 기본값(false)에서는 휴면이다.
-STOOQ_PRIMARY_SYMBOLS: set[str] = set()
-
-# USD/KRW 등락(changePercent) 표시는 2026-06-10에 삭제되었다. 현재가는 open.er-api에서
-# 가져오고 등락은 계산/표시하지 않으므로 Stooq 종가에 의존하지 않는다. 따라서 이 집합도
-# 비어 있다(라이브 경로에서 KRW Stooq 호출 없음). 상수는 호환을 위해 남겨 둔다.
-STOOQ_FX_SYMBOLS: set[str] = set()
-
 # FRED(미국 세인트루이스 연준)는 무료·키 기반으로 지수 일별 관측치를 제공한다.
-# 나스닥 카드는 위 사유로 Stooq 대신 FRED를 1차로 사용한다. 키는 settings.FRED_API_KEY.
+# 나스닥 카드는 FRED를 1차로 사용한다(Stooq 무료 CSV가 2026-06-10에 막혔다). 키는 settings.FRED_API_KEY.
 FRED_OBSERVATIONS_URL = "https://api.stlouisfed.org/fred/series/observations"
 # 캐노니컬 티커 -> FRED series_id. ^IXIC = NASDAQ Composite(나스닥 종합지수).
 FRED_INDEX_SYMBOLS = {"^IXIC": "NASDAQCOM"}
 
 FMP_SYMBOL_CANDIDATES = {
     "^GSPC": ["^GSPC"],
-    "^NDX": ["^NDX"],
     "XAU": ["GCUSD", "XAUUSD"],
     "GC=F": ["GCUSD", "XAUUSD"],
     "XAG": ["SIUSD", "XAGUSD"],
@@ -127,9 +87,6 @@ _profile_cache: dict[str, tuple[float, float]] = {}
 _history_cache: dict[str, tuple[float, dict[str, Any]]] = {}
 _fmp_daily_call_date: str | None = None
 _fmp_daily_call_count: int = 0
-# /__verify 통과로 받은 세션 쿠키를 재사용해 매 호출마다 PoW를 다시 풀지 않는다.
-# stooq provider semaphore가 직렬화(Semaphore(1))하므로 이 dict 접근에 race는 없다.
-_stooq_verify_cookies: dict[str, str] = {}
 
 
 def _provider_concurrency(provider: str) -> int:
@@ -294,10 +251,6 @@ def _coingecko_key() -> str:
 
 def _data_go_key() -> str:
     return unquote(settings.DATA_GO_KR_API_KEY or "")
-
-
-def _stooq_key() -> str:
-    return settings.STOOQ_API_KEY or ""
 
 
 def _fred_key() -> str:
@@ -597,16 +550,6 @@ async def _fetch_fmp_snapshot(ticker: str) -> dict[str, Any]:
     else:
         payload = quote_payload
 
-    if not payload.get("currentPrice") and settings.ENABLE_STOOQ_FALLBACK:
-        payload = await _fetch_stooq_snapshot(normalized)
-        if payload.get("currentPrice"):
-            payload["provider_meta"] = {
-                "provider": "stooq",
-                "freshness": "daily_csv_opt_in_fallback",
-                "license_scope": "fallback_only",
-                "change_source": "stooq_history",
-            }
-
     return _cache_set(_snapshot_cache, cache_key, payload)
 
 
@@ -635,7 +578,7 @@ async def _fetch_finnhub_stock_snapshot(symbol: str) -> dict[str, Any]:
     current_price = 0.0
     change_percent = 0.0
     # Finnhub /quote는 primary 현재가 소스다. 502 등 단일 provider 장애가
-    # 스냅샷 전체를 0으로 만들지 않도록 예외를 삼키고 FMP/Stooq 폴백으로 넘어간다.
+    # 스냅샷 전체를 0으로 만들지 않도록 예외를 삼키고 FMP 폴백으로 넘어간다.
     if token:
         try:
             payload = await _get_json(
@@ -701,18 +644,8 @@ async def _fetch_finnhub_stock_snapshot(symbol: str) -> dict[str, Any]:
             redact_secrets(repr(exc)),
         )
         history = _history_payload(symbol, [])
-    if not history.get("points") and settings.ENABLE_STOOQ_FALLBACK:
-        try:
-            history = await fetch_stooq_history(symbol, "1mo")
-        except Exception as exc:
-            logger.warning(
-                "Stooq opt-in history fallback used for stock snapshot (ticker=%s): %s",
-                symbol,
-                redact_secrets(repr(exc)),
-            )
-            history = _history_payload(symbol, [])
     history_prices = [point["value"] for point in history.get("points", [])]
-    # 현재가 폴백 2: quote 계열이 모두 비면 history(FMP→Stooq 종가)의 마지막 값으로 채운다.
+    # 현재가 폴백 2: quote 계열이 모두 비면 history(FMP 종가)의 마지막 값으로 채운다.
     if not current_price and history_prices:
         current_price = _safe_float(history_prices[-1])
         if len(history_prices) >= 2:
@@ -791,163 +724,6 @@ async def _fetch_fx_snapshot(ticker: str) -> dict[str, Any]:
         },
     }
     return _cache_set(_snapshot_cache, f"fx:{ticker}", result)
-
-
-def _parse_stooq_challenge(text: str) -> tuple[str, int] | None:
-    # PoW 챌린지 HTML이면 (challenge 문자열, difficulty)를 돌려준다. CSV면 None.
-    if "__verify" not in text:
-        return None
-    challenge = re.search(r'c="([^"]+)"', text)
-    difficulty = re.search(r",\s*d=(\d+)", text)
-    if not challenge or not difficulty:
-        return None
-    return challenge.group(1), int(difficulty.group(1))
-
-
-def _solve_stooq_challenge(challenge: str, difficulty: int, *, max_iterations: int = 8_000_000) -> int:
-    # SHA-256(challenge + nonce)의 hex가 0 difficulty개로 시작하는 최소 nonce를 찾는다.
-    # difficulty=4 기준 평균 약 65k회. 챌린지 포맷이 바뀌어 difficulty가 비정상적으로
-    # 커질 경우를 대비해 상한을 둔다.
-    prefix = "0" * difficulty
-    for nonce in range(max_iterations):
-        if hashlib.sha256(f"{challenge}{nonce}".encode()).hexdigest().startswith(prefix):
-            return nonce
-    raise RuntimeError("stooq proof-of-work unsolved")
-
-
-async def _get_stooq_text(params: dict[str, Any], *, timeout: float = 10.0) -> str:
-    # stooq 전용 fetch: PoW 챌린지를 만나면 풀어서 /__verify로 검증한 뒤 같은
-    # 클라이언트(쿠키 유지)로 재요청한다. apikey만으로는 PoW를 통과하지 못한다.
-    import asyncio
-
-    request_key = f"stooq:{params.get('s')}"
-    if _should_skip_failed_call(request_key, _failed_call_ttl("stooq")):
-        raise RuntimeError("stooq cooldown active")
-
-    headers = {"User-Agent": "Mozilla/5.0"}
-    async with _provider_semaphore("stooq"):
-        try:
-            async with httpx.AsyncClient(
-                timeout=timeout,
-                follow_redirects=True,
-                headers=headers,
-                cookies=dict(_stooq_verify_cookies),
-            ) as client:
-                response = await client.get(STOOQ_DAILY_CSV_URL, params=params)
-                response.raise_for_status()
-                text = response.text
-
-                challenge = _parse_stooq_challenge(text)
-                if challenge is not None:
-                    nonce = await asyncio.to_thread(_solve_stooq_challenge, *challenge)
-                    await client.post(
-                        STOOQ_VERIFY_URL,
-                        data={"c": challenge[0], "n": nonce},
-                    )
-                    _stooq_verify_cookies.clear()
-                    _stooq_verify_cookies.update(dict(client.cookies))
-                    response = await client.get(STOOQ_DAILY_CSV_URL, params=params)
-                    response.raise_for_status()
-                    text = response.text
-                return text
-        except Exception:
-            _mark_failed_call(request_key)
-            raise
-
-
-def _parse_stooq_csv(text: str, limit: int | None = None) -> list[dict[str, Any]]:
-    if not text or "Get your apikey" in text:
-        return []
-    reader = csv.DictReader(io.StringIO(text))
-    points: list[dict[str, Any]] = []
-    for row in reader:
-        date = str(row.get("Date") or "").strip()
-        close = _safe_float(row.get("Close"), default=float("nan"))
-        if not date or close != close:
-            continue
-        points.append({"date": date, "value": close})
-    points.sort(key=lambda item: item["date"])
-    return points[-limit:] if limit else points
-
-
-async def fetch_stooq_history(ticker: str, period: str = "1y") -> dict[str, Any]:
-    stooq_symbol = STOOQ_SYMBOLS.get(ticker.upper())
-    key = _stooq_key()
-    cache_key = f"stooq:{ticker.upper()}:{period}"
-    cached_entry = _history_cache.get(cache_key)
-    if cached_entry is not None:
-        cached_at, cached_payload = cached_entry
-        if monotonic() - cached_at < HISTORY_CACHE_TTL_SECONDS:
-            return cached_payload
-    # ^NDX(STOOQ_PRIMARY_SYMBOLS), KRW=X(STOOQ_FX_SYMBOLS)는 전역 opt-in이 꺼져 있어도
-    # STOOQ_API_KEY만 있으면 Stooq를 사용한다.
-    force_stooq = ticker.upper() in STOOQ_PRIMARY_SYMBOLS or ticker.upper() in STOOQ_FX_SYMBOLS
-    if not stooq_symbol or not key or (not settings.ENABLE_STOOQ_FALLBACK and not force_stooq):
-        return _history_payload(ticker.upper(), [])
-
-    try:
-        text = await _get_stooq_text(
-            {"s": stooq_symbol, "i": "d", "apikey": key},
-            timeout=float(settings.STOOQ_FETCH_TIMEOUT_SECONDS),
-        )
-    except Exception as exc:
-        stale = _cache_get_stale(_history_cache, cache_key)
-        if stale is not None:
-            logger.warning(
-                "Stooq stale history fallback used (ticker=%s, period=%s): %s",
-                ticker.upper(),
-                period,
-                redact_secrets(repr(exc)),
-            )
-            return stale
-        logger.warning(
-            "Stooq history unavailable (ticker=%s, period=%s): %s",
-            ticker.upper(),
-            period,
-            redact_secrets(repr(exc)),
-        )
-        return _history_payload(ticker.upper(), [])
-    points = _parse_stooq_csv(text, limit=_period_to_days(period))
-    if not points:
-        # 빈 결과를 12h(_history_cache)에 캐시하면 한 번의 일시적 실패(PoW/쿼터/네트워크)가
-        # 종일 0으로 고착된다. 빈 payload는 캐시에 쓰지 않고 300s 쿨다운만 걸어, 직전 유효값이
-        # 있으면 그것을 유지하고 없으면 다음 수집 주기에 live 재시도하도록 둔다.
-        _mark_failed_call(cache_key)
-        stale = _cache_get_stale(_history_cache, cache_key)
-        if stale is not None and stale.get("points"):
-            logger.warning(
-                "Stooq empty parse; reusing last good history (ticker=%s, period=%s)",
-                ticker.upper(),
-                period,
-            )
-            return stale
-        return _history_payload(
-            ticker.upper(),
-            [],
-            provider_meta={
-                "provider": "stooq",
-                "symbol": stooq_symbol,
-                "freshness": "daily_csv_opt_in_fallback",
-                "license_scope": "fallback_only",
-            },
-        )
-    payload = _history_payload(
-        ticker.upper(),
-        points,
-        provider_meta={
-            "provider": "stooq",
-            "symbol": stooq_symbol,
-            "freshness": "daily_csv_opt_in_fallback",
-            "license_scope": "fallback_only",
-        },
-    )
-    return _cache_set(_history_cache, cache_key, payload)
-
-
-async def _fetch_stooq_snapshot(ticker: str) -> dict[str, Any]:
-    history = await fetch_stooq_history(ticker, "1mo")
-    points = history.get("points", [])
-    return _normalize_history_values([point["value"] for point in points])
 
 
 async def fetch_fred_history(ticker: str, period: str = "1y") -> dict[str, Any]:
@@ -1305,16 +1081,6 @@ async def fetch_market_snapshot(ticker: str, category: str | None = None) -> dic
         elif category == "INDEX" and normalized in FRED_INDEX_SYMBOLS:
             # 나스닥 Composite(^IXIC)는 FRED NASDAQCOM에서 가져온다(Stooq 대체).
             payload = await _fetch_fred_snapshot(normalized)
-        elif category == "INDEX" and normalized in STOOQ_PRIMARY_SYMBOLS:
-            payload = await _fetch_stooq_snapshot(normalized)
-            if payload.get("currentPrice"):
-                payload["provider_meta"] = {
-                    "provider": "stooq",
-                    "symbol": STOOQ_SYMBOLS.get(normalized),
-                    "freshness": "daily_csv_primary",
-                    "license_scope": "primary_for_index",
-                    "change_source": "stooq_history",
-                }
         elif category == "INDEX":
             payload = await _fetch_fmp_snapshot(normalized)
         elif category == "COMMODITY" or _is_commodity(normalized):
@@ -1354,12 +1120,8 @@ async def fetch_market_history(ticker: str, period: str = "1y") -> dict[str, Any
         if normalized in FRED_INDEX_SYMBOLS:
             # 나스닥 Composite(^IXIC)는 FRED NASDAQCOM에서 가져온다(Stooq 대체).
             payload = await fetch_fred_history(normalized, period)
-        elif normalized in STOOQ_PRIMARY_SYMBOLS:
-            payload = await fetch_stooq_history(normalized, period)
-        elif normalized in US_STOCK_SYMBOLS or normalized in {"^GSPC", "^NDX"} or _is_commodity(normalized):
+        elif normalized in US_STOCK_SYMBOLS or normalized == "^GSPC" or _is_commodity(normalized):
             payload = await fetch_fmp_history(normalized, period)
-            if not payload.get("points") and settings.ENABLE_STOOQ_FALLBACK:
-                payload = await fetch_stooq_history(normalized, period)
         elif _is_crypto(normalized):
             payload = await fetch_coingecko_history(normalized, period)
         elif normalized == "KRW=X":

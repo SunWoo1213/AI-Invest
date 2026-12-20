@@ -85,15 +85,6 @@ class TossBillingAuthIntent:
 class PaymentProvider:
     provider_name = "base"
 
-    async def create_checkout_session(
-        self,
-        user: User,
-        tier: SubscriptionTier,
-        success_url: str,
-        cancel_url: str,
-    ) -> CheckoutSession:
-        raise NotImplementedError
-
     async def cancel_subscription(
         self,
         subscription: Subscription,
@@ -113,30 +104,6 @@ class PaymentProvider:
 
 class MockPaymentProvider(PaymentProvider):
     provider_name = "mock"
-
-    async def create_checkout_session(
-        self,
-        user: User,
-        tier: SubscriptionTier,
-        success_url: str,
-        cancel_url: str,
-    ) -> CheckoutSession:
-        plan_id = get_plan_id(tier)
-        if not plan_id:
-            raise PaymentProviderUnavailable(f"{tier.value} payment plan is not configured.")
-
-        base_url = settings.PAYMENT_MOCK_CHECKOUT_BASE_URL or success_url
-        query = urlencode(
-            {
-                "provider": self.provider_name,
-                "tier": tier.value,
-                "plan_id": plan_id,
-                "user_id": user.id,
-                "cancel_url": cancel_url,
-            }
-        )
-        separator = "&" if "?" in base_url else "?"
-        return CheckoutSession(checkout_url=f"{base_url}{separator}{query}")
 
     async def cancel_subscription(
         self,
@@ -234,19 +201,6 @@ class MockPaymentProvider(PaymentProvider):
 
 class TossPaymentsProvider(PaymentProvider):
     provider_name = "toss"
-
-    async def create_checkout_session(
-        self,
-        user: User,
-        tier: SubscriptionTier,
-        success_url: str,
-        cancel_url: str,
-    ) -> CheckoutSession:
-        _ = user
-        _ = tier
-        _ = success_url
-        _ = cancel_url
-        raise PaymentProviderUnavailable("Toss checkout must be created with a persisted billing intent.")
 
     async def cancel_subscription(
         self,

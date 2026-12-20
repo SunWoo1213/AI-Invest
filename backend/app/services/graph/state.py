@@ -7,9 +7,7 @@ class AgentState(TypedDict):
     price_data: dict[str, Any]
     news_data: list[dict[str, Any]]
     latest_context: dict[str, Any]
-    asset_category: str
     report_facts: dict[str, Any]
-    generation_metadata: dict[str, Any]
 
     # Parallel research contexts
     financial_context: str
@@ -36,9 +34,8 @@ class AgentState(TypedDict):
     feedback: str
     revision_count: int
 
-    # Backward compatibility fields used by service layer
+    # Final outputs read by ai_service
     analysis_result: str
     final_report: str
-    retry_count: int
     is_pass: bool
     evaluator_skipped: bool

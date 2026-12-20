@@ -24,11 +24,8 @@ Date: 2026-06-08
 | `ENABLE_MARKET_WARMUP` | `false`(초기) | `false` | 정책에 따라 | 시작 시 시장 cache warm-up이 외부 API를 대량 호출한다. 검증 전에는 끈다. |
 | `ENABLE_SCHEDULER` | `false`(초기) | `false` | `true`(승인 후) | APScheduler가 가격·뉴스·알림·리포트 job을 주기 실행하는 운영 스위치. 단순 UI 토글이 아니라 외부 API를 반복 호출한다. |
 | `ENABLE_AI_REPORT_GENERATION` | `false` | `false` | `true`(비용 승인 후) | LLM 리포트 생성 비용이 직접 발생한다. `false`면 scheduler가 켜져 있어도 리포트 생성 job과 서비스 진입부를 건너뛴다(저장 리포트 조회에는 영향 없음). |
-| `ENABLE_LLM_REPORT_CRITICS` | `false` | `false` | `true`(비용 승인 후) | 추가 LLM critic agent는 리포트당 LLM 호출을 더 늘려 비용을 키운다. |
 | `ENABLE_LLM_CHATBOT` | `false` | `false` | 정책에 따라 | 기본 rule-based 챗봇이 안전한 baseline. LLM 경로는 OpenAI 비용이 들고, 켜더라도 저장된 리포트만 읽어야 한다(fresh 리포트 생성 금지). |
 | `ENABLE_NOTIFICATION_SCHEDULER` | `false` | `false` | `true`(정책 확정 후) | 실제 사용자에게 Telegram/이메일을 발송할 수 있다. 발송 정책 확정 전에는 끈다. |
-| `ENABLE_BILLING_SCHEDULER` | `false` | `false` | `true`(계약 확정 후) | Toss 정기 결제 scheduler는 실제 돈을 청구할 수 있어 기본 비활성. |
-| `ENABLE_STOOQ_FALLBACK` | `false` | `false` | `false`(권장) | Render에서 Stooq `ConnectTimeout('')`가 반복된 이력 때문에 기본 비활성. opt-in fallback으로만 쓴다. |
 | `ENABLE_DB_SCHEMA_BOOTSTRAP` | `true` | `false` | `false` | 로컬에서는 startup 자동 schema 생성이 편하지만, 운영에서는 Alembic migration을 쓰고 startup 자동 생성을 끈다. |
 
 > 가격·뉴스 scheduler만 먼저 검증하려면 `ENABLE_SCHEDULER=true` + `ENABLE_AI_REPORT_GENERATION=false` 조합을 쓴다. 이 조합에서는 리포트 생성 job과 startup 리포트 job이 등록되지 않는다.
@@ -98,14 +95,12 @@ Hosted DB에서 `DATABASE_URL`을 비우면 backend가 `POSTGRES_URL_NON_POOLING
 | 변수 | 권장 발급 시점 | 이유 |
 | --- | --- | --- |
 | `OPENAI_API_KEY` | AI 리포트/챗봇 LLM을 실제 호출할 때 | LLM 비용 발생. 비용 검증 전에는 관련 스위치를 끈 상태로 둔다. |
-| `ALPHA_VANTAGE_API_KEY` | 거시 데이터 품질 개선 시 | free key rate limit 확인 후 사용. ([macro_service.py](../../backend/app/services/macro_service.py)가 `os.getenv` → settings 순으로 읽음) |
 | `FRED_API_KEY` | 거시 데이터 사용 시 | 앱별 별도 key 권장. |
 | `ECOS_API_KEY` | 한국은행 거시 데이터 사용 시 | 한국은행 ECOS Open API 인증키. |
 | `FMP_API_KEY` | 미국 지수/원자재/미국 주식 history 사용 시 | 미국 history의 1차 경로. 없으면 빈 history 또는 stale cache로 degrade. |
 | `FINNHUB_API_KEY` | 뉴스/호가 사용 시 | free tier endpoint 제한 확인. |
 | `COINGECKO_DEMO_API_KEY` | 암호화폐 시세/히스토리 사용 시 | CoinGecko Demo key. |
 | `DATA_GO_KR_API_KEY` | KR 주식/지수 사용 시 | 공공데이터포털 금융위원회 serviceKey. |
-| `STOOQ_API_KEY` | `ENABLE_STOOQ_FALLBACK=true`일 때만 | 기본 경로에서는 미사용(opt-in fallback). |
 
 ## 8. 시장 데이터 주기·타임아웃 (기본값 유지 권장)
 
@@ -122,7 +117,6 @@ Hosted DB에서 `DATABASE_URL`을 비우면 backend가 `POSTGRES_URL_NON_POOLING
 | `DATA_GO_KR_MAX_CONCURRENCY` | `2` | data.go.kr가 부하 시 차단 페이지("허용되지 않는 요청")를 주므로 보수적으로 2. 최소 1 강제. |
 | `FMP_FETCH_TIMEOUT_SECONDS` | `10` | FMP 단일 호출 timeout. 최소 5. |
 | `FMP_DAILY_CALL_BUDGET` | `180` | FMP 무료 250 calls/day 초과 방지용 process-local 일일 budget. `0`이면 FMP 호출 skip. 재시작 시 counter 초기화. |
-| `STOOQ_FETCH_TIMEOUT_SECONDS` | `12` | opt-in Stooq CSV timeout. 최소 5. |
 
 ## 9. AI 리포트 scheduler 정책
 
@@ -130,13 +124,11 @@ provider 발급값이 아니라 비용·운영 정책으로 정하는 값이다.
 
 | 변수 | 권장값 | 이유 |
 | --- | --- | --- |
-| `REPORT_SCHEDULER_COVERAGE` | `conservative` | 보수적 coverage로 비용·부하 최소화. |
 | `REPORT_SCHEDULER_INTERVAL_HOURS` | `6` | 리포트 생성 주기. 짧을수록 LLM 비용 증가. |
 | `REPORT_SCHEDULER_STARTUP_DELAY_SECONDS` | `60` | 리포트 잡 첫 발화까지 지연(초). interval 잡 `next_run_time`으로 쓰여 기동 직후 1회 발화시킨다(최초 발화가 +1주기로 밀리는 것 방지). sleep/재시작형 런타임 대비 짧게. 0/음수는 0으로 보정. |
 | `REPORT_SCHEDULER_MAX_REPORTS_PER_RUN` | `5` | 1회 실행당 최대 리포트 수 제한으로 비용 상한. |
 | `REPORT_SCHEDULER_ASSET_COOLDOWN_HOURS` | `6` | 같은 자산을 너무 자주 생성하지 않도록. |
 | `REPORT_SCHEDULER_TARGET_TICKERS` | `DGS10,XAU,BTC-USD,NVDA,005930.KS` | backend가 지원하는 ticker만 쉼표로 나열. |
-| `REPORT_CRITIC_MODE` | `deterministic` | LLM 호출 없는 결정적 critic. 추가 LLM critic은 `ENABLE_LLM_REPORT_CRITICS`로 별도 승인 후. |
 | `REPORT_MAX_REVISIONS` | `7` | 품질 게이트 실패 시 재작성 최대 횟수. 클수록 통과율↑이지만 실패 리포트당 LLM 호출↑로 비용 증가. |
 
 > 목표 규칙: 사용자 화면·챗봇 요청은 **저장된 scheduled report만 읽는다**. 일반 요청이 fresh 리포트 생성을 트리거하지 않게 유지한다.
@@ -154,7 +146,6 @@ provider 발급값이 아니라 비용·운영 정책으로 정하는 값이다.
 | 변수 | 권장값 | 이유 |
 | --- | --- | --- |
 | `PAYMENT_PROVIDER` | 검증: `mock` / 실제: `toss` | provider 미확정 시 mock 흐름만 사용 가능. |
-| `PAYMENT_MOCK_CHECKOUT_BASE_URL` | `http://localhost:5173/billing` | mock checkout redirect base. mock에서는 plan ID가 비어도 기본값 사용. |
 | `TOSS_API_BASE_URL` | `https://api.tosspayments.com` | Toss Core API base. 기본 유지. |
 | `TOSS_CLIENT_KEY` | test key부터 | Toss JS SDK에 전달되는 public client key. source에 하드코딩하지 않는다. |
 | `TOSS_SECRET_KEY` | test key부터 | Toss Core API용 **backend-only** secret. `VITE_`·frontend·문서·로그 금지. |
@@ -162,9 +153,6 @@ provider 발급값이 아니라 비용·운영 정책으로 정하는 값이다.
 | `TOSS_PRO_AMOUNT_KRW` | `3000` | Pro 월 결제 금액(기본). |
 | `PAYMENT_WEBHOOK_SECRET` | provider 발급값 | webhook 서명 검증 secret. backend-only. test/live 분리. |
 | `PAYMENT_PLUS_PLAN_ID` / `PAYMENT_PRO_PLAN_ID` | provider 발급값 | Stripe라면 Product ID가 아닌 Price ID. |
-| `BILLING_RENEWAL_INTERVAL_MINUTES` | `60` | 정기 결제 점검 간격. 최소 1. |
-| `BILLING_RETRY_LIMIT` | `3` | 결제 실패 재시도 횟수. 최소 0. |
-| `BILLING_RETRY_BACKOFF_HOURS` | `24` | 재시도 backoff. 최소 1. |
 
 > 결제는 실제 돈과 연결되므로 test mode와 live mode의 key·plan ID·webhook secret을 섞지 않는다.
 
@@ -207,7 +195,6 @@ LOCAL_CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
 ENABLE_MARKET_WARMUP=false
 ENABLE_SCHEDULER=false
 ENABLE_AI_REPORT_GENERATION=false
-ENABLE_LLM_REPORT_CRITICS=false
 ENABLE_NOTIFICATION_SCHEDULER=false
 ```
 

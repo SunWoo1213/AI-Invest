@@ -42,9 +42,9 @@ PR-8 (승인 필요 삭제·계약 변경) — 6절 답을 받은 뒤, 다른 PR
 ## 4. PR별 계획
 
 ### PR-0. 승인이 필요 없는 코드 삭제
-- [ ] 의존: 없음
-- [ ] 파일: `services/graph/graph.py`, `services/graph/nodes.py`, `services/graph/tools.py`, `services/ai_service.py`, `services/price_providers.py`, `services/market_service.py`, `services/macro_service.py`, `services/notification_service.py`, `services/payment_service.py`, `core/config.py`, `frontend/src/store/*.js`
-- [ ] 변경:
+- [x] 의존: 없음
+- [x] 파일: `services/graph/graph.py`, `services/graph/nodes.py`, `services/graph/tools.py`, `services/ai_service.py`, `services/price_providers.py`, `services/market_service.py`, `services/macro_service.py`, `services/notification_service.py`, `services/payment_service.py`, `core/config.py`, `frontend/src/store/*.js`
+- [x] 변경:
   - R-09 `MemorySaver` 제거(`workflow.compile()`)
   - R-16 쓰기만 하는 State 필드와 플래그(`REPORT_CRITIC_MODE`, `ENABLE_LLM_REPORT_CRITICS`, `REPORT_SCHEDULER_COVERAGE`)
   - R-17·H-15 코드와 맞지 않는 주석·이름
@@ -56,10 +56,12 @@ PR-8 (승인 필요 삭제·계약 변경) — 6절 답을 받은 뒤, 다른 PR
   - C-12 쓰이지 않는 billing 설정(`API_V1_STR`은 PR-8)
   - F-15 `token ||` 이중 읽기
   - F-16 쓰이지 않는 스토어 필드와 MyPage의 중복 `setStatusMessage`
-- [ ] 결과: 동작 변화 없이 코드가 준다. 줄 수 감소를 기록에 남긴다.
-- [ ] 단위: 기존 252 테스트 통과. 지우는 테스트가 있으면 목록을 기록에 적는다.
-- [ ] 실기동: `uvicorn` 기동 후 `/health`, `/api/market/prices`가 기동 전과 같은 키를 돌려준다.
-- [ ] 프론트: `npm run lint`, `npm run build`.
+- [x] 결과: 동작 변화 없이 코드가 준다. 줄 수 감소를 기록에 남긴다.
+- [x] 단위: 기존 252 테스트 통과. 지우는 테스트가 있으면 목록을 기록에 적는다.
+- [x] 실기동: `uvicorn` 기동 후 `/health`, `/api/market/prices`가 기동 전과 같은 키를 돌려준다.
+- [x] 프론트: `npm run lint`, `npm run build`.
+
+결과 기록: [pr-0-dead-code-cleanup-2026-12-20.md](pr-0-dead-code-cleanup-2026-12-20.md). 건너뛴 항목과 이유도 거기 있다.
 
 M-08(`external_api_service.py` 삭제)은 리포트 입력이 바뀌므로 여기서 하지 않고 PR-4의 첫 단계에 둔다.
 

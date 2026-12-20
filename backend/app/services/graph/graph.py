@@ -1,10 +1,9 @@
 from langgraph.graph import END, START, StateGraph
-from langgraph.checkpoint.memory import MemorySaver
 
 from ...core.config import settings
 from .nodes import (
-    bear_agent_node,
-    bull_agent_node,
+    bear_thesis_node,
+    bull_thesis_node,
     evaluator_bypass_node,
     evaluator_node,
     fact_checker_node,
@@ -67,8 +66,8 @@ workflow.add_node("financial_agent", financial_agent)
 workflow.add_node("news_agent", news_agent)
 workflow.add_node("macro_agent", macro_agent)
 workflow.add_node("synthesizer_node", synthesizer_node)
-workflow.add_node("bull_agent_node", bull_agent_node)
-workflow.add_node("bear_agent_node", bear_agent_node)
+workflow.add_node("bull_thesis_node", bull_thesis_node)
+workflow.add_node("bear_thesis_node", bear_thesis_node)
 workflow.add_node("risk_officer_node", risk_officer_node)
 workflow.add_node("research_packet_node", research_packet_node)
 workflow.add_node("writer_node", writer_node)
@@ -87,10 +86,10 @@ workflow.add_edge(START, "macro_agent")
 workflow.add_edge(["financial_agent", "news_agent", "macro_agent"], "synthesizer_node")
 
 # 3) Separate structured facts into scenario and risk views
-workflow.add_edge("synthesizer_node", "bull_agent_node")
-workflow.add_edge("synthesizer_node", "bear_agent_node")
+workflow.add_edge("synthesizer_node", "bull_thesis_node")
+workflow.add_edge("synthesizer_node", "bear_thesis_node")
 workflow.add_edge("synthesizer_node", "risk_officer_node")
-workflow.add_edge(["bull_agent_node", "bear_agent_node", "risk_officer_node"], "research_packet_node")
+workflow.add_edge(["bull_thesis_node", "bear_thesis_node", "risk_officer_node"], "research_packet_node")
 workflow.add_edge("research_packet_node", "writer_node")
 
 # 4) Write/evaluate loop
@@ -133,6 +132,5 @@ workflow.add_conditional_edges(
     },
 )
 
-memory = MemorySaver()
-graph_app = workflow.compile(checkpointer=memory)
+graph_app = workflow.compile()
 app = graph_app

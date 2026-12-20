@@ -24,7 +24,7 @@ export default function AssetDetail() {
     isLoading: isSubscriptionLoading,
   } = useSubscriptionStore();
   const { isFavorite, toggleFavorite } = useFavoriteStore();
-  const authToken = token || localStorage.getItem("token");
+  const authToken = token;
   const canViewReports = Boolean(entitlements?.can_view_reports);
 
   const [marketInfo, setMarketInfo] = useState(null);

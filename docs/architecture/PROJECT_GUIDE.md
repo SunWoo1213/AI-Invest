@@ -125,8 +125,8 @@ FastAPI 프로세스 1개 (backend/app/main.py)
 
    ```
    START ─┬─ financial_agent ─┐
-          ├─ news_agent ──────┼─ synthesizer_node ─┬─ bull_agent_node ──┐
-          └─ macro_agent ─────┘                    ├─ bear_agent_node ──┼─ research_packet_node ─ writer_node
+          ├─ news_agent ──────┼─ synthesizer_node ─┬─ bull_thesis_node ─┐
+          └─ macro_agent ─────┘                    ├─ bear_thesis_node ─┼─ research_packet_node ─ writer_node
                                                    └─ risk_officer_node ┘
    writer_node ─ report_format_validator_node ─(route_format_check)─ fact_checker_node
                ─(route_fact_check)─ qualitative_claim_checker_node
@@ -136,7 +136,7 @@ FastAPI 프로세스 1개 (backend/app/main.py)
    ```
 
    - LLM을 부르는 노드: `financial_agent`, `news_agent`, `macro_agent`(ReAct 에이전트 `_run_research_agent`, `nodes.py:156`, 도구는 `tools.py`의 `search_tool`, `calculator_tool`), `synthesizer_node`(구조화 출력 `StructuredFacts`), `writer_node`, `evaluator_node`(구조화 출력 `EvaluationResult`).
-   - LLM을 부르지 않는 노드: `bull_agent_node`, `bear_agent_node`, `risk_officer_node`, `research_packet_node`, 세 게이트 노드, `evaluator_bypass_node`.
+   - LLM을 부르지 않는 노드: `bull_thesis_node`, `bear_thesis_node`, `risk_officer_node`, `research_packet_node`, 세 게이트 노드, `evaluator_bypass_node`.
    - 노드는 동기 함수다. 비동기 공급자 호출은 `_run_async`(`nodes.py:145`)로 감싼다.
    - 게이트 노드는 실패할 때 `revision_count`를 1 올리고 `feedback`에 사유를 붙인다(`nodes.py:987-1001`, `1021-1035`, `1054-1068`). `evaluator_node`는 통과해도 올린다(`nodes.py:1140`).
 5. 그래프가 끝나면 `_build_generation_metadata`(`ai_service.py:673`)가 메타데이터를 만든다. `quality_status`는 `is_pass`가 참이면 `"pass"`다.
@@ -319,16 +319,15 @@ FastAPI 프로세스 1개 (backend/app/main.py)
 
 | 이름 | 시그니처 | 하는 일 |
 |---|---|---|
-| `INDICES`, `BONDS`, `KR_BONDS`, `COMMODITIES`, `FX`, `CRYPTOS`, `US_TOP10`, `KR_TOP10`, `ALL_ASSETS` | `{라벨: 티커}` | 화면과 챗봇이 아는 자산 목록의 원본 |
-| `COMMODITIES_NEWS_SYMBOLS`, `NEWS_ASSETS` | dict | 뉴스 수집 대상. 금·은은 `GC=F`, `SI=F`로 뉴스를 찾는다 |
+| `INDICES`, `BONDS`, `KR_BONDS`, `COMMODITIES`, `FX`, `CRYPTOS`, `US_TOP10`, `KR_TOP10` | `{라벨: 티커}` | 화면과 챗봇이 아는 자산 목록의 원본 |
+| `COMMODITIES_NEWS_SYMBOLS` | dict | 뉴스 수집 대상. 금·은은 `GC=F`, `SI=F`로 뉴스를 찾는다. 최신 컨텍스트 조회도 이 표로 심볼을 바꾼다 |
 | `MACRO_ASSETS` 등 `*_ASSETS`, `PRICE_CACHE_ASSET_GROUPS` | `{그룹: {라벨: {ticker, category}}}` | 캐시 그룹 키(`macro`, `us_top10`, `kr_top10`, `bonds`, `commodities`, `cryptos`)와 수집 카테고리 |
 | `fetch_asset_data` | `async (ticker, category) -> dict` | 비 live면 mock. 원자재·채권은 macro 함수, 나머지는 `fetch_market_snapshot` |
 | `fetch_latest_asset_context` | `async (ticker, *, force_refresh=False) -> dict` | 2.1절 3단계 |
 | `ensure_price_cache_for_ticker` | `async (ticker) -> dict \| None` | 리포트가 워밍업보다 먼저 돌 때 한 티커만 캐시에 채운다 |
 | `update_prices_task` | `async () -> None` | 6개 그룹을 병렬로 모아 `market_cache["prices"]`를 통째로 바꾼다. 실패한 항목은 직전 값이나 0으로 채운다 |
 | `update_news_task` | `async () -> None` | 5개 그룹 뉴스를 모아 `market_cache["news"]`를 바꾼다 |
-| `_normalize_payload` | | **[죽은 코드]** |
-| 내부 | | `_coerce_normalized_payload`(여기서 `provider_meta`가 버려진다, M-04), `_to_frontend_shape`, `_build_asset_group`, `_latest_context_ttl_seconds`, `_resolve_provider_news_symbol`, `_is_latest_context_fresh`, `_is_latest_context_force_refresh_cooldown`, `_carry_forward_price_payload`, `_collect_prices_group`, `_collect_news_group` |
+| 내부 | | `_coerce_normalized_payload`(여기서 `provider_meta`가 버려진다, M-04), `_to_frontend_shape`, `_build_asset_group`, `_latest_context_ttl_seconds`, `_fetched_within`(최신 컨텍스트 TTL·강제 갱신 쿨다운 판정 하나), `_carry_forward_price_payload`, `_collect_prices_group`, `_collect_news_group` |
 
 #### `services/price_providers.py`
 
@@ -343,10 +342,9 @@ FastAPI 프로세스 1개 (backend/app/main.py)
 | `fetch_market_news_items` | `async (ticker, limit=5) -> list` | 미국 주식은 Finnhub 회사 뉴스, 한국 주식은 네이버 검색, 암호화폐·환율·기타는 Finnhub 카테고리 뉴스 |
 | `fetch_finnhub_earnings_events` | `async (symbol, limit=8) -> list` | 미국 주식의 최근 30일 실적 일정 |
 | `fetch_latest_provider_context` | `async (ticker, limit=8) -> dict` | 뉴스와 이벤트를 묶는다 |
-| `fetch_fmp_history`, `fetch_stooq_history`, `fetch_fred_history`, `fetch_data_go_stock_history`, `fetch_data_go_index_history`, `fetch_coingecko_history` | `async (ticker, period="1y") -> dict` | 공급자별 이력. 같은 모듈 안에서만 부른다 |
-| 공급자 스냅샷 내부 | | `_fetch_finnhub_stock_snapshot`, `_fetch_coingecko_snapshot`, `_fetch_fx_snapshot`, `_fetch_data_go_snapshot`, `_fetch_fred_snapshot`, `_fetch_fmp_snapshot`, `_fetch_fmp_quote_snapshot`, `_fetch_stooq_snapshot`, 시가총액 `_fetch_fmp_profile_market_cap`, `_fetch_finnhub_profile_market_cap` |
+| `fetch_fmp_history`, `fetch_fred_history`, `fetch_data_go_stock_history`, `fetch_data_go_index_history`, `fetch_coingecko_history` | `async (ticker, period="1y") -> dict` | 공급자별 이력. 같은 모듈 안에서만 부른다 |
+| 공급자 스냅샷 내부 | | `_fetch_finnhub_stock_snapshot`, `_fetch_coingecko_snapshot`, `_fetch_fx_snapshot`, `_fetch_data_go_snapshot`, `_fetch_fred_snapshot`, `_fetch_fmp_snapshot`, `_fetch_fmp_quote_snapshot`, 시가총액 `_fetch_fmp_profile_market_cap`, `_fetch_finnhub_profile_market_cap` |
 | HTTP·캐시 내부 | | `_get_json`, `_get_text`(공급자 세마포어와 실패 쿨다운), `_provider_semaphore`, `_cache_get`, `_cache_get_stale`, `_cache_set`, `_should_skip_failed_call`, `_mark_failed_call`, `_reserve_fmp_call`(일일 예산), 키 함수 `_finnhub_token`, `_fmp_key` 등 |
-| Stooq 경로 | | 기본 설정에서 도달하지 않는다(M-12). `ENABLE_STOOQ_FALLBACK=true`일 때만 일부 쓴다 |
 | 모듈 전역 캐시 | `_snapshot_cache`, `_history_cache`, `_profile_cache`, `_failed_call_cache` | `core/cache.py`와 별개인 두 번째 메모리 캐시 |
 
 #### `services/macro_service.py`
@@ -361,7 +359,6 @@ FastAPI 프로세스 1개 (backend/app/main.py)
 | `fetch_us_bond_history` | `async (series_id, limit=30) -> list` | FRED 관측값 목록 |
 | `fetch_kr_bond_data` | `async (asset_ticker, *, lookback_days=90, end_date=None) -> dict` | ECOS 국고채 금리 스냅샷 |
 | `fetch_kr_bond_history` | `async (asset_ticker, *, lookback_days=90, end_date=None) -> list` | ECOS 국고채 이력 |
-| `ALPHA_VANTAGE_API_KEY` | 모듈 상수 | 대입만 하고 쓰지 않는다. **[죽은 코드]** |
 | 내부 | | `_normalize_history`, `_format_ecos_date`, `_parse_ecos_history_rows`, `_normalize_kr_bond_item_code`, `_build_ecos_date_range`, `_should_skip_failed_call`, `_mark_failed_call` |
 
 #### `services/demo_market_data.py`
@@ -414,11 +411,11 @@ FastAPI 프로세스 1개 (backend/app/main.py)
 
 #### `services/graph/state.py`
 
-- `AgentState(TypedDict)`: 그래프 상태. 입력(`ticker`, `category`, `price_data`, `news_data`, `latest_context`, `report_facts`, `previous_report`), 수집 결과(`*_context`, `*_facts`), 파이프라인 결과(`structured_facts`, `bull_thesis`, `bear_thesis`, `risk_review`, `research_packet`, `draft_report`), 게이트 결과(`*_check_pass`, `*_check_feedback`, `feedback`, `revision_count`, `is_pass`, `evaluator_skipped`), 호환 필드(`analysis_result`, `final_report`, `retry_count`).
+- `AgentState(TypedDict)`: 그래프 상태. 입력(`ticker`, `category`, `price_data`, `news_data`, `latest_context`, `report_facts`, `previous_report`), 수집 결과(`*_context`, `*_facts`), 파이프라인 결과(`structured_facts`, `bull_thesis`, `bear_thesis`, `risk_review`, `research_packet`, `draft_report`), 게이트 결과(`*_check_pass`, `*_check_feedback`, `feedback`, `revision_count`, `is_pass`, `evaluator_skipped`), 최종 출력(`analysis_result`, `final_report`).
 
 #### `services/graph/graph.py`
 
-- 목적: 노드를 엮어 `graph_app`(별칭 `app`)을 컴파일한다. `MemorySaver` 체크포인터를 붙이지만 아무도 읽지 않는다(R-09).
+- 목적: 노드를 엮어 `graph_app`(별칭 `app`)을 컴파일한다. 체크포인터 없이 `workflow.compile()`로 컴파일한다. 실행 상태는 한 번의 `ainvoke` 안에서만 산다(PR-0에서 R-09 `MemorySaver` 제거).
 - 호출자: `ai_service.py`, `backend/print_graph.py`.
 
 | 이름 | 시그니처 | 하는 일 |
@@ -441,7 +438,7 @@ FastAPI 프로세스 1개 (backend/app/main.py)
 | `news_agent` | LLM 노드 | Finnhub 뉴스 팩트와 ReAct 조사 |
 | `macro_agent` | LLM 노드 | 암호화폐면 CoinGecko 팩트, 그 외 거시 조사 |
 | `synthesizer_node` | LLM 노드 | 세 조사 결과를 `StructuredFacts`로 합친다 |
-| `bull_agent_node`, `bear_agent_node`, `risk_officer_node` | 결정적 노드 | `structured_facts`에서 상승·하락·위험 관점을 고른다 |
+| `bull_thesis_node`, `bear_thesis_node`, `risk_officer_node` | 결정적 노드 | `structured_facts`에서 상승·하락·위험 관점을 고른다 |
 | `research_packet_node` | 결정적 노드 | 출처 표와 섹션별 근거 묶음을 만든다 |
 | `writer_node` | LLM 노드 | 허용 숫자 목록과 피드백을 넣어 한국어 리포트를 쓴다. `draft_report`, `final_report`를 쓴다 |
 | `report_format_validator_node` | 게이트 | 필수 섹션 10개(`REQUIRED_REPORT_SECTIONS`)와 분석 틀 섹션 검사 |
@@ -511,7 +508,6 @@ FastAPI 프로세스 1개 (backend/app/main.py)
 | `resolve_payment_provider_name` | `() -> str` | `toss`, `mock`, `disabled` 중 하나. 미설정과 오타는 `disabled` |
 | `get_payment_provider` | `() -> PaymentProvider` | `disabled`이면 `PaymentProviderUnavailable`. 라우터가 503으로 바꾼다 |
 | `PaymentProvider`, `MockPaymentProvider`, `TossPaymentsProvider` | 클래스 | `cancel_subscription`, `verify_webhook_signature`, `parse_webhook_event`, `normalize_event`를 구현한다 |
-| `MockPaymentProvider.create_checkout_session`, `TossPaymentsProvider.create_checkout_session` | | 라우터가 다른 분기를 타서 부르지 않는다(B-11) |
 | `TossPaymentsProvider.issue_billing_key`, `charge_billing_key` | | **[죽은 코드]** (B-06) |
 | `activate_mock_subscription` | `async (db, user, tier, period_days=30) -> Subscription` | 결제 없이 ACTIVE 구독을 만들고 이전 구독을 EXPIRED로 바꾼다 |
 | `create_toss_billing_auth_session` | `async (db, user, tier, success_url, fail_url) -> CheckoutSession` | `billing_events`에 `billing_intent.created` 행을 쓰고 인증 페이지 URL을 돌려준다 |
@@ -692,10 +688,7 @@ FastAPI 프로세스 1개 (backend/app/main.py)
 | `DATA_GO_KR_MAX_CONCURRENCY` | `2` (최소 1) | data.go.kr 동시 호출 수 | `price_providers.py` |
 | `FMP_FETCH_TIMEOUT_SECONDS` | `10` (최소 5) | FMP 호출 제한 | `price_providers.py` |
 | `FMP_DAILY_CALL_BUDGET` | `180` (최소 0) | FMP 하루 호출 상한 | `price_providers.py` |
-| `ENABLE_STOOQ_FALLBACK` | `False` | FMP 이력이 비면 Stooq 시도 | `price_providers.py` |
-| `STOOQ_FETCH_TIMEOUT_SECONDS` | `12` (최소 5) | Stooq 호출 제한 | `price_providers.py` |
-| `FRED_API_KEY`, `ECOS_API_KEY`, `FMP_API_KEY`, `FINNHUB_API_KEY`, `COINGECKO_DEMO_API_KEY`, `DATA_GO_KR_API_KEY`, `STOOQ_API_KEY` | `None` | 공급자 키. 없으면 해당 공급자 호출이 빈 결과가 된다 | `price_providers.py`, `macro_service.py`, `external_api_service.py` |
-| `ALPHA_VANTAGE_API_KEY` | `None` | 없음. `macro_service.py`가 대입만 한다 | 사실상 없음 |
+| `FRED_API_KEY`, `ECOS_API_KEY`, `FMP_API_KEY`, `FINNHUB_API_KEY`, `COINGECKO_DEMO_API_KEY`, `DATA_GO_KR_API_KEY` | `None` | 공급자 키. 없으면 해당 공급자 호출이 빈 결과가 된다 | `price_providers.py`, `macro_service.py`, `external_api_service.py` |
 
 ### 5.3 AI 리포트
 
@@ -708,10 +701,8 @@ FastAPI 프로세스 1개 (backend/app/main.py)
 | `REPORT_SCHEDULER_TARGET_TICKERS` | `DGS10,XAU,BTC-USD,NVDA,005930.KS` | 리포트 대상 | `ai_service.py` |
 | `REPORT_SCHEDULER_MAX_REPORTS_PER_RUN` | `5` | 1회 실행당 최대 생성 수 | `ai_service.py` |
 | `REPORT_SCHEDULER_ASSET_COOLDOWN_HOURS` | `6` | 같은 자산 재생성 간격 | `ai_service.py` |
-| `REPORT_SCHEDULER_COVERAGE` | `"conservative"` | 다른 값이면 경고 로그만 남긴다. 동작은 같다 | `ai_service.py` |
 | `ENABLE_REPORT_EVALUATOR` | `True` | 끄면 `evaluator_bypass_node`로 간다 | `graph.py`, `nodes.py`, `ai_service.py` |
 | `REPORT_MAX_REVISIONS` | `7` | 게이트 실패 시 writer 재작성 한도 | `graph.py` |
-| `ENABLE_LLM_REPORT_CRITICS`, `REPORT_CRITIC_MODE` | `False`, `"deterministic"` | 메타데이터에 기록만 한다. 분기는 없다 | `ai_service.py` |
 
 ### 5.4 챗봇
 
@@ -730,12 +721,10 @@ FastAPI 프로세스 1개 (backend/app/main.py)
 | `PAYMENT_PROVIDER` | `None` | `toss` 또는 `mock`만 유효. 그 밖의 값이면 checkout과 웹훅이 503 | `payment_service.py` |
 | `PAYMENT_WEBHOOK_SECRET` | `None` | mock 웹훅 서명 검증 | `payment_service.py` |
 | `PAYMENT_PLUS_PLAN_ID`, `PAYMENT_PRO_PLAN_ID` | `None` | 플랜 id. 없으면 공급자별 기본 문자열 | `payment_service.py` |
-| `PAYMENT_MOCK_CHECKOUT_BASE_URL` | `None` | 부르지 않는 mock checkout 세션에서만 쓴다(B-11) | `payment_service.py` |
 | `TOSS_API_BASE_URL` | `https://api.tosspayments.com` | Toss API 주소 | `payment_service.py` |
 | `TOSS_CLIENT_KEY`, `TOSS_SECRET_KEY` | `None` | Toss 키 | `payment_service.py` |
 | `TOSS_PLUS_AMOUNT_KRW`, `TOSS_PRO_AMOUNT_KRW` | `1000`, `3000` (최소 0) | 등급별 금액 | `payment_service.py` |
 | `TOSS_BILLING_SUCCESS_URL`, `TOSS_BILLING_FAIL_URL` | `None` | 없음 | 없음 |
-| `ENABLE_BILLING_SCHEDULER`, `BILLING_RENEWAL_INTERVAL_MINUTES`, `BILLING_RETRY_LIMIT`, `BILLING_RETRY_BACKOFF_HOURS` | `False`, `60`, `3`, `24` | 없음. 갱신 스케줄러가 없다 | 없음 |
 
 ### 5.6 알림
 

@@ -41,7 +41,7 @@ Last updated: 2026-06-03
 - `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT`, `DATABASE_URL`
 - `SECRET_KEY`, `ALGORITHM`, `ACCESS_TOKEN_EXPIRE_MINUTES`
 - `VITE_API_BASE_URL`, `FRONTEND_BASE_URL`, `LOCAL_CORS_ORIGINS`
-- 비용 방지용으로 `ENABLE_MARKET_WARMUP=false`, `ENABLE_SCHEDULER=false`, `ENABLE_AI_REPORT_GENERATION=false`, `ENABLE_LLM_REPORT_CRITICS=false`, `ENABLE_NOTIFICATION_SCHEDULER=false`
+- 비용 방지용으로 `ENABLE_MARKET_WARMUP=false`, `ENABLE_SCHEDULER=false`, `ENABLE_AI_REPORT_GENERATION=false`, `ENABLE_NOTIFICATION_SCHEDULER=false`
 
 기능별로 나중에 추가할 값은 아래 기준으로 보면 된다.
 
@@ -49,7 +49,7 @@ Last updated: 2026-06-03
 | --- | --- |
 | Google 로그인 | `GOOGLE_CLIENT_ID`, `VITE_GOOGLE_CLIENT_ID` |
 | AI 리포트/챗봇 실제 LLM 호출 | `OPENAI_API_KEY` |
-| 시장/거시 데이터 품질 개선 | `ALPHA_VANTAGE_API_KEY`, `FRED_API_KEY`, `ECOS_API_KEY`, `FMP_API_KEY`, `FINNHUB_API_KEY` |
+| 시장/거시 데이터 품질 개선 | `FRED_API_KEY`, `ECOS_API_KEY`, `FMP_API_KEY`, `FINNHUB_API_KEY` |
 | 결제 provider 연동 | `PAYMENT_PROVIDER`, `PAYMENT_WEBHOOK_SECRET`, `PAYMENT_PLUS_PLAN_ID`, `PAYMENT_PRO_PLAN_ID`, `TOSS_CLIENT_KEY`, `TOSS_SECRET_KEY` |
 | 관심자산 알림 발송 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `EMAIL_PROVIDER`, `GMAIL_*` |
 
@@ -237,7 +237,7 @@ AI 리포트 또는 챗봇에서 실제 OpenAI API를 호출하려면 `OPENAI_AP
 3. API keys 화면에서 새 secret key를 만든다.
 4. 생성 직후 값을 안전한 비밀번호 관리자나 배포 secret store에 저장한다.
 5. 루트 `.env` 또는 backend 배포 환경변수에만 넣는다.
-6. 비용 검증 전에는 `ENABLE_SCHEDULER=false`, `ENABLE_AI_REPORT_GENERATION=false`, `ENABLE_LLM_REPORT_CRITICS=false`를 유지한다.
+6. 비용 검증 전에는 `ENABLE_SCHEDULER=false`, `ENABLE_AI_REPORT_GENERATION=false`를 유지한다.
 
 ### 2.9 8단계: 시장/거시 데이터 provider key 발급
 
@@ -245,7 +245,6 @@ AI 리포트 또는 챗봇에서 실제 OpenAI API를 호출하려면 `OPENAI_AP
 
 | 변수 | 진행 과정 |
 | --- | --- |
-| `ALPHA_VANTAGE_API_KEY` | Alpha Vantage 계정 생성 또는 API key 신청 화면으로 이동한다. free key를 발급받고 rate limit을 확인한 뒤 backend 환경변수에 저장한다. |
 | `FRED_API_KEY` | FRED 계정을 만든 뒤 API key request/view 화면에서 앱용 key를 발급한다. 앱별로 별도 key를 쓰는 것이 좋다. |
 | `ECOS_API_KEY` | 한국은행 ECOS Open API 사이트에서 회원가입/로그인 후 인증키를 신청한다. 발급 후 Open API 화면 또는 MyPage에서 인증키를 확인한다. |
 | `FMP_API_KEY` | Financial Modeling Prep에 가입한 뒤 dashboard의 API Keys 영역에서 key를 복사한다. Basic 무료 플랜은 EOD/delayed 데이터와 250 calls/day 한도를 전제로 쓰며, 공개 상용 표시/재배포 전에는 license를 재확인한다. |
@@ -254,9 +253,6 @@ AI 리포트 또는 챗봇에서 실제 OpenAI API를 호출하려면 `OPENAI_AP
 | `FINNHUB_API_KEY` | Finnhub 가입 후 dashboard 또는 registration flow에서 token을 발급받는다. free tier의 뉴스/호가 endpoint 제한을 확인한다. |
 | `COINGECKO_DEMO_API_KEY` | CoinGecko Demo API key를 발급받아 암호화폐 현재가/히스토리 수집에 사용한다. |
 | `DATA_GO_KR_API_KEY` | 공공데이터포털 금융위원회 주식시세정보/지수시세정보 serviceKey를 발급받는다. |
-| `STOOQ_API_KEY` | Stooq daily CSV key. 기본 경로에서는 쓰지 않고 `ENABLE_STOOQ_FALLBACK=true`일 때만 opt-in fallback으로 사용한다. |
-| `ENABLE_STOOQ_FALLBACK` | Stooq fallback 사용 여부. 기본 `false`. Render에서 Stooq `ConnectTimeout('')`가 반복된 이력 때문에 production 기본값은 비활성이다. |
-| `STOOQ_FETCH_TIMEOUT_SECONDS` | opt-in Stooq daily CSV 단일 호출 timeout. 기본 `12`, 최소 `5`. |
 
 scheduler를 켜면 이 provider들을 반복 호출할 수 있다. rate limit과 비용 정책을 확인하기 전에는 `ENABLE_MARKET_WARMUP=false`, `ENABLE_SCHEDULER=false`, `ENABLE_AI_REPORT_GENERATION=false`로 smoke test를 먼저 끝낸다.
 
@@ -264,7 +260,7 @@ provider key가 비어 있으면 일부 기능은 fallback, cache, 또는 제한
 
 시장 데이터는 무료 provider의 quota를 보호하기 위해 scheduler/cache 경유로 수집한다. 미국 지수/원자재/미국 주식 history는 FMP EOD 경로를 먼저 사용하고, FMP key가 없거나 일일 budget을 초과하면 빈 history 또는 stale cache로 degrade한다. USD/KRW는 open.er-api.com daily reference rate를 기본값으로 사용하며, 공개 화면에서 trading-grade realtime FX로 표현하지 않는다.
 
-Stooq는 기본 provider가 아니다. `ENABLE_STOOQ_FALLBACK=true`로 명시한 경우에만 미국 지수/원자재/미국 주식 history와 USD/KRW change/history의 보조 fallback으로 호출한다. Render 로그에서 Stooq `ConnectTimeout('')`가 반복되면 fallback을 다시 끄거나 `STOOQ_FETCH_TIMEOUT_SECONDS`를 조정한 뒤 backend를 재시작한다.
+Stooq fallback(`STOOQ_API_KEY`, `ENABLE_STOOQ_FALLBACK`, `STOOQ_FETCH_TIMEOUT_SECONDS`)은 2026-12-20 PR-0에서 코드와 함께 삭제했다. 배포 환경에 이 값이 남아 있어도 `extra="ignore"`라 무시된다.
 
 ### 2.10 9단계: 리포트 scheduler 정책 정하기
 
@@ -276,7 +272,6 @@ Stooq는 기본 provider가 아니다. `ENABLE_STOOQ_FALLBACK=true`로 명시한
 ENABLE_MARKET_WARMUP=false
 ENABLE_SCHEDULER=false
 ENABLE_AI_REPORT_GENERATION=false
-ENABLE_LLM_REPORT_CRITICS=false
 ```
 
 2. 가격/뉴스 scheduler만 먼저 검증하려면 `ENABLE_SCHEDULER=true`, `ENABLE_AI_REPORT_GENERATION=false` 조합을 사용한다.
@@ -285,7 +280,6 @@ ENABLE_LLM_REPORT_CRITICS=false
 5. 같은 자산을 너무 자주 생성하지 않도록 `REPORT_SCHEDULER_ASSET_COOLDOWN_HOURS`를 정한다.
 6. `REPORT_SCHEDULER_TARGET_TICKERS`에는 backend가 지원하는 ticker만 쉼표로 넣는다. 예: `DGS10,XAU,BTC-USD,NVDA,005930.KS`
 7. `ENABLE_REPORT_EVALUATOR=true`를 기본으로 유지한다. 무료 provider 데이터 부족 때문에 최종 LLM evaluator만 우회해야 할 때는 `false`로 바꿀 수 있지만, format/numeric/qualitative deterministic gate는 계속 유지된다.
-8. `REPORT_CRITIC_MODE=deterministic`을 유지하고, 추가 LLM critic은 비용 승인 후 `ENABLE_LLM_REPORT_CRITICS=true`로 켠다.
 
 사용자 화면과 챗봇 요청은 저장된 scheduled report를 읽는 것이 목표 규칙이다. 일반 사용자 요청이 fresh report 생성을 직접 트리거하지 않도록 유지한다.
 
@@ -298,8 +292,7 @@ ENABLE_LLM_REPORT_CRITICS=false
 mock 검증:
 
 1. `PAYMENT_PROVIDER=mock`을 설정한다.
-2. `PAYMENT_MOCK_CHECKOUT_BASE_URL`에 frontend billing base URL을 넣는다. 로컬은 `http://localhost:5173/billing`이다.
-3. mock에서는 plan ID가 비어 있어도 backend가 mock 기본값을 사용할 수 있다.
+2. mock에서는 plan ID가 비어 있어도 backend가 mock 기본값을 사용할 수 있다.
 
 실제 provider 검증:
 
@@ -451,7 +444,7 @@ credentialed 요청을 쓰는 앱이므로 운영에서 wildcard origin을 쓰�
 1. OpenAI dashboard에서 API key를 발급한다.
 2. 루트 `.env` 또는 backend 배포 환경변수에만 저장한다.
 3. frontend `.env`나 `VITE_` 변수에는 저장하지 않는다.
-4. 비용 검증 전에는 `ENABLE_SCHEDULER=false`, `ENABLE_AI_REPORT_GENERATION=false`, `ENABLE_LLM_REPORT_CRITICS=false`를 유지한다.
+4. 비용 검증 전에는 `ENABLE_SCHEDULER=false`, `ENABLE_AI_REPORT_GENERATION=false`를 유지한다.
 
 일반 테스트와 smoke 검증에서는 실제 LLM 호출이 필요하지 않도록 좁은 검증을 먼저 수행한다.
 
@@ -459,7 +452,6 @@ credentialed 요청을 쓰는 앱이므로 운영에서 wildcard origin을 쓰�
 
 시장/거시 데이터 provider key는 모두 backend-only 값이다.
 
-- `ALPHA_VANTAGE_API_KEY`
 - `FRED_API_KEY`
 - `ECOS_API_KEY`
 - `FMP_API_KEY`
@@ -511,8 +503,6 @@ background 작업은 비용과 부하를 만들 수 있으므로 단계적으로
 - 위 세 값은 모두 분 단위이며 최소 `1`로 강제된다(0/음수 입력 시 1로 보정). 간격을 줄이면 yfinance 등 외부 API 호출 빈도와 부하가 늘어난다.
 - `REPORT_SCHEDULER_*`: 저장형 AI 리포트 생성 주기와 대상 ticker.
 - `REPORT_SCHEDULER_STARTUP_DELAY_SECONDS`: backend 기동 후 리포트 생성 잡의 **첫 발화까지 지연 시간(초)**. 기본값 `60`. `generate_daily_reports`(interval) 잡의 `next_run_time`으로 쓰여, interval 최초 발화가 +1주기 후로 밀리지 않고 기동 직후에 1회 실행되도록 한다(이후는 `REPORT_SCHEDULER_INTERVAL_HOURS` 주기). sleep/재시작형 런타임에서 인스턴스가 일찍 죽어도 첫 발화를 놓치지 않도록 짧게 둔다. 0/음수 입력 시 0으로 보정된다.
-- `ENABLE_LLM_REPORT_CRITICS`: 추가 LLM critic agent 사용 여부.
-- `REPORT_CRITIC_MODE`: 기본값 `deterministic` 유지 권장.
 
 첫 hosted smoke에서는 다음처럼 시작하는 것을 권장한다.
 
@@ -521,7 +511,6 @@ ENABLE_MARKET_WARMUP=false
 ENABLE_SCHEDULER=false
 ENABLE_AI_REPORT_GENERATION=false
 ENABLE_REPORT_EVALUATOR=true
-ENABLE_LLM_REPORT_CRITICS=false
 ```
 
 가격/뉴스 scheduler만 먼저 확인하려면 `ENABLE_SCHEDULER=true`, `ENABLE_AI_REPORT_GENERATION=false`로 둔다. 이 조합에서는 `generate_daily_reports`와 startup 리포트 job이 등록되지 않고, 서비스 함수가 직접 호출되어도 즉시 건너뛴다.
@@ -535,12 +524,10 @@ ENABLE_LLM_REPORT_CRITICS=false
 - `PAYMENT_PROVIDER`: `toss` 또는 `mock`. 비우거나 다른 값이면 결제가 막힌다(503).
 - `PAYMENT_WEBHOOK_SECRET`: provider webhook 서명 검증 secret.
 - `PAYMENT_PLUS_PLAN_ID`, `PAYMENT_PRO_PLAN_ID`: provider에 생성한 상품 또는 요금제 ID.
-- `PAYMENT_MOCK_CHECKOUT_BASE_URL`: mock checkout redirect base URL.
 - `TOSS_CLIENT_KEY`: Toss JS SDK에 전달되는 public client key. 브라우저에 전달되지만 source에 하드코딩하지 않는다.
 - `TOSS_SECRET_KEY`: Toss Core API 호출용 backend-only secret key. `VITE_` 변수, frontend `.env`, 문서, 로그에 넣지 않는다.
 - `TOSS_PLUS_AMOUNT_KRW`, `TOSS_PRO_AMOUNT_KRW`: backend가 Toss 결제 승인에 사용할 월 결제 금액.
 - `TOSS_BILLING_SUCCESS_URL`, `TOSS_BILLING_FAIL_URL`: 배포 환경에서 Toss billing-auth callback URL을 고정해야 할 때 쓰는 override.
-- `ENABLE_BILLING_SCHEDULER`, `BILLING_RENEWAL_INTERVAL_MINUTES`, `BILLING_RETRY_LIMIT`, `BILLING_RETRY_BACKOFF_HOURS`: Toss 정기 결제 scheduler와 retry 정책. 실제 돈을 청구할 수 있으므로 기본 비활성으로 둔다.
 
 Toss Payments 자동결제를 검증할 때는 `PAYMENT_PROVIDER=toss`, test `TOSS_CLIENT_KEY`, test `TOSS_SECRET_KEY`를 backend 환경변수에 넣는다. 첫 단계에서는 `/api/billing/checkout`이 서버에 pending billing intent를 만들고 frontend `/billing/toss/auth`가 Toss SDK `requestBillingAuth()`를 호출한다. billingKey 저장, 첫 결제 승인, 정기 결제 scheduler는 DB migration과 idempotency/retry 설계가 필요하므로 별도 확인 후 활성화한다.
 
@@ -650,7 +637,7 @@ npm run build
 | frontend에서 API 호출 실패 | `VITE_API_BASE_URL`과 backend CORS origin 설정 확인 |
 | Google 로그인 실패 | `GOOGLE_CLIENT_ID`, `VITE_GOOGLE_CLIENT_ID`, Google Console authorized origin 확인 |
 | hosted smoke가 느리거나 외부 API 오류가 많다 | `ENABLE_MARKET_WARMUP=false`, `ENABLE_SCHEDULER=false`, `ENABLE_AI_REPORT_GENERATION=false`로 시작했는지 확인 |
-| scheduler는 켰지만 AI 리포트 비용은 막고 싶다 | `ENABLE_SCHEDULER=true`, `ENABLE_AI_REPORT_GENERATION=false`, `ENABLE_LLM_REPORT_CRITICS=false` 조합인지 확인 |
+| scheduler는 켰지만 AI 리포트 비용은 막고 싶다 | `ENABLE_SCHEDULER=true`, `ENABLE_AI_REPORT_GENERATION=false` 조합인지 확인 |
 | 결제 webhook 검증 실패 | provider dashboard의 webhook secret과 backend 환경변수 일치 여부 확인 |
 
 ## 17. 로컬 Docker DB volume 재초기화 주의
