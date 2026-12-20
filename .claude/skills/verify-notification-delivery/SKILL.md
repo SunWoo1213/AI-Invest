@@ -29,7 +29,7 @@ Two models share these properties:
 Run this, with the sync commit from the coverage record below:
 
 ```sh
-git diff c455e31..HEAD -- backend/app/services/notification_service.py backend/app/main.py backend/app/api/notifications.py backend/app/db/session.py backend/app/models.py
+git diff 0538c84..HEAD -- backend/app/services/notification_service.py backend/app/main.py backend/app/api/notifications.py backend/app/db/session.py backend/app/models.py
 ```
 
 The change is in scope if the diff touches any item in the coverage record: the body of `send_pending_notifications`, how many callers run it or how they run it, `NotificationEvent.status`/`attempts`/`next_attempt_at`, the session's `autoflush` or isolation, or the initial status that `create_notification_events` gives a delivery-channel row. Message text, URL building, and the provider HTTP code are out of scope unless they change what `DeliveryResult.success` means.
@@ -139,16 +139,16 @@ When PR-7 is implemented: make `NotificationDeliveryPR7.tla` match the real code
 
 ## Coverage record
 
-Sync commit: `c455e31`. At this commit the models were checked against the code below.
+Sync commit: `0538c84`. At this commit the models were checked against the code below. From `c455e31` to `0538c84` the in-scope diff is import order, `Optional[X]` to `X | None`, two `noqa` comments and the removal of the report job wrapper in `main.py`. No step, caller or column changed, so the models and their results stand unchanged. Find the code by symbol name: line numbers are not recorded because every unrelated edit moves them.
 
-| File | Item | Lines at sync | Model |
-|---|---|---|---|
-| `backend/app/services/notification_service.py` | `send_pending_notifications` | 973-1028 | Current: all steps |
-| `backend/app/services/notification_service.py` | `create_notification_events` (delivery rows start `pending`, `next_attempt_at` NULL) | 591-634 | Current: `Init` |
-| `backend/app/services/notification_service.py` | `create_test_notification` (third caller, `limit=20`) | 637-659 | Current: Senders |
-| `backend/app/main.py` | `run_notification_digest_job`, `run_notification_delivery_job`, their `add_job` calls | 244-297 | Current: Senders |
-| `backend/app/db/session.py` | `autoflush=False`, `expire_on_commit=False` | 17-22 | Current: `Commit` |
-| `backend/app/models.py` | `NotificationEvent.status`, `attempts`, `next_attempt_at`, no version column | 318-344 | Current: variables |
-| `docs/harness/records/project/issue-remediation-plan-2026-12-19.md` | PR-7, N-04 steps 1-4 | 206-216 | PR-7 design |
+| File | Item | Model |
+|---|---|---|
+| `backend/app/services/notification_service.py` | `send_pending_notifications` | Current: all steps |
+| `backend/app/services/notification_service.py` | `create_notification_events` (delivery rows start `pending`, `next_attempt_at` NULL) | Current: `Init` |
+| `backend/app/services/notification_service.py` | `create_test_notification` (third caller, `limit=20`) | Current: Senders |
+| `backend/app/main.py` | `run_notification_digest_job`, `run_notification_delivery_job`, their `add_job` calls | Current: Senders |
+| `backend/app/db/session.py` | `autoflush=False`, `expire_on_commit=False` | Current: `Commit` |
+| `backend/app/models.py` | `NotificationEvent.status`, `attempts`, `next_attempt_at`, no version column | Current: variables |
+| `docs/harness/records/project/issue-remediation-plan-2026-12-19.md` | PR-7, N-04 steps 1-4 | PR-7 design |
 
 Learning record (Korean): `docs/harness/records/project/formal-verification-notification-delivery-2026-12-20.md`.
