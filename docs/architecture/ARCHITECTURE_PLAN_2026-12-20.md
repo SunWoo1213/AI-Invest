@@ -1183,6 +1183,7 @@ PR-3: H-05, H-11 · PR-3b: H-02, F-06, H-17 일부 · PR-7: H-01, H-03(조인), 
 
 - **목표**: 이후 모든 PR이 같은 검증을 자동으로 받는다. 엔터프라이즈 항목 ① [출처: 해결 계획 4-3].
 - **지금**: `.github/workflows/backend-tests.yml` 하나. SQLite, Python 3.13, 더미 env로 pytest만 돈다 [코드].
+- **2026-12-20 갱신**: `pr-ci/github-actions` 브랜치에서 `ci.yml`(작업 4개: `backend` 3.12·3.13, `backend-lint`, `backend-postgres`, `frontend`)로 바꿨다. 세부는 `docs/harness/records/project/pr-ci-plan-2026-12-20.md`.
 - **변경**:
   - 프론트 job: `npm ci`, `npm run lint`, `npm run build`.
   - Postgres 서비스 컨테이너 job: `pytest -m postgres` [출처: 해결 계획 4-3. PR-7 본문은 이 job을 PR-7에서 추가한다고 적었다. 10절 불일치 4].
