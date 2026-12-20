@@ -4,7 +4,7 @@
 - 선행: P0 보안 수정 완료 — [계획](p0-security-hotfix-plan-2026-12-18.md) · [구현](p0-security-hotfix-implementation-2026-12-18.md)
 - 독립 검토: [issue-remediation-plan-review-2026-12-19.md](issue-remediation-plan-review-2026-12-19.md) — 검토자 2명이 찾은 결함 16건을 이 판에 반영했다.
 - 상태: **계획만. 코드는 바꾸지 않았다.** 실행은 사용자가 6절 승인 표에 답한 뒤 PR 단위로 시작한다.
-- 사용자 요청이 AI 리포트를 생성하는 경로: **어느 PR도 만들지 않는다.** 리포트는 계속 스케줄러만 만든다.
+- 사용자 요청이 AI 리포트를 생성하는 경로: **어느 PR도 만들지 않는다.** 리포트는 사용자 요청이 아니라 정해진 생성기만 만든다. 지금은 스케줄러, 4-1절 이후에는 로컬 yfinance 생성기다.
 
 ## 1. 무엇이 바뀌나
 
@@ -211,7 +211,9 @@ M-08(`external_api_service.py` 삭제)은 리포트 입력이 바뀌므로 여�
     1. `SELECT … FOR UPDATE SKIP LOCKED LIMIT 1`로 한 건을 잡는다.
     2. `status='sending'`, `next_attempt_at=now+2분`(건당 최악 16초보다 충분히 김), `attempts+=1`로 바꾸고 커밋한다.
     3. 발송한 뒤 결과를 커밋한다.
-    4. 임대가 지난 `sending`은 다시 집되, `attempts`가 5 이상이면 `failed`로 둔다.
+    4. 임대가 지난 `sending`은 다시 집되, `attempts`가 5 이상이면 `failed`로 둔다(지금 코드는 3, 5로 바꾼다).
+    5. **결과를 쓸 때 조건을 건다**: `UPDATE … WHERE id=:id AND status='sending' AND attempts=:my_attempt`. 임대가 끝나 다른 발송자가 다시 잡은 행을, 늦게 끝난 발송자가 덮어쓰지 못하게 한다. 정형 검증(`.claude/skills/verify-notification-delivery`)이 이 조건 없이는 `sent`가 되돌아갈 수 있음을 보였다.
+    - 완료 조건: 정형 검증 스킬의 `pr7-*` 검사가 모두 통과하고, 실제 구현이 모델과 맞는지 스킬의 대응표로 확인한다.
     - 의미는 **최소 한 번 발송**이다. 발송 직후 프로세스가 죽으면 한 번 중복될 수 있다(검토 결함 3).
     - 이 방식은 B의 outbox로 그대로 옮겨진다. 상태값만 같으면 된다.
   - C-02:
@@ -246,7 +248,7 @@ M-08(`external_api_service.py` 삭제)은 리포트 입력이 바뀌므로 여�
   - C-11 `POST /api/ai/generate/{ticker}` 라우트와 함수
   - H-14·F-17 `get_optional_current_user`, 챗봇 비로그인 분기, 스키마 필드 `context.authenticated`·`conversation_id`·`client_message_id`
   - H-17 공개 응답의 `reports_count`
-  - F-13 라우팅되지 않는 파일들(`NotificationsSettings.jsx` 등)과 `recharts` 의존성
+  - F-13 라우팅되지 않는 파일들(`NotificationsSettings.jsx` 등). ~~`recharts` 의존성~~ → 가격 차트를 만들기로 해서 유지(4-4절)
   - C-12 `API_V1_STR`. `extra="ignore"`라(`config.py:196`, 재확인함) 배포 env에 값이 남아도 기동은 된다. 테스트 8곳과 CI env, 가이드에서 함께 지운다.
   - N-13·C-13 모델과 테이블 drop(Alembic)
   - M-09 네이버 스크래핑 처리
@@ -261,7 +263,7 @@ M-08(`external_api_service.py` 삭제)은 리포트 입력이 바뀌므로 여�
 계획에 주는 영향:
 - PR-4 단계 3의 위험(미국 주식이 아닌 자산은 구조화 숫자가 비어 거시 수치가 모두 미지원이 됨)을 yfinance가 메운다. 지수(`^GSPC`, `^KS11`), 금리(`^TNX`), 원자재(`GC=F`), 환율(`KRW=X`), 코인(`BTC-USD`), 국내 주식(`005930.KS`)의 가격·기간 수익률·재무 요약을 **결정적 `report_facts`**로 넣을 수 있다. 그러면 `structured_facts`(LLM 요약)를 근거 집합에서 빼도 숫자 근거가 남는다.
 - 새 단계 PR-4 단계 0: `report_facts` 수집기를 provider 인터페이스 뒤에 두고, `REPORT_DATA_PROVIDER=yfinance|live` 설정으로 고른다. 로컬 기본은 `yfinance`이고, 배포 API 서버는 리포트를 생성하지 않는다.
-- 로컬 실행 경로: `python -m app.jobs.generate_reports --tickers NVDA,^GSPC` 같은 일회성 명령(스케줄러와 같은 함수 사용). **결정(2026-12-19): 로컬에서 생성해 배포 DB에 저장한다.** 로컬 실행 시 배포 DB URL을 환경변수로 넘긴다. 배포 API 서버는 읽기만 한다. 리포트에는 해석·요약과 출처 표기("데이터: Yahoo Finance via yfinance", 기준 시각)만 싣고, 원시 시계열은 저장·노출하지 않는다.
+- 로컬 실행 경로: `python -m app.jobs.generate_reports --tickers NVDA,^GSPC` 같은 일회성 명령(스케줄러와 같은 함수 사용). **결정(2026-12-19): 로컬에서 생성해 배포 서버에 저장한다.** 저장 방식은 **인증된 멱등 ingest API**로 정했다(2026-12-20, 4-4절). 처음에 적은 "배포 DB URL을 환경변수로 넘긴다"는 취소한다. 배포 API 서버는 읽기만 한다. 리포트에는 해석·요약과 출처 표기("데이터: Yahoo Finance via yfinance", 기준 시각)만 싣고, 원시 시계열은 저장·노출하지 않는다.
 - 비용: 시세 데이터 비용은 0이 된다. **LLM(OpenAI) 호출 비용은 그대로 남는다.**
 
 주의(확인된 사실 + 추정):
@@ -295,12 +297,13 @@ M-08(`external_api_service.py` 삭제)은 리포트 입력이 바뀌므로 여�
 
 | 단계 | 내용 | 엔터프라이즈 항목 |
 |---|---|---|
-| 1 | PR-0 코드 정리 → **PR-CI** GitHub Actions(백엔드 pytest, 프론트 lint·build, Postgres 서비스 컨테이너) | 테스트·CI |
-| 2 | PR-1 시세, PR-2 알림·결제·인증 정확성, PR-3 챗봇·커뮤니티, PR-3b 신고 컬럼·챗봇 사용량 | 정확성 |
+| 1 | PR-0 코드 정리 → **PR-CI** GitHub Actions(백엔드 pytest, 프론트 lint·build, Postgres 서비스 컨테이너, Python은 배포 이미지와 같은 버전) | 테스트·CI |
+| 2 | PR-1 시세, PR-2 알림·결제·인증 정확성, PR-3 챗봇·커뮤니티, PR-3b 신고 컬럼·챗봇 사용량 테이블과 **일일 상한**(테이블이 PR-3b에 있으므로 상한도 여기로) | 정확성 |
 | 3 | PR-4 리포트 게이트 + yfinance, PR-5a 출처, PR-5b 품질 배지 | AI 품질 |
-| 4 | PR-6 프론트 상태·오류 + Vitest, UI/UX 상위 추천 | 프론트 품질 |
+| 4 | PR-6 프론트 상태·오류 + Vitest, 구독 해지 UI, **자산 상세 가격 차트(recharts)**, UI/UX 상위 추천 | 프론트 품질 |
 | 5 | PR-7 발송 동시성 → **PR-9** 가격·뉴스 알림 완성 → **PR-10** 알림함 | 기능 완성 |
 | 6 | **PR-11** refresh 토큰(HttpOnly 쿠키, 회전), rate limit | 보안·인증 |
+| 6.5 | **PR-8** 승인된 삭제·계약 변경(빠져 있던 단계, 2026-12-20 추가). 옮길 코드를 줄이려고 PR-12 앞에 둔다 | 정리 |
 | 7 | **PR-12** 로컬 docker compose에서 API·워커 분리, 캐시를 Postgres로, 구조화 로그·메트릭 | 구조·관측 |
 | 이후 | 인프라(AWS, Terraform, 배포 파이프라인), Spring 전환 여부 | 인프라 |
 
@@ -317,6 +320,28 @@ M-08(`external_api_service.py` 삭제)은 리포트 입력이 바뀌므로 여�
 | 댓글 신고 사유가 전송되지 않음, `already_reported` 미표시 | PR-3b |
 | 가격·뉴스 알림이 스케줄되지 않음 | PR-9 |
 | 앱 내 알림 표시 화면 없음 | PR-10 |
+
+## 4-4. 결정: 문서 충돌 정리 (2026-12-20)
+
+아키텍처 계획서(`docs/architecture/ARCHITECTURE_PLAN_2026-12-20.md` 10절)가 찾은 문서 간 충돌을 이렇게 정리했다.
+
+| 주제 | 결정 | 이유 |
+|---|---|---|
+| 리포트 적재 경로 | **인증된 멱등 ingest API** (사용자 결정) | DB 포트를 열지 않는다. 스키마 결합을 API 계약이 막는다. 노트북에 운영 DB 쓰기 자격 증명을 두지 않는다 |
+| refresh 토큰 시점 | **PR-11에서 FastAPI로** (사용자 결정) | 7일 JWT를 폐기할 수 없는 상태를 오래 두지 않는다. 로컬은 Vite 프록시로 같은 출처를 만든다. B로 가면 같은 설계를 Spring Security로 다시 구현한다 |
+| 자산 상세 가격 차트 | **만든다, `recharts` 유지** (사용자 결정). PR-6 | 투자 앱 상세 화면의 기본 요소다. `/api/market/history`도 유지한다 |
+| 리포트 `metadata` 공개 범위 | `quality_status`, `data_as_of`, 출처 이름 `sources` (사용자 결정) | 신뢰 표시의 핵심이다. URL·예외는 계속 숨긴다 |
+| `/api/notifications/history` | 지우지 않는다 | 알림함(PR-10)의 출발점이다. 경로 이름은 PR-10에서 정한다 |
+| `asset_notification_snapshots` | 지우지 않는다 | 가격 알림(PR-9)이 쓴다 |
+| 발송 시도 상한 | 5 | PR-7 정형 모델이 5로 검증됐다. 임대 만료 재집기도 시도로 센다 |
+| 결과 쓰기 조건 | PR-7에 `WHERE status='sending' AND attempts=:my_attempt` 추가 | 정형 검증 반례: 늦은 커밋이 `failed`를 `sent`로 되돌린다 |
+| 챗봇 일일 상한 | PR-3b | 사용량 테이블이 PR-3b 마이그레이션에 있다 |
+| Postgres CI 작업 | PR-CI | 동시성 테스트(PR-7)보다 먼저 있어야 한다 |
+| PR-8 위치 | PR-12 앞 | 4-3절 표에 빠져 있었다 |
+| CI Python 버전 | 배포 이미지와 같게 | 측정 이미지 3.12, 지금 테스트 venv 3.13이 다르다. PR-CI에서 맞춘다 |
+| 뉴스 알림 두 번째 사용자 누락 의심(`notification_service.py:872`) | PR-9에서 테스트로 확인 후 수정 | 코드로 확인되지 않았다 |
+
+9절 표는 2026-12-19 기준이다. 그 뒤 바뀐 처리 위치는 4-3절과 이 절이 우선한다.
 
 ## 5. 이전할 때 고치는 것 (B)
 
@@ -345,7 +370,7 @@ R-05·R-20(`datetime.now()` → `utcnow()`)은 한 줄 수정이라 PR-4 단계 
 | 6 | M-09 네이버 스크래핑 | 외부 API 교체 또는 기능 축소 | **승인(2026-12-19).** |
 | 7 | F-19 Vitest 추가 | 새 개발 의존성 | **승인(2026-12-19).** |
 | 8 | H-01 좋아요 토글 → PUT/DELETE | 공개 API 계약 | **승인(2026-12-19).** |
-| 9 | 리포트 `metadata`에 `quality_status`·`data_as_of` 노출 | 의도적으로 비운 응답을 다시 채운다 | **승인(2026-12-19).** |
+| 9 | 리포트 `metadata`에 `quality_status`·`data_as_of` 노출 | 의도적으로 비운 응답을 다시 채운다 | **승인(2026-12-19).** 2026-12-20 확장: 허용 목록의 **출처 이름**(`sources`, 예: "Yahoo Finance via yfinance", "FRED")도 공개. URL·예외 메시지는 계속 숨긴다 |
 | 10 | latest-context `force_refresh` | 공개 API 계약, 프론트가 쓴다(`AssetDetail.jsx:74`) | **승인(2026-12-19).** |
 | 11 | 가입 환영 메일 최대 1분 지연 | 사용자가 보는 동작 변경 | **승인(2026-12-19).** |
 | 12 | H-04 챗봇 일일 LLM 호출 상한 값 | 사용자 경험과 비용 사이의 정책 | **승인(2026-12-19): 초안 30회.** 설정값 `CHATBOT_DAILY_LLM_LIMIT=30`으로 두고, 사용량을 보고 바꾼다 (4-2절) |
