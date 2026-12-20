@@ -36,6 +36,7 @@ class User(Base):
     google_sub: Mapped[Optional[str]] = mapped_column(String, unique=True, index=True, nullable=True)
     nickname: Mapped[str] = mapped_column(String, unique=True, index=True, nullable=False)
     nickname_confirmed_at: Mapped[Optional[datetime]] = mapped_column(DateTime, nullable=True)
+    ci_probe_column = Column(String, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
 
     # 양방향 관계 맵핑
