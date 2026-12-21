@@ -10,11 +10,12 @@ import pytest
 from fake_openai_server import FakeOpenAI, has_tool_result, tool_call
 
 from app.core.config import settings
-from scripts import llm_script_support as support
 from scripts import probe_llm_model as probe
 
 GOOD_KEY = "sk-test-GOODKEY1234567890abcdWXYZ"
 BAD_KEY = "sk-test-BADKEY0987654321dcbaQRST"
+# 모듈의 상수에서 읽지 않고 이름을 적는다. 상수에서 하나가 빠지면 테스트가 실패해야 한다.
+REDIRECTING = ("OPENAI_API_BASE", "OPENAI_PROXY", "LANGSMITH_GATEWAY")
 
 
 def _misbehaving_models(body: dict) -> dict | None:
@@ -39,7 +40,7 @@ def fake_openai(monkeypatch):
                  "ENABLE_AI_REPORT_GENERATION", "ENABLE_LLM_CHATBOT"):
         monkeypatch.setenv(name, "set-by-test")
     # 개발자 셸의 값이 테스트 요청을 실제 주소로 보내지 않게 한다.
-    for name in (*support.REDIRECTING_ENV_NAMES, "LANGSMITH_TRACING", "LANGCHAIN_TRACING_V2",
+    for name in (*REDIRECTING, "LANGSMITH_TRACING", "LANGCHAIN_TRACING_V2",
                  "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("LANGSMITH_TRACING", "set-by-test")
@@ -196,7 +197,7 @@ def test_a_tool_round_trip_without_a_final_answer_is_not_a_success(fake_openai, 
     assert "최종 답" in agent_row["note"]
 
 
-@pytest.mark.parametrize("name", support.REDIRECTING_ENV_NAMES)
+@pytest.mark.parametrize("name", REDIRECTING)
 def test_nothing_is_sent_when_requests_would_go_somewhere_else(fake_openai, monkeypatch, name):
     monkeypatch.setenv(name, "http://127.0.0.1:9")
 

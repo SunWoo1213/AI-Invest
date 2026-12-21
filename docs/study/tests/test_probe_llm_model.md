@@ -50,7 +50,7 @@
 | `test_an_expected_failure_counts_only_when_the_request_was_rejected` | 예상한 실패는 400만 |
 | `test_a_tool_call_that_ends_in_an_error_is_not_a_round_trip` | 오류 `ToolMessage`는 성공이 아니다 |
 | `test_a_tool_round_trip_without_a_final_answer_is_not_a_success` | 최종 답이 있어야 한다 |
-| `test_nothing_is_sent_when_requests_would_go_somewhere_else` | 주소를 바꾸는 변수 셋 각각에 대해 아무것도 보내지 않는다 |
+| `test_nothing_is_sent_when_requests_would_go_somewhere_else` | 주소를 바꾸는 변수 셋 각각에 대해 아무것도 보내지 않는다. 이름은 모듈 상수가 아니라 파일 위의 `REDIRECTING`에 직접 적었다. 상수에서 하나가 빠지면 그 이름의 경우가 실패한다 |
 | `test_a_requested_model_that_was_skipped_fails_the_run` | 한 모델이 통과해도 다른 모델을 건너뛰면 실패 |
 | `test_model_without_access_is_skipped_and_the_run_fails` | 접근 못 하는 모델에는 호출을 보내지 않는다 |
 | `test_wrong_key_stops_the_run_without_printing_any_part_of_the_key` | 틀린 키. 출력 어디에도 키의 조각이 없다 |

@@ -5,6 +5,8 @@ from scripts import llm_script_support as support
 
 GOOD_KEY = "sk-test-GOODKEY1234567890abcdWXYZ"
 BAD_KEY = "sk-test-BADKEY0987654321dcbaQRST"
+# 모듈의 상수에서 읽지 않고 이름을 적는다. 상수에서 하나가 빠지면 테스트가 실패해야 한다.
+REDIRECTING = ["OPENAI_API_BASE", "OPENAI_PROXY", "LANGSMITH_GATEWAY"]
 
 
 def test_sanitize_removes_whole_and_partly_masked_keys():
@@ -50,7 +52,7 @@ def test_missing_packages_names_only_what_this_python_lacks():
 
 @pytest.mark.parametrize("base_url", [None, ""])
 def test_requests_go_to_openai_unless_a_base_url_is_given(monkeypatch, base_url):
-    for name in support.REDIRECTING_ENV_NAMES:
+    for name in REDIRECTING:
         monkeypatch.delenv(name, raising=False)
     if base_url is None:
         monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
@@ -62,10 +64,10 @@ def test_requests_go_to_openai_unless_a_base_url_is_given(monkeypatch, base_url)
 
 
 def test_every_redirecting_variable_is_reported(monkeypatch):
-    for name in support.REDIRECTING_ENV_NAMES:
+    for name in REDIRECTING:
         monkeypatch.setenv(name, "http://127.0.0.1:9")
 
-    assert support.read_environment()[2] == list(support.REDIRECTING_ENV_NAMES)
+    assert support.read_environment()[2] == REDIRECTING
 
 
 @pytest.mark.parametrize(("typed", "expected"), [(f"  {GOOD_KEY}\n", GOOD_KEY), ("   ", None)])
