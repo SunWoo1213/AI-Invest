@@ -26,8 +26,7 @@ def test_authentication_errors_never_show_the_server_message():
     info = support.describe_error(Unauthorized(), BAD_KEY)
 
     assert info["status"] == 401
-    assert "QRST" not in info["message"]
-    assert "Incorrect" not in info["message"]
+    assert info["message"] == "인증 실패: API 키를 확인한다"
 
 
 def test_error_messages_are_kept_only_where_they_answer_the_question():
@@ -67,3 +66,12 @@ def test_every_redirecting_variable_is_reported(monkeypatch):
         monkeypatch.setenv(name, "http://127.0.0.1:9")
 
     assert support.read_environment()[2] == list(support.REDIRECTING_ENV_NAMES)
+
+
+@pytest.mark.parametrize(("typed", "expected"), [(f"  {GOOD_KEY}\n", GOOD_KEY), ("   ", None)])
+def test_a_typed_key_is_trimmed_and_a_blank_one_is_refused(monkeypatch, capsys, typed, expected):
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True)
+    monkeypatch.setattr("getpass.getpass", lambda *_args: typed)
+
+    assert support.ask_for_api_key() == expected
+    assert ("키를 입력하지 않았다" in capsys.readouterr().err) is (expected is None)
