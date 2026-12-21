@@ -243,23 +243,24 @@ flowchart LR
 - 챗봇을 만들었습니다. 기본은 규칙 기반이고 LLM 경로를 켜도 모델에는 저장된 데이터만 근거로 넘기며 이동 URL은 코드가 만듭니다.
 - 구독 결제를 붙였습니다. 결제 공급자를 바꿀 수 있게 경계를 두고 Toss Payments 빌링 인증 단계까지 구현했습니다.
 - Render와 Supabase에 배포하고 운영했습니다.
-- pytest 228개를 작성하고 GitHub Actions로 자동 실행되게 했습니다.
+- pytest 241개를 작성하고 GitHub Actions로 자동 실행되게 했습니다.
 
 ## 실행 방법
 
-Python 3.11+, Node.js 20+, Docker가 필요합니다.
+Python 3.12(`backend/.python-version`), Node.js 24(`frontend/.nvmrc`), Docker가 필요합니다. CI(`.github/workflows/ci.yml`)가 같은 버전과 같은 명령을 씁니다.
 
-```powershell
-Copy-Item .env.example .env          # 값을 채웁니다
+```bash
+cp .env.example .env                 # 값을 채웁니다
 docker compose up -d db              # 데이터베이스
 
 cd backend                           # 백엔드 http://localhost:8000
-pip install -r requirements.txt
-uvicorn app.main:app --reload
-pytest
+pip install -r requirements.txt -r requirements-dev.txt
+pytest                               # .env 없이 돕니다
+ruff check .
+uvicorn app.main:app --reload        # .env의 DATABASE_URL에 연결합니다
 
 cd ../frontend                       # 프론트엔드 http://localhost:5173
-npm install
+npm ci
 npm run dev
 ```
 
