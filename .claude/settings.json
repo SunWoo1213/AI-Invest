@@ -19,7 +19,10 @@
       "Bash(Remove-Item:*)",
       "Bash(docker compose down:*)",
       "Bash(docker volume rm:*)",
+      "Bash(alembic upgrade:*)",
+      "Bash(alembic revision:*)",
       "Bash(alembic downgrade:*)",
+      "Bash(uvicorn:*)",
       "Bash(dropdb:*)"
     ],
     "allow": [
@@ -34,9 +37,6 @@
       "Bash(pytest:*)",
       "Bash(python -m pytest:*)",
       "Bash(pip install -r:*)",
-      "Bash(uvicorn:*)",
-      "Bash(alembic upgrade:*)",
-      "Bash(alembic revision:*)",
       "Bash(npm install:*)",
       "Bash(npm run lint:*)",
       "Bash(npm run build:*)",
