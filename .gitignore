@@ -33,3 +33,6 @@ backend/node_modules/
 
 # 테스트가 만드는 SQLite 파일
 backend/ci.db
+
+# 호환 확인·측정 스크립트의 결과 파일 (기록은 docs/에 따로 쓴다)
+backend/*.jsonl

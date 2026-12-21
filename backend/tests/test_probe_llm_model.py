@@ -396,6 +396,18 @@ def test_without_a_key_and_without_a_terminal_nothing_is_sent(fake_openai, monke
     assert fake_openai.requests == []
 
 
+def test_a_python_without_the_packages_is_reported_before_the_key_is_asked_for(fake_openai, monkeypatch, capsys):
+    # 2026-12-21 첫 실제 실행: 패키지가 없는 Python에서 키를 입력한 뒤에야 ModuleNotFoundError가 났다.
+    monkeypatch.delenv("OPENAI_API_KEY")
+    monkeypatch.setattr(probe, "REQUIRED_PACKAGES", ("openai", "a_package_that_is_not_installed"))
+    monkeypatch.setattr("getpass.getpass", lambda *_args: pytest.fail("키를 물었다"))
+    monkeypatch.setattr("sys.stdin.isatty", lambda: True)
+
+    assert probe.main(["gpt-6-luna"]) == probe.EXIT_USAGE
+    assert "a_package_that_is_not_installed" in capsys.readouterr().err
+    assert fake_openai.requests == []
+
+
 def test_settings_and_search_tool_are_put_back_after_a_run(fake_openai):
     from app.services.graph import tools as graph_tools
 

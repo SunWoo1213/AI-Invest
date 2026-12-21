@@ -58,6 +58,7 @@
 | `test_model_without_access_is_skipped_and_the_run_fails` | 접근 못 하는 모델에는 호출을 보내지 않는다 |
 | `test_wrong_key_stops_the_run_without_printing_any_part_of_the_key` | 틀린 키. 출력 어디에도 키의 조각이 없다 |
 | `test_without_a_key_and_without_a_terminal_nothing_is_sent` | 키가 없으면 아무것도 보내지 않는다 |
+| `test_a_python_without_the_packages_is_reported_before_the_key_is_asked_for` | 첫 실제 실행에서 난 문제의 재현. 수정을 빼면 실패한다 |
 | `test_settings_and_search_tool_are_put_back_after_a_run` | 바꾼 것을 되돌린다 |
 
 ## 4. 망가뜨려 본 결과 (2026-12-21)
@@ -123,5 +124,6 @@
 ## 6. 빈틈
 
 - 실제 API의 응답 모양(401 문장, 캐시 토큰 항목 이름, `shutdown_date`)은 가짜 서버가 흉내 낸 것이다. 설계 8.3절의 첫 실행 점검표로 확인한다.
+- 가짜 서버 테스트 40군데와 독립 검토 두 번을 거치고도, 첫 실제 실행은 패키지가 없는 Python에서 넘어졌다. 테스트는 테스트가 도는 환경을 벗어난 문제를 찾지 못한다.
 - 터미널에서 키를 묻는 경로(`getpass`)는 테스트하지 않는다. 터미널이 있어야 한다.
 - 출력 줄의 모양(열 순서, 정렬)은 단언하지 않는다. 사람이 읽는 것이고 JSONL이 기계용이다.
