@@ -18,11 +18,7 @@ API 키: 환경변수 OPENAI_API_KEY가 없으면 터미널에서 묻는다(입�
 from __future__ import annotations
 
 import argparse
-import getpass
-import importlib.util
 import json
-import os
-import re
 import sys
 import time
 from collections.abc import Callable
@@ -30,14 +26,19 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from app.core.llm_models import NON_REASONING_MODELS, REASONING_OFF
-from app.core.log_sanitizer import redact_secrets
 from app.services.llm_usage import CostResult, cost_usd
+from scripts.llm_script_support import (
+    ask_for_api_key,
+    describe_error,
+    isolate_app_settings,
+    missing_packages,
+    print_install_hint,
+    print_redirect_refusal,
+    read_environment,
+)
 
 DEFAULT_MODELS = ("gpt-4o-mini", "gpt-6-luna", "gpt-5.4-mini", "gpt-5.6-luna")
-OPENAI_DEFAULT_BASE_URL = "https://api.openai.com/v1"
-# 요청을 출력한 주소가 아닌 곳으로 보내는 환경변수. 하나라도 있으면 실행하지 않는다.
-# langchain이 읽는다: LANGSMITH_GATEWAY는 키를 그대로 실어 게이트웨이로 보낸다.
-REDIRECTING_ENV_NAMES = ("OPENAI_API_BASE", "OPENAI_PROXY", "LANGSMITH_GATEWAY")
+REQUIRED_PACKAGES = ("openai", "langchain_openai", "langgraph")
 
 CALL_TIMEOUT_SECONDS = 60
 EXPECT_SUCCESS = "성공"
@@ -51,8 +52,6 @@ MODELS_DOCUMENTED_TO_REJECT_TOOLS_WITH_REASONING = frozenset({"gpt-6-luna"})
 EXIT_OK = 0
 EXIT_FAILED = 1
 EXIT_USAGE = 2
-
-_KEY_SHAPED = re.compile(r"sk-[\w*.\-]+")
 
 
 @dataclass(frozen=True)
@@ -100,30 +99,6 @@ def cases_for(model: str) -> list[Case]:
         Case("강도 생략 + temperature", OBSERVE, ("plain",), None, True, False),
         Case("medium + 도구", tools_with_reasoning, ("agent",), "medium", False, False),
     ]
-
-
-def sanitize(text: object, api_key: str) -> str:
-    """오류 문장에서 키를 지운다. 일부만 가려진 키(sk-ab***yz)도 지운다."""
-    return _KEY_SHAPED.sub("sk-***", redact_secrets(text, [api_key]))
-
-
-def describe_error(exc: BaseException, api_key: str) -> dict[str, Any]:
-    status = getattr(exc, "status_code", None)
-    info: dict[str, Any] = {
-        "type": type(exc).__name__,
-        "status": status,
-        "code": getattr(exc, "code", None),
-        "param": getattr(exc, "param", None),
-    }
-    if status == 401:
-        # 인증 실패 문장에는 키의 일부가 섞일 수 있다. 원문을 쓰지 않는다.
-        info["message"] = "인증 실패: API 키를 확인한다"
-    elif status in (None, 400):
-        # 400은 "무엇을 받아들이지 않는가"가 이 스크립트의 답이다. HTTP가 아닌 실패(파싱 등)도 문장이 있어야 읽힌다.
-        info["message"] = sanitize(getattr(exc, "message", None) or exc, api_key)[:300]
-    else:
-        info["message"] = ""
-    return info
 
 
 def exit_code_for(results: list[ProbeResult], skipped_models: tuple[str, ...] = ()) -> int:
@@ -175,44 +150,6 @@ def _token_totals(usage_by_model: dict[str, dict]) -> dict[str, int]:
         totals["cache_creation"] += input_details.get("cache_creation") or 0
         totals["reasoning"] += (usage.get("output_token_details") or {}).get("reasoning") or 0
     return totals
-
-
-REQUIRED_PACKAGES = ("openai", "langchain_openai", "langgraph")
-
-
-def missing_packages() -> list[str]:
-    """이 Python에 없는 패키지. 키를 묻기 전에 확인한다."""
-    return [name for name in REQUIRED_PACKAGES if importlib.util.find_spec(name) is None]
-
-
-def _read_environment() -> tuple[str | None, str, list[str]]:
-    """이 스크립트가 환경변수를 읽는 유일한 곳. (API 키, 요청을 보내는 주소, 주소를 바꾸는 다른 변수들)"""
-    environ = os.environ
-    redirecting = [name for name in REDIRECTING_ENV_NAMES if environ.get(name)]
-    return environ.get("OPENAI_API_KEY"), environ.get("OPENAI_BASE_URL") or OPENAI_DEFAULT_BASE_URL, redirecting
-
-
-def _isolate_app_settings() -> None:
-    """앱 설정이 운영 값을 읽지 않게 한다. 앱 모듈을 import하기 전에 부른다.
-
-    셸에 실제 값이 있어도 덮어쓴다. 이 프로세스의 DB 주소는 늘 아래 더미 값이다.
-    모델은 인자로 받으므로 모델 설정과 기능 스위치는 쓰지 않는다. 꺼 두면 셸에 남은
-    REPORT_LLM_MODEL 같은 값이 설정 검증에 걸려 import가 실패하는 일이 없다.
-    """
-    os.environ.update(
-        {
-            "AI_INVEST_SKIP_DOTENV": "1",
-            "DATABASE_URL": "sqlite+aiosqlite:///./probe-not-used.db",
-            "PROJECT_NAME": "probe",
-            "API_V1_STR": "/api/v1",
-            "SECRET_KEY": "probe-only-not-a-real-secret-0123456789abcdef",
-            "ENABLE_AI_REPORT_GENERATION": "false",
-            "ENABLE_LLM_CHATBOT": "false",
-            # 셸에 추적이 켜져 있으면 프롬프트가 LangSmith로 나간다.
-            "LANGSMITH_TRACING": "false",
-            "LANGCHAIN_TRACING_V2": "false",
-        }
-    )
 
 
 class _FixedSearch:
@@ -415,30 +352,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--jsonl", help="호출마다 한 줄씩 기록할 파일(원본 사용량 포함)")
     args = parser.parse_args(argv)
 
-    missing = missing_packages()
+    missing = missing_packages(REQUIRED_PACKAGES)
     if missing:
-        print(f"이 Python에 {', '.join(missing)} 패키지가 없다. backend의 가상환경으로 실행한다:", file=sys.stderr)
-        print("  uv venv --python 3.12 .venv", file=sys.stderr)
-        print("  uv pip install --python .venv/bin/python -r requirements.txt -r requirements-dev.txt", file=sys.stderr)
-        print("  .venv/bin/python -m scripts.probe_llm_model", file=sys.stderr)
+        print_install_hint(missing, "scripts.probe_llm_model")
         return EXIT_USAGE
 
-    api_key, base_url, redirecting = _read_environment()
+    api_key, base_url, redirecting = read_environment()
     if redirecting:
-        names = ", ".join(redirecting)
-        print(f"환경변수 {names}가 설정돼 있다. 요청과 키가 다른 곳으로 갈 수 있어 실행하지 않는다.", file=sys.stderr)
-        print("주소를 바꾸려면 OPENAI_BASE_URL만 쓴다.", file=sys.stderr)
+        print_redirect_refusal(redirecting)
         return EXIT_USAGE
+    api_key = api_key or ask_for_api_key()
     if not api_key:
-        if not sys.stdin.isatty():
-            print("OPENAI_API_KEY가 없다. 환경변수로 주거나 터미널에서 실행해 입력한다.", file=sys.stderr)
-            return EXIT_USAGE
-        api_key = getpass.getpass("OPENAI_API_KEY (입력은 보이지 않는다): ").strip()
-        if not api_key:
-            print("키를 입력하지 않았다.", file=sys.stderr)
-            return EXIT_USAGE
+        return EXIT_USAGE
 
-    _isolate_app_settings()
+    isolate_app_settings()
     import openai
 
     print(f"요청을 보내는 주소: {base_url}")
