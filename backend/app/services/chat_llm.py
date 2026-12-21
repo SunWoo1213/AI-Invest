@@ -67,6 +67,9 @@ SYSTEM_PROMPT = (
 )
 
 
+CHATBOT_LLM_TEMPERATURE = 0.3
+
+
 class LlmChatPlan(BaseModel):
     """Structured output the LLM must return."""
 
@@ -82,12 +85,12 @@ class LlmChatPlan(BaseModel):
 def _get_structured_llm():
     # Imported lazily so importing this module never requires langchain at load
     # time (keeps the rule-based path import-safe when the dependency is absent).
-    from langchain_openai import ChatOpenAI
+    from .llm_factory import build_chat_model
 
-    llm = ChatOpenAI(
+    llm = build_chat_model(
         model=settings.CHATBOT_LLM_MODEL,
-        temperature=0.3,
-        api_key=settings.OPENAI_API_KEY,
+        temperature=CHATBOT_LLM_TEMPERATURE,
+        reasoning_effort=settings.CHATBOT_LLM_REASONING_EFFORT,
         timeout=settings.CHATBOT_LLM_TIMEOUT_SECONDS,
         max_retries=0,
     )

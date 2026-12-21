@@ -8,6 +8,8 @@ from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 from pydantic import PrivateAttr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from .llm_models import reasoning_effort_problem
+
 ROOT_ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
 # 테스트, CI, 검증 스킬은 이 값을 1로 두어 저장소 루트 .env(운영 값일 수 있다)를 읽지 않는다.
 SKIP_DOTENV_ENV_NAME = "AI_INVEST_SKIP_DOTENV"
@@ -138,6 +140,10 @@ class Settings(BaseSettings):
     # 이 값에 도달하면 그래프가 END로 빠진다(이후 숫자 정제 폴백 저장 시도).
     # 값이 클수록 통과율은 오르지만 실패 리포트당 LLM 호출이 늘어 비용이 증가한다.
     REPORT_MAX_REVISIONS: int = 7
+    # 리포트를 쓰는 모델. 추론 모델이면 REPORT_LLM_REASONING_EFFORT=none으로 둔다.
+    # 통하는 조합의 규칙은 app/core/llm_models.py에 있다.
+    REPORT_LLM_MODEL: str = "gpt-4o-mini"
+    REPORT_LLM_REASONING_EFFORT: str | None = None
 
     # Chatbot LLM intent understanding. Default off so the rule-based path stays
     # the safe baseline and no OpenAI cost is incurred unless explicitly enabled.
@@ -145,6 +151,7 @@ class Settings(BaseSettings):
     # must never generate AI reports; it only reads stored scheduled reports.
     ENABLE_LLM_CHATBOT: bool = False
     CHATBOT_LLM_MODEL: str = "gpt-4o-mini"
+    CHATBOT_LLM_REASONING_EFFORT: str | None = None
     CHATBOT_HISTORY_MAX_TURNS: int = 10
     CHATBOT_LLM_TIMEOUT_SECONDS: int = 20
     # When on, the LLM answer's price/percent numbers are checked against the
@@ -249,6 +256,40 @@ class Settings(BaseSettings):
         if value == "":
             return None
         return value
+
+    @field_validator(
+        "REPORT_LLM_MODEL",
+        "CHATBOT_LLM_MODEL",
+        "REPORT_LLM_REASONING_EFFORT",
+        "CHATBOT_LLM_REASONING_EFFORT",
+        mode="before",
+    )
+    @classmethod
+    def strip_llm_setting(cls, value: str | None) -> str | None:
+        # .env에 `REPORT_LLM_REASONING_EFFORT=`처럼 값 없이 적으면 빈 문자열이 온다.
+        if isinstance(value, str):
+            return value.strip() or None
+        return value
+
+    @model_validator(mode="after")
+    def reject_unusable_llm_settings(self) -> "Settings":
+        # 꺼진 기능의 설정은 검사하지 않는다. 쓰이지 않는 값 때문에 앱이 뜨지 않으면 안 된다.
+        checks = (
+            (self.ENABLE_AI_REPORT_GENERATION, "REPORT_LLM_MODEL", "REPORT_LLM_REASONING_EFFORT"),
+            (self.ENABLE_LLM_CHATBOT, "CHATBOT_LLM_MODEL", "CHATBOT_LLM_REASONING_EFFORT"),
+        )
+        for enabled, model_setting, effort_setting in checks:
+            if not enabled:
+                continue
+            problem = reasoning_effort_problem(
+                getattr(self, model_setting),
+                getattr(self, effort_setting),
+                model_setting=model_setting,
+                effort_setting=effort_setting,
+            )
+            if problem:
+                raise ValueError(problem)
+        return self
 
     @field_validator(
         "MARKET_PRICES_REFRESH_MINUTES",

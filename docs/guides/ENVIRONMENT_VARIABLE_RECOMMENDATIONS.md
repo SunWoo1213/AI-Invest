@@ -130,6 +130,8 @@ provider 발급값이 아니라 비용·운영 정책으로 정하는 값이다.
 | `REPORT_SCHEDULER_ASSET_COOLDOWN_HOURS` | `6` | 같은 자산을 너무 자주 생성하지 않도록. |
 | `REPORT_SCHEDULER_TARGET_TICKERS` | `DGS10,XAU,BTC-USD,NVDA,005930.KS` | backend가 지원하는 ticker만 쉼표로 나열. |
 | `REPORT_MAX_REVISIONS` | `7` | 품질 게이트 실패 시 재작성 최대 횟수. 클수록 통과율↑이지만 실패 리포트당 LLM 호출↑로 비용 증가. |
+| `REPORT_LLM_MODEL` | `gpt-4o-mini` | 리포트를 쓰는 모델. `gpt-4o-mini`는 2027-01-14에 종료된다. 바꿀 후보는 `docs/harness/records/project/pr-model-plan-2026-12-21.md`. |
+| `REPORT_LLM_REASONING_EFFORT` | (비움) | `gpt-4o`·`gpt-4.1` 계열에는 비운다. 그 밖의 모델(추론 모델)에는 `none`. 맞지 않으면 앱이 시작하지 않고 고칠 변수를 알려 준다(`ENABLE_AI_REPORT_GENERATION=true`일 때). |
 
 > 목표 규칙: 사용자 화면·챗봇 요청은 **저장된 scheduled report만 읽는다**. 일반 요청이 fresh 리포트 생성을 트리거하지 않게 유지한다.
 
@@ -138,6 +140,7 @@ provider 발급값이 아니라 비용·운영 정책으로 정하는 값이다.
 | 변수 | 권장값 | 이유 |
 | --- | --- | --- |
 | `CHATBOT_LLM_MODEL` | `gpt-4o-mini` | 비용 대비 합리적 기본 모델. |
+| `CHATBOT_LLM_REASONING_EFFORT` | (비움) | 추론 모델을 쓸 때만 `none`. 규칙은 `REPORT_LLM_REASONING_EFFORT`와 같다. `ENABLE_LLM_CHATBOT=true`일 때만 검사한다. |
 | `CHATBOT_HISTORY_MAX_TURNS` | `10` | 멀티턴 대화 맥락 유지(10턴=20메시지). 토큰·비용이 부담되면 낮춘다. |
 | `CHATBOT_LLM_TIMEOUT_SECONDS` | `20` | 응답 지연 상한. |
 
