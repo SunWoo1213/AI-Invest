@@ -59,6 +59,8 @@ def has_tool_result(body: dict) -> bool:
 
 class FakeOpenAI(ThreadingHTTPServer):
     daemon_threads = True
+    # 기본값 5는 동시에 6개 넘게 들어온 연결을 끊는다. 병렬 가지가 있는 그래프가 한꺼번에 보낸다.
+    request_queue_size = 256
 
     def __init__(self, api_key: str, reply: Reply | None = None):
         super().__init__(("127.0.0.1", 0), _Handler)

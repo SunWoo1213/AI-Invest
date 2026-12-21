@@ -1,5 +1,6 @@
 """테스트용 가짜 OpenAI 서버가 약속하는 것. 이 약속이 깨지면 그 서버로 돌린 테스트의 결론이 틀린다."""
 import json
+import threading
 import urllib.error
 import urllib.request
 
@@ -78,3 +79,37 @@ def test_a_wrong_key_is_rejected_and_not_recorded(server):
     assert rejected.value.code == 401
     assert server.chat_requests == []
 
+
+
+def test_a_burst_of_simultaneous_requests_is_answered_in_full(server):
+    # 병렬 가지가 있는 그래프는 요청을 한꺼번에 보낸다. 대기열이 작으면 서버가 연결을 끊는다.
+    count = 50
+    start = threading.Barrier(count)
+    responses, failures = [], []
+    lock = threading.Lock()
+
+    def send(index):
+        body = {"model": "gpt-4o-mini", "messages": [{"role": "user", "content": f"질문 {index}"}], "tools": TOOLS}
+        start.wait()
+        try:
+            response = _post(server, body)
+        except OSError as error:
+            with lock:
+                failures.append(repr(error))
+            return
+        with lock:
+            responses.append(response)
+
+    threads = [threading.Thread(target=send, args=(index,)) for index in range(count)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert failures == []
+    assert len({response["id"] for response in responses}) == count
+    tool_call_ids = {response["choices"][0]["message"]["tool_calls"][0]["id"] for response in responses}
+    assert len(tool_call_ids) == count
+    assert sorted(request.response["id"] for request in server.chat_requests) == sorted(
+        response["id"] for response in responses
+    )

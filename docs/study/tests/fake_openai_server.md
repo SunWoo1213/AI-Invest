@@ -21,6 +21,7 @@ M2a의 호환 확인 테스트 안에 있었다. M2b의 재생 테스트도 같�
 ## 3. 구성 요소
 
 - **`FakeOpenAI(api_key, reply=None)`**: `127.0.0.1`의 빈 포트에 묶는다. `start()`, `stop()`, `base_url`. 주소를 인자로 받지 않는다. 받을 수 있으면 누군가 `0.0.0.0`을 넘긴다.
+- **연결 대기열 `request_queue_size = 256`**: 기본값 5면 동시에 6개 넘게 들어온 연결을 운영체제가 끊는다. 병렬 가지가 있는 그래프가 요청을 한꺼번에 보낸다. `test_a_burst_of_simultaneous_requests_is_answered_in_full`이 지킨다.
 - **기록 `chat_requests: list[ChatRequest(path, body, status, response)]`**: 키 확인을 통과한 POST만 적는다. 보낸 응답째로 적으므로 테스트가 응답 ID와 사용량을 받은 쪽 기록과 맞대어 볼 수 있다. 401과 GET(모델 조회)은 적지 않는다. "요청이 하나도 안 나갔다"를 `chat_requests == []`로 단언하는 테스트가 있다.
 - **문서 규칙(서버에 있음)**: 키가 다르면 401(메시지에 키의 앞뒤 일부), `gpt-6-luna` + 도구 + 추론 강도가 `none`이 아니면 400, 입력이 1,024토큰 이상이면 처음엔 캐시 쓰기·같은 입력이 또 오면 캐시 읽기, `gpt-4o-mini`는 날짜 붙은 이름으로 답, `gpt-no-access`는 404.
 - **기본 응답 `_default`**: 앱이 기대하는 모델. 강제된 도구는 스키마의 필수 항목을 채워 부르고, 도구가 있고 아직 결과가 없으면 `calculator_tool`을 한 번 부르고, `json_schema`면 스키마대로, 그 밖에는 "확인".
