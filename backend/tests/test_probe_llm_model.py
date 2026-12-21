@@ -11,6 +11,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 
 from app.core.config import settings
+from scripts import llm_script_support as support
 from scripts import probe_llm_model as probe
 
 GOOD_KEY = "sk-test-GOODKEY1234567890abcdWXYZ"
@@ -144,7 +145,7 @@ def fake_openai(monkeypatch):
                  "ENABLE_AI_REPORT_GENERATION", "ENABLE_LLM_CHATBOT"):
         monkeypatch.setenv(name, "set-by-test")
     # 개발자 셸의 값이 테스트 요청을 실제 주소로 보내지 않게 한다.
-    for name in (*probe.REDIRECTING_ENV_NAMES, "LANGSMITH_TRACING", "LANGCHAIN_TRACING_V2",
+    for name in (*support.REDIRECTING_ENV_NAMES, "LANGSMITH_TRACING", "LANGCHAIN_TRACING_V2",
                  "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("LANGSMITH_TRACING", "set-by-test")
@@ -188,29 +189,6 @@ def test_app_cases_cover_every_call_the_app_makes():
     assert app_case.calls == ("plain", "structured_facts", "structured_evaluation", "agent", "chatbot")
 
 
-def test_sanitize_removes_whole_and_partly_masked_keys():
-    text = f"Incorrect API key provided: sk-test-B****QRST. full={BAD_KEY}"
-
-    cleaned = probe.sanitize(text, BAD_KEY)
-
-    assert "QRST" not in cleaned
-    assert "sk-test" not in cleaned
-
-
-def test_authentication_errors_never_show_the_server_message():
-    class Unauthorized(Exception):
-        status_code = 401
-        code = "invalid_api_key"
-        param = None
-        message = "Incorrect API key provided: sk-test-B****QRST."
-
-    info = probe.describe_error(Unauthorized(), BAD_KEY)
-
-    assert info["status"] == 401
-    assert "QRST" not in info["message"]
-    assert "Incorrect" not in info["message"]
-
-
 def test_models_built_outside_the_factory_stay_on_chat_completions():
     case = next(case for case in probe.cases_for("gpt-6-luna") if not case.through_factory)
 
@@ -239,19 +217,6 @@ def test_an_expected_failure_counts_only_when_the_request_was_rejected():
     assert probe.surprising(row(False, 429)) is True
     assert probe.surprising(row(False, None)) is True
     assert probe.surprising(row(True)) is True
-
-
-def test_error_messages_are_kept_only_where_they_answer_the_question():
-    class ApiError(Exception):
-        code = param = None
-        message = "server text"
-
-        def __init__(self, status_code):
-            self.status_code = status_code
-
-    assert probe.describe_error(ApiError(400), GOOD_KEY)["message"] == "server text"
-    assert probe.describe_error(ApiError(429), GOOD_KEY)["message"] == ""
-    assert "boom" in probe.describe_error(ValueError("boom"), GOOD_KEY)["message"]
 
 
 def test_full_run_against_a_local_server(fake_openai, tmp_path, capsys):
@@ -337,7 +302,7 @@ def test_a_tool_round_trip_without_a_final_answer_is_not_a_success(fake_openai, 
     assert "최종 답" in agent_row["note"]
 
 
-@pytest.mark.parametrize("name", probe.REDIRECTING_ENV_NAMES)
+@pytest.mark.parametrize("name", support.REDIRECTING_ENV_NAMES)
 def test_nothing_is_sent_when_requests_would_go_somewhere_else(fake_openai, monkeypatch, name):
     monkeypatch.setenv(name, "http://127.0.0.1:9")
 
