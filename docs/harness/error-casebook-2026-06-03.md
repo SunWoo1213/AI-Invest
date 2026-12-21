@@ -86,7 +86,7 @@ Date: 2026-06-03
 - **에러**: `backend/tests/test_ai_report_quality_gate.py::test_report_generation_policy_rejects_missing_user` — 기대 `401`, 실제 `403`.
 - **원인**: [main.py:440](../../backend/app/main.py#L440)의 `ensure_report_generation_allowed(user)`가 `user`를 무시하고 항상 `403`. endpoint는 `Depends(get_current_user)`로 미인증 시 `401`이 될 수 있어 계약이 혼재.
 - **수정**(현재 문서 지적 단계): endpoint 수준 vs helper 단위 계약 분리, helper의 `None` 입력 시 `401`/`403` 정책 확정 필요. 파일: [main.py:440](../../backend/app/main.py#L440), `backend/tests/test_ai_report_quality_gate.py:231`.
-- **예방**: 권한 검사는 "엔드포인트 인증(401)"과 "엔타이틀먼트/정책(403)"을 분리. "사용자-facing 요청은 fresh report generation을 트리거하지 않는다"는 규칙 유지(AGENTS.md 14절).
+- **예방**: 권한 검사는 "엔드포인트 인증(401)"과 "엔타이틀먼트/정책(403)"을 분리. "사용자-facing 요청은 fresh report generation을 트리거하지 않는다"는 규칙 유지(`CLAUDE.md` 금지 3).
 
 ## 8. 로컬 DB 미연결인데 `/health`는 정상 (startup warning)
 
@@ -136,7 +136,7 @@ Date: 2026-06-03
   1. **로거 레벨**: root가 INFO라 `httpx` 로거가 모든 외부 요청 URL(쿼리스트링 키 포함)을 INFO로 찍고, `SQLALCHEMY_ECHO=true`로 SQL echo가 켜져 있었다.
   2. **애플리케이션 레벨 예외 로깅(실제 확인된 누수)**: provider/macro 서비스가 `logger.warning(..., %r, exc)` / `logger.error(..., exc)`로 `HTTPStatusError`를 그대로 출력하는데, 이 예외 문자열에 요청 URL 전체(키 포함)가 들어 있다. `main.py`의 `/api/market/history` 500 핸들러는 `detail=str(e)`로 FRED 예외(api_key 쿼리)를 **HTTP 응답 본문**으로까지 노출할 수 있었다. 이 경로는 1차 로거 레벨 조정으로는 막히지 않는다.
 - **수정**: (1) `main.py`에서 `httpx`/`httpcore`/`sqlalchemy.engine` 로거 레벨을 `WARNING`으로 낮춤. (2) `app/core/log_sanitizer.py`의 `redact_secrets()`로 민감 쿼리 파라미터 값과 리터럴 키(ECOS는 URL 경로에 키가 들어감)를 `***`로 마스킹하고, price_providers 4곳·macro_service 3곳의 예외 로그와 `main.py` 500 핸들러 `detail`에 적용. `SQLALCHEMY_ECHO=false` 확인은 운영. 파일: [main.py](../../backend/app/main.py), [log_sanitizer.py](../../backend/app/core/log_sanitizer.py), [price_providers.py](../../backend/app/services/price_providers.py), [macro_service.py](../../backend/app/services/macro_service.py), [test_log_sanitizer.py](../../backend/tests/test_log_sanitizer.py). 출처: [report-404-and-secret-log-leak-remediation-implementation](records/ai-report/report-404-and-secret-log-leak-remediation-implementation-2026-06-04.md).
-- **예방**: 외부 호출 예외를 로그/응답에 그대로 출력하지 않는다 — URL에 키가 박힌다. **로거 레벨 낮추기만으로는 부족**하고, 애플리케이션이 직접 찍는 예외/응답 detail은 `redact_secrets()`로 마스킹해야 한다. 키가 쿼리가 아닌 **경로**에 들어가는 provider(ECOS)는 리터럴 마스킹 필요. 노출된 키는 AGENTS.md 8절에 따라 손상으로 간주·로테이션. data.go.kr `serviceKey`는 로그로 노출 확인됐으므로 재발급 대상.
+- **예방**: 외부 호출 예외를 로그/응답에 그대로 출력하지 않는다 — URL에 키가 박힌다. **로거 레벨 낮추기만으로는 부족**하고, 애플리케이션이 직접 찍는 예외/응답 detail은 `redact_secrets()`로 마스킹해야 한다. 키가 쿼리가 아닌 **경로**에 들어가는 provider(ECOS)는 리터럴 마스킹 필요. 노출된 키는 손상으로 간주·로테이션. data.go.kr `serviceKey`는 로그로 노출 확인됐으므로 재발급 대상.
 
 ## 14. fact_checker 부호 비대칭 오탐 + writer 환각으로 NVDA 404 지속 (사례 12 후속)
 
@@ -179,7 +179,7 @@ Date: 2026-06-03
 6. **async + ORM**: rollback 이후 ORM 객체 재접근 금지, 필요한 값은 미리 스칼라로 추출. (사례 1)
 7. **외부 SDK 초기화**: StrictMode 이중 실행 대비 ref 가드. (사례 4)
 8. **권한 계약 분리**: 인증(401)과 엔타이틀먼트/정책(403)을 섞지 않기. (사례 7)
-9. **파괴적 작업 확인**: `postgres_data` volume 삭제 등 데이터 손실 작업은 사용자 확인 필수(AGENTS.md 9절). (사례 6)
+9. **파괴적 작업 확인**: `postgres_data` volume 삭제 등 데이터 손실 작업은 사용자 확인 필수(`CLAUDE.md` 금지 4). (사례 6)
 10. **provider 직렬화 vs 타임아웃**: provider별 `Semaphore(1)` 직렬화가 있으면 "한 provider 종목 수 × 응답시간 < per-asset 타임아웃"인지 점검. `asyncio.wait_for` 실패 로그는 `{exc!r}`로 남겨 빈 `TimeoutError`를 식별 가능하게. (사례 10)
 11. **startup job은 warm-up 완료를 가정하지 않기**: 비차단 warm-up과 즉시 실행 scheduler job이 함께 있으면 캐시 miss race가 생긴다. (사례 11)
 12. **품질 게이트는 거부만 하지 말고 허용 입력 제공**: 검증자(fact_checker)와 생성자(writer)가 같은 fact 소스 허용 집합을 공유해 첫 초안 통과율을 올린다. 게이트를 약화시키지 않는다. (사례 12)

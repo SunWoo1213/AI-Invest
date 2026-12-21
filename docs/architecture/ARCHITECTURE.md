@@ -57,9 +57,8 @@ Project_Finance/
 |   |-- guides/                # Environment and external integration setup guides
 |   |-- deliverables/          # Capstone final deliverables
 |   `-- harness/               # Feature docs and records/<area>/ change records
-|-- scripts/                   # Doc sync checker, test_api.py / test_db.py helpers
-|-- docker-compose.yml         # Local PostgreSQL service
-`-- DEVELOPMENT_DIRECTION.md   # Root development guidance
+|-- scripts/                   # test_api.py / test_db.py helpers
+`-- docker-compose.yml         # Local PostgreSQL service
 ```
 
 ## 프론트엔드 아키텍처

@@ -6,7 +6,7 @@ This index tells future harness agents which feature document to read before cha
 
 ## Documentation Workflow
 
-- 2026-12-19: 하네스 규칙(`AGENTS.md`, 폴더별 `DEVELOPMENT_DIRECTION.md`, `.claude/commands/`, `.claude/agents/`, `.codex/agents/`, 문서화 가이드)을 삭제했다. 아래 기능 문서와 변경 기록은 참고 이력으로 남는다. (`docs/harness/records/project/harness-policy-removal-2026-12-19.md`)
+- 2026-12-19: 옛 하네스 규칙 문서와 명령·에이전트, 문서화 가이드를 삭제했다. 현재 규칙은 `CLAUDE.md`와 `docs/process/`에 있다. 아래 기능 문서와 변경 기록은 참고 이력으로 남는다. (`docs/harness/records/project/harness-policy-removal-2026-12-19.md`)
 - Claude Code 설정: `CLAUDE.md`(최소판), `.claude/settings.json`(`.env` 읽기 차단 등 권한 규칙)
 - Error casebook (지금까지의 오류 사례 모음, 신규 오류 발생 시 누적): `docs/harness/error-casebook-2026-06-03.md`
 - Architecture overview: `docs/architecture/ARCHITECTURE.md`

@@ -34,8 +34,6 @@ Runtime logging avoids leaking secrets in two layers. (1) Root logging stays at 
 - Log/exception secret masking: `backend/app/core/log_sanitizer.py`
 - Backend SQLAlchemy engine: `backend/app/db/session.py`
 - Alembic schema baseline: `backend/alembic/versions/20260601_0001_add_subscription_billing_tables.py`
-- Backend deployment guidance: `backend/DEVELOPMENT_DIRECTION.md`
-- Frontend deployment guidance: `frontend/DEVELOPMENT_DIRECTION.md`
 
 ## Data Flow
 

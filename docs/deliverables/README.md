@@ -28,6 +28,6 @@
 - 데이터 모델(ERD): `backend/app/models.py`
 - API: `backend/app/main.py`, `backend/app/api/*.py`, `backend/app/schemas.py`
 - 환경: `backend/requirements.txt`, `frontend/package.json`, `docker-compose.yml`
-- 보조 설명: `docs/architecture/PROJECT_FUNCTION_DETAIL_SPEC.md`, `docs/harness/features/*.md`, `DEVELOPMENT_DIRECTION.md`
+- 보조 설명: `docs/architecture/PROJECT_FUNCTION_DETAIL_SPEC.md`, `docs/harness/features/*.md`
 
 > 참고: `docs/architecture/PROJECT_FUNCTION_DETAIL_SPEC.md`는 이메일/비밀번호 로그인·회원가입(`/register`)을 기술하지만, **현재 코드는 Google 로그인 단일 흐름**이다(`backend/app/api/auth.py`는 `POST /api/auth/google`만 제공). 본 산출물은 현재 코드를 기준으로 한다.

@@ -30,7 +30,6 @@
 | 위치 | 내용 |
 | --- | --- |
 | [feature-index.md](harness/feature-index.md) | 기능 영역별 문서·코드·기록 색인 |
-| [feature-documentation-guide.md](harness/feature-documentation-guide.md) | 문서 작성 규칙 |
 | [features/](harness/features/) | 기능별 설명 문서 |
 | [error-casebook-2026-06-03.md](harness/error-casebook-2026-06-03.md) | 오류 사례 모음 |
 | [records/](harness/records/) | 계획·구현·검증·분석 기록 (영역별) |

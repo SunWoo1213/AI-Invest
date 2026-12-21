@@ -2,7 +2,7 @@
 
 Date: 2026-06-08
 
-이 문서는 [ENVIRONMENT_VARIABLE_SETUP.md](ENVIRONMENT_VARIABLE_SETUP.md), [AGENTS.md](../../AGENTS.md), [backend/app/core/config.py](../../backend/app/core/config.py)에 흩어져 있는 환경변수 **권장값**과 **그 값을 권장하는 이유**를 한곳에 모은 참고 문서다. 설정 절차 자체는 [ENVIRONMENT_VARIABLE_SETUP.md](ENVIRONMENT_VARIABLE_SETUP.md)를 따른다.
+이 문서는 [ENVIRONMENT_VARIABLE_SETUP.md](ENVIRONMENT_VARIABLE_SETUP.md), [backend/app/core/config.py](../../backend/app/core/config.py)에 흩어져 있는 환경변수 **권장값**과 **그 값을 권장하는 이유**를 한곳에 모은 참고 문서다. 설정 절차 자체는 [ENVIRONMENT_VARIABLE_SETUP.md](ENVIRONMENT_VARIABLE_SETUP.md)를 따른다.
 
 원칙상 이 문서에는 변수 이름, placeholder, 권장값, 이유만 적는다. 실제 secret 값(API key, DB password, JWT secret, OAuth/webhook secret)은 적지 않는다.
 
@@ -203,7 +203,6 @@ ENABLE_NOTIFICATION_SCHEDULER=false
 ## 14. 출처 문서
 
 - [ENVIRONMENT_VARIABLE_SETUP.md](ENVIRONMENT_VARIABLE_SETUP.md) — 단계별 설정 절차
-- [AGENTS.md](../../AGENTS.md) §3~14 — 운영 규칙과 경계
 - [backend/app/core/config.py](../../backend/app/core/config.py) — settings 기본값과 validator(최소/최대 보정)
 
-환경변수를 추가하거나 의미를 바꾸면 [AGENTS.md](../../AGENTS.md) §18에 따라 `.env.example`, `config.py`, 관련 feature 문서, 변경 기록과 함께 이 문서도 갱신한다.
+환경변수를 추가하거나 의미를 바꾸면 `.env.example`, `config.py`, 관련 feature 문서, 변경 기록과 함께 이 문서도 갱신한다.
