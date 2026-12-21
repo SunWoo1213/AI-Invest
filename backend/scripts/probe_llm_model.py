@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import getpass
+import importlib.util
 import json
 import os
 import re
@@ -174,6 +175,14 @@ def _token_totals(usage_by_model: dict[str, dict]) -> dict[str, int]:
         totals["cache_creation"] += input_details.get("cache_creation") or 0
         totals["reasoning"] += (usage.get("output_token_details") or {}).get("reasoning") or 0
     return totals
+
+
+REQUIRED_PACKAGES = ("openai", "langchain_openai", "langgraph")
+
+
+def missing_packages() -> list[str]:
+    """이 Python에 없는 패키지. 키를 묻기 전에 확인한다."""
+    return [name for name in REQUIRED_PACKAGES if importlib.util.find_spec(name) is None]
 
 
 def _read_environment() -> tuple[str | None, str, list[str]]:
@@ -405,6 +414,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("models", nargs="*", default=list(DEFAULT_MODELS), help="확인할 모델 이름")
     parser.add_argument("--jsonl", help="호출마다 한 줄씩 기록할 파일(원본 사용량 포함)")
     args = parser.parse_args(argv)
+
+    missing = missing_packages()
+    if missing:
+        print(f"이 Python에 {', '.join(missing)} 패키지가 없다. backend의 가상환경으로 실행한다:", file=sys.stderr)
+        print("  uv venv --python 3.12 .venv", file=sys.stderr)
+        print("  uv pip install --python .venv/bin/python -r requirements.txt -r requirements-dev.txt", file=sys.stderr)
+        print("  .venv/bin/python -m scripts.probe_llm_model", file=sys.stderr)
+        return EXIT_USAGE
 
     api_key, base_url, redirecting = _read_environment()
     if redirecting:
