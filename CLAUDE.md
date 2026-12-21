@@ -42,3 +42,5 @@ PR 단위로 일한다. 흐름과 용어는 [`docs/process/PR_GUIDE.md`](docs/pr
 | 구조와 데이터 흐름 | `docs/architecture/CODE_UNDERSTANDING.md` |
 | 아키텍처 결정 (배포는 AWS) | `docs/architecture/ARCHITECTURE_DECISION_2026-12-19.md` |
 | 지난 오류 사례 | `docs/harness/error-casebook-2026-06-03.md` |
+
+`docs/study/`는 코드와 테스트를 "왜 이렇게 썼나"로 설명하는 학습 자료다. **사용자가 명령할 때만 읽는다.** 코드나 테스트를 바꾼 PR은 해당 문서를 쓰거나 고친다(형식은 `docs/study/README.md`). 커밋 메시지 본문에는 문제, 고른 방법과 이유, 확인한 방법을 적는다.
