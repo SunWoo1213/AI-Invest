@@ -18,6 +18,16 @@ def test_sanitize_removes_whole_and_partly_masked_keys():
     assert "sk-test" not in cleaned
 
 
+def test_sanitize_removes_a_key_that_does_not_look_like_an_openai_key():
+    # 호환 서버나 프록시의 키는 sk-로 시작하지 않을 수 있다. 모양이 아니라 받은 키 자체로도 지운다.
+    key = "proxy-key-7f3a9c2e5b1d4068"
+
+    cleaned = support.sanitize(f"Connection to http://127.0.0.1:9 refused (key={key}) {key}", key)
+
+    assert key not in cleaned
+    assert "7f3a9c2e5b1d4068" not in cleaned
+
+
 def test_authentication_errors_never_show_the_server_message():
     class Unauthorized(Exception):
         status_code = 401

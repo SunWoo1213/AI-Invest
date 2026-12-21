@@ -12,6 +12,7 @@
 | 테스트 | 왜 있나 | 입력 |
 |---|---|---|
 | `test_sanitize_removes_whole_and_partly_masked_keys` | 401 문장의 일부 가린 키와 키 전체를 지운다 | 실제 401 문장 모양 |
+| `test_sanitize_removes_a_key_that_does_not_look_like_an_openai_key` | `sk-`로 시작하지 않는 키(호환 서버, 프록시)도 받은 키 그대로 지운다 | 연결 실패 문장 안의 `proxy-key-…` |
 | `test_authentication_errors_never_show_the_server_message` | 401은 서버 문장 대신 고정 문장 | 일부 가린 키가 든 문장 |
 | `test_error_messages_are_kept_only_where_they_answer_the_question` | 서버 문장은 400과 HTTP가 아닌 실패에만 | 400, 429, `ValueError` |
 | `test_missing_packages_names_only_what_this_python_lacks` | 있는 패키지는 빼고 없는 것만 | 표준 라이브러리 `json`과 없는 이름 |
@@ -19,11 +20,11 @@
 | `test_every_redirecting_variable_is_reported` | 주소를 바꾸는 변수 셋을 모두 보고한다 | 셋 다 설정. 이름은 모듈 상수가 아니라 테스트의 `REDIRECTING`에 직접 적었다(4절 3번) |
 | `test_a_typed_key_is_trimmed_and_a_blank_one_is_refused` | 입력한 키의 공백을 자르고, 빈 입력은 거부한다 | 앞뒤 공백과 줄바꿈, 공백만 |
 
-앞의 세 개는 `test_probe_llm_model.py`에서 옮겼다. 옮기면서 401 테스트를 조였다(4절).
+`test_sanitize_removes_whole_and_partly_masked_keys`, `test_authentication_errors_never_show_the_server_message`, `test_error_messages_are_kept_only_where_they_answer_the_question` 세 개는 `test_probe_llm_model.py`에서 옮겼다. 옮기면서 401 테스트를 조였다(4절).
 
 ## 3. 망가뜨려 본 결과 (2026-12-21)
 
-모듈을 10군데 틀리게 고치고 이 파일과 `test_probe_llm_model.py`를 돌렸다.
+모듈을 10군데 틀리게 고치고(마지막 줄은 뒤에 독립 검토가 더 찾은 11번째) 이 파일과 `test_probe_llm_model.py`를 돌렸다.
 
 | 틀리게 고친 것 | 처음 | 테스트를 고친 뒤 |
 |---|---|---|
@@ -37,6 +38,7 @@
 | 패키지 확인이 늘 빈 목록 | 잡음 | |
 | 터미널이 없어도 키를 물음 | 잡음 | |
 | 빈 입력도 키로 돌려줌 | **통과** | 잡음 |
+| `sanitize`에서 `redact_secrets`를 뺌(모양 정규식만 남김) | **통과**(독립 검토) | 잡음 |
 
 ## 4. 배운 것
 
@@ -44,6 +46,8 @@
 2. 빈 입력을 그대로 돌려주는 실수는 호환 확인의 `main`이 `if not api_key`로 한 번 더 막아 겉으로 드러나지 않았다. 공용 함수는 다른 스크립트가 같은 겹 방어 없이 부를 수 있다. 함수 자체의 약속을 따로 단언했다.
 
 3. 처음에는 주소를 바꾸는 변수 목록을 모듈 상수(`REDIRECTING_ENV_NAMES`)에서 읽어 기대값을 만들었다. 독립 검토가 상수에서 `LANGSMITH_GATEWAY`를 지워 보니 모든 테스트가 통과했다. 기대값을 검사 대상에서 만들면 대상이 틀려도 기대값이 같이 틀린다. 세 이름을 테스트에 직접 적었다(`test_probe_llm_model.py`도 같다). 다시 지워 보니 이 파일의 `test_every_redirecting_variable_is_reported`와 `test_probe_llm_model.py`의 `test_nothing_is_sent_when_requests_would_go_somewhere_else[LANGSMITH_GATEWAY]`가 실패했다(2026-12-21).
+
+4. 테스트의 키가 모두 `sk-`로 시작해서, `sanitize`의 두 겹(받은 키 그대로 지우기, `sk-` 모양 지우기) 가운데 하나를 빼도 다른 하나가 같은 일을 했다. 겹마다 그 겹만 막을 수 있는 입력이 있어야 한다. `sk-`로 시작하지 않는 키로 테스트를 더했고, `redact_secrets`를 빼면 실패하는 것을 확인했다(2026-12-21).
 
 ## 5. 빈틈
 
