@@ -34,7 +34,7 @@
 | GET | `/api/market/latest-context/{ticker}` | - | 티커 최신 컨텍스트 |
 | GET | `/api/market/history/{ticker}?period=` | - | 기간별 히스토리 (`1d,1mo,1y,5y`) |
 | GET | `/api/reports/{ticker}` | 필요(PLUS↑) | 최신 AI 리포트 조회 (`require_report_access`) |
-| POST | `/api/ai/generate/{ticker}` | 운영 한정 | 리포트 생성. **일반 사용자 기본 흐름 아님**(AGENTS.md §14) |
+| POST | `/api/ai/generate/{ticker}` | 운영 한정 | 리포트 생성. **일반 사용자 기본 흐름 아님**(`CLAUDE.md` 금지 3) |
 
 ## 5.5 커뮤니티 (`/api/community`)
 

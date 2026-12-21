@@ -374,4 +374,4 @@ npm run dev
 - 2026-09-17: 문서 재배치(`docs/architecture/`로 이동) 및 §2 구조 트리 갱신. (변경 기록: [repository-docs-reorganization-2026-09-17.md](../harness/records/project/repository-docs-reorganization-2026-09-17.md))
 - 2026-12-18: 함수 단위 상세 분석과 개선 우선순위는 별도 문서 [FUNCTION_LEVEL_ANALYSIS.md](FUNCTION_LEVEL_ANALYSIS.md)로 분리. (변경 기록: [function-level-structure-analysis-2026-12-18.md](../harness/records/project/function-level-structure-analysis-2026-12-18.md))
 - 2026-12-18: P0 보안 수정 반영 — Telegram 연결 순서(§3.9), 결제 provider 미설정 시 503(§5.4). (변경 기록: [p0-security-hotfix-implementation-2026-12-18.md](../harness/records/project/p0-security-hotfix-implementation-2026-12-18.md))
-- 2026-12-19: 하네스 규칙 문서(AGENTS.md, 폴더별 DEVELOPMENT_DIRECTION.md)와 하네스 명령·에이전트를 삭제하고 CLAUDE.md를 최소판으로 교체. (변경 기록: [harness-policy-removal-2026-12-19.md](../harness/records/project/harness-policy-removal-2026-12-19.md))
+- 2026-12-19: 옛 하네스 규칙 문서와 명령·에이전트를 삭제하고 CLAUDE.md를 최소판으로 교체. (변경 기록: [harness-policy-removal-2026-12-19.md](../harness/records/project/harness-policy-removal-2026-12-19.md))

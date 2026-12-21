@@ -20,10 +20,9 @@ frontend/                   React/Vite frontend application
 docs/architecture/          ARCHITECTURE, CODE_UNDERSTANDING, this file, PROJECT_FUNCTION_DETAIL_SPEC
 docs/guides/                Environment variable and external integration setup guides
 docs/deliverables/          Capstone final deliverables
-docs/harness/               Feature docs, records/<area>/ change records, harness workflow docs
-scripts/                    Doc sync checker, test_api.py / test_db.py helper scripts
+docs/harness/               Feature docs, records/<area>/ change records
+scripts/                    test_api.py / test_db.py helper scripts
 docker-compose.yml          Local PostgreSQL service
-DEVELOPMENT_DIRECTION.md    Root development rules and ownership guidance
 ```
 
 ## Backend Breakdown

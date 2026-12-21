@@ -10,7 +10,7 @@
 | 커밋(commit) | 변경 한 묶음과 그 설명. 되돌리거나 따로 읽을 수 있는 최소 단위 |
 | PR(Pull Request) | "이 브랜치를 `main`에 합쳐 달라"는 요청. 변경 설명, 리뷰, 자동 검사가 여기에 모인다 |
 | CI | PR이나 push마다 자동으로 도는 검사. 이 저장소는 `.github/workflows/ci.yml`의 6개 |
-| 필수 검사(required check) | 통과하지 않으면 병합이 막히는 CI 검사. `main`에 5개가 걸려 있다(`verify-skill`은 5회 연속 통과 뒤 추가한다) |
+| 필수 검사(required check) | 통과하지 않으면 병합이 막히는 CI 검사. `main`에 6개가 걸려 있고, PR 브랜치가 `main`의 최신 커밋을 포함해야 병합된다 |
 | 리뷰(review) | 다른 사람(또는 독립 검토 에이전트)이 diff를 읽고 문제를 찾는 일 |
 | 병합(merge) | PR의 변경을 `main`에 넣는 일 |
 | 되돌리기(revert) | 이미 병합된 변경을 취소하는 새 커밋을 만드는 일 |
