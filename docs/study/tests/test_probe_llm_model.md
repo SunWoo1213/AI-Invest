@@ -112,7 +112,7 @@
 
 ### 공용 모듈로 옮긴 뒤 (M2b PR 1, 2026-12-21)
 
-- `sanitize`, `describe_error`를 직접 부르던 세 테스트(`test_sanitize_removes_whole_and_partly_masked_keys`, `test_authentication_errors_never_show_the_server_message`, `test_error_messages_are_kept_only_where_they_answer_the_question`)는 [`test_llm_script_support.md`](test_llm_script_support.md)로 옮겼다. 내용은 그대로다.
+- `sanitize`, `describe_error`를 직접 부르던 세 테스트(`test_sanitize_removes_whole_and_partly_masked_keys`, `test_authentication_errors_never_show_the_server_message`, `test_error_messages_are_kept_only_where_they_answer_the_question`)는 [`test_llm_script_support.md`](test_llm_script_support.md)로 옮겼다. 두 개는 그대로이고, 401 테스트는 옮기면서 "서버 문장이 없다" 대신 "고정 문장이 나온다"를 단언하게 조였다(그 문서 4절 1번). 그 뒤 `sk-`가 아닌 키를 지우는 테스트와, 주소를 바꾸는 변수 이름을 직접 적는 변경이 더해졌다(그 문서 4절 3·4번).
 - 나머지 테스트는 뜻이 같다. 바뀐 것은 서버를 띄우는 fixture와, 받은 요청을 읽는 이름(`requests`, `paths` → `chat_requests`의 `body`, `path`)이다.
 - 가짜 서버의 ID가 요청마다 달라지면서, 도구 왕복 호출의 입력 토큰이 4~5 늘었다(가짜 서버가 길어진 도구 호출 ID까지 센다). 결과와 종료 코드는 같다.
 
