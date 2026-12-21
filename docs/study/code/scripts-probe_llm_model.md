@@ -3,6 +3,7 @@
 - 작성일: 2026-12-21 (PR-MODEL M2a에서 새로 만듦)
 - 설계와 독립 검토: `docs/harness/records/project/pr-model-m2a-design-2026-12-21.md` (P1~P9, 8절)
 - 테스트 문서: [`../tests/test_probe_llm_model.md`](../tests/test_probe_llm_model.md)
+- 공용 준비 단계: [`scripts-llm_script_support.md`](scripts-llm_script_support.md) (M2b PR 1에서 이 파일에서 옮김)
 
 ## 1. 한 줄 요약
 
@@ -16,7 +17,7 @@
     python -m scripts.probe_llm_model
     python -m scripts.probe_llm_model gpt-6-luna --jsonl probe.jsonl
 
-키는 `OPENAI_API_KEY` 환경변수에서 읽고, 없으면 터미널에서 묻는다(`getpass`: 화면과 셸 기록에 남지 않는다). `.env`를 열지 않는다.
+키는 `OPENAI_API_KEY` 환경변수에서 읽고, 없으면 터미널에서 묻는다(`getpass`: 화면과 셸 기록에 남지 않는다). `.env`를 열지 않는다. 키를 받는 것을 포함한 준비 단계는 `llm_script_support.py`에 있고, 이 스크립트의 `main`은 그 함수들을 정해진 순서(패키지 → 주소 변수 → 키 → 설정 격리)로 부른다.
 
 ## 3. 구조: 조합 정의 / 실행기 / 출력
 
@@ -59,7 +60,7 @@
 - 에이전트: 오류가 아닌 `ToolMessage`가 있고, 마지막 메시지가 본문이 있는 답이어야 성공. 도구 없이 답해도 예외는 나지 않는다. 없는 도구를 부르거나 인자가 틀려도 `ToolMessage`는 생긴다(`status`가 `error`). 처음에는 `ToolMessage`가 있는지만 봤고 diff 검토가 고쳤다. 앱은 마지막 메시지의 본문을 쓴다(`nodes.py`).
 - 예상한 실패: HTTP 400일 때만 맞은 것으로 친다. 429나 타임아웃으로 실패한 것은 문서가 말한 거절이 아니다.
 
-### 앱 설정을 격리한다 (`_isolate_app_settings`)
+### 앱 설정을 격리한다 (`isolate_app_settings`, 지금은 `llm_script_support.py`)
 
 앱 모듈을 import하면 `Settings`가 만들어지고, 저장소 `.env`를 읽으며, 그 값은 운영 DB일 수 있다.
 
@@ -68,7 +69,7 @@
 - 앱 모듈의 import가 함수 안에 있는 이유가 이것이다. 격리가 먼저 돼야 한다. 모듈 맨 위에는 설정을 읽지 않는 것(`llm_models`, `log_sanitizer`, `llm_usage`)만 있다.
 - 키는 `settings.OPENAI_API_KEY`에 직접 넣고 끝나면 되돌린다. 팩토리가 키를 설정에서 읽기 때문이다.
 
-### 키를 내보내지 않는다
+### 키를 내보내지 않는다 (`sanitize`, `describe_error`, 주소 변수 거부는 지금 `llm_script_support.py`)
 
 - 401이면 서버 메시지를 쓰지 않고 고정 문장을 찍는다. OpenAI의 401 메시지에는 키의 앞뒤 몇 글자가 들어 있다.
 - 그 밖의 오류 메시지는 `sanitize`를 거친다. 키 전체(`redact_secrets`)와 `sk-`로 시작하는 모양(일부만 가려진 키)을 지운다.
@@ -88,12 +89,24 @@
 
 ## 5. 설계와 달라진 것
 
-1. 설계는 `os.environ`을 쓰는 줄에 린트 예외 주석(`noqa: TID251`)을 미리 달자고 했다. 달지 않았다. 그 규칙은 아직 켜져 있지 않고(하네스 H2에서 켤 예정), 없는 규칙의 예외 주석은 읽는 사람을 헷갈리게 한다. 환경변수를 만지는 곳을 두 함수(`_read_environment`, `_isolate_app_settings`)로 모아 두었다. H2에서 그 두 곳에 단다.
+1. 설계는 `os.environ`을 쓰는 줄에 린트 예외 주석(`noqa: TID251`)을 미리 달자고 했다. 달지 않았다. 그 규칙은 아직 켜져 있지 않고(하네스 H2에서 켤 예정), 없는 규칙의 예외 주석은 읽는 사람을 헷갈리게 한다. 환경변수를 만지는 곳을 두 함수(`_read_environment`, `_isolate_app_settings`)로 모아 두었다. H2에서 그 두 곳에 단다. M2b PR 1에서 두 함수는 `llm_script_support.py`의 `read_environment`, `isolate_app_settings`가 됐다. 이 스크립트에는 이제 `os.environ`이 없다.
 2. 모델을 만드는 부분을 `build_probe_model`로 꺼냈다. 망가뜨려 보니 "직접 만든 모델에서 `use_responses_api=False`를 지움"을 어떤 테스트도 잡지 못했고, 안쪽 함수로는 테스트할 수 없었다.
 
 ## 5A. 첫 실제 실행 (2026-12-21)
 
 세 후보 모두 앱의 호출 다섯 가지를 받았다. 결과와 해석은 `docs/harness/records/ai-report/llm-probe-result-2026-12-21.md`.
+
+## 5B. 공용 모듈로 옮김 (2026-12-21, M2b PR 1)
+
+M2b의 입력 저장·재생 스크립트가 같은 준비 단계를 쓴다(설계 `pr-model-m2b-design-2026-12-21.md` R10). 복사하면 M2a 검토가 찾은 것(게이트웨이 변수 차단, 추적 끄기)이 한쪽에만 고쳐진다.
+
+| 옮긴 것 (`llm_script_support.py`) | 남긴 것 (이 파일) |
+|---|---|
+| `read_environment`, `isolate_app_settings`, `missing_packages`(패키지 목록을 인자로), `sanitize`, `describe_error`, `ask_for_api_key`, `print_install_hint`, `print_redirect_refusal`, `REDIRECTING_ENV_NAMES`, `OPENAI_DEFAULT_BASE_URL` | `REQUIRED_PACKAGES`, `Case`·`cases_for`, `ProbeResult`, `format_row`·`_token_totals`, `exit_code_for`·`surprising`, `_FixedSearch`, `build_probe_model`, `_run_call`, `_probe_model`, `_check_access`, 종료 코드 |
+
+- 남긴 기준: 호환 확인의 질문(조합, 예상, 판정, 표)에 묶인 것. `_FixedSearch`의 고정 문장은 "probe run"을 말하고 테스트가 그 문장을 본다. `_token_totals`는 일반적인 합산이지만 쓰는 곳이 표 한 줄뿐이고, 설계가 다른 쓰는 곳을 정하지 않았다. 두 번째 쓰는 곳이 생길 때 옮긴다.
+- `REQUIRED_PACKAGES`를 남긴 이유: 스크립트마다 필요한 패키지가 다르다. 테스트가 이 이름을 바꿔 끼워 "키를 묻기 전에 패키지를 본다"를 확인한다.
+- 동작: 출력 문장, 순서, 종료 코드는 같다. 옮기기 전과 뒤의 `main`을 같은 가짜 서버에 여섯 상황으로 돌려 출력이 같음을 확인했다. 격리용 더미 값의 이름만 `probe`에서 `llm-script`로 바뀌었다(DB에 연결하지 않아 보이는 차이는 없다).
 
 ## 6. 알려진 한계
 
@@ -106,7 +119,7 @@
 
 - 앱이 LLM 호출을 더하면(새 구조화 출력, 새 도구) `_probe_model`의 `actions`와 `cases_for`의 `app_calls`에 더한다. `test_app_cases_cover_every_call_the_app_makes`가 목록을 고정하고 있다.
 - 후보 모델을 바꾸면 `DEFAULT_MODELS`, `llm_usage.PRICES`, 그리고 문서에 실패가 적힌 모델이면 `MODELS_DOCUMENTED_TO_REJECT_TOOLS_WITH_REASONING`.
-- `_isolate_app_settings`에 넣는 값은 `Settings`의 필수 필드를 따라간다. 필수 필드가 늘면 스크립트가 import에서 실패한다(테스트가 잡는다).
+- `isolate_app_settings`(`llm_script_support.py`)에 넣는 값은 `Settings`의 필수 필드를 따라간다. 필수 필드가 늘면 스크립트가 import에서 실패한다(테스트가 잡는다).
 
 ## 8. 검수할 때 볼 것
 

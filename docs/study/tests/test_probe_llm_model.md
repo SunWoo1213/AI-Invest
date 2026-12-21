@@ -11,12 +11,12 @@
 
 ## 2. 방법: OpenAI처럼 답하는 로컬 서버
 
-테스트가 `127.0.0.1`의 빈 포트에 HTTP 서버를 띄우고 `OPENAI_BASE_URL`을 그 주소로 바꾼 뒤 `main([...])`을 부른다. 스크립트, langchain, openai SDK가 모두 진짜로 돌고 마지막 HTTP만 가짜다.
+테스트가 `127.0.0.1`의 빈 포트에 HTTP 서버(`tests/fake_openai_server.py`의 `FakeOpenAI`, M2b PR 1에서 이 파일에서 옮김)를 띄우고 `OPENAI_BASE_URL`을 그 주소로 바꾼 뒤 `main([...])`을 부른다. 스크립트, langchain, openai SDK가 모두 진짜로 돌고 마지막 HTTP만 가짜다.
 
 - 함수를 바꿔 끼우는 방법(`ChatOpenAI.invoke`를 가짜로)을 쓰지 않은 이유: 이 스크립트가 확인하려는 것이 "밖으로 나가는 요청의 모양"이다. 요청을 만드는 층을 가짜로 바꾸면 볼 것이 없다.
 - 이 방법은 독립 검토자가 먼저 시제품으로 돌려 보고(요청 15건, 종료 코드 0) 권했다.
 
-가짜 서버의 규칙:
+가짜 서버의 규칙. 위 여섯 줄은 공용 서버(`fake_openai_server.py`)에, 아래 다섯 줄 가운데 `gpt-no-access`를 뺀 넷은 이 파일의 `_misbehaving_models`(서버의 `reply` 훅)에 있다:
 
 | 규칙 | 흉내 내는 것 |
 |---|---|
@@ -41,8 +41,6 @@
 | `test_cases_for_a_non_reasoning_model` | 비추론 모델에는 추론 강도를 보내지 않고 조합이 둘뿐이다 |
 | `test_cases_for_reasoning_models_expect_failure_only_where_the_docs_say_so` | 독립 검토가 고친 것. 실패 예상은 Luna 하나 |
 | `test_app_cases_cover_every_call_the_app_makes` | 앱의 호출 다섯 가지가 목록에서 빠지지 않는다 |
-| `test_sanitize_removes_whole_and_partly_masked_keys` | 키 전체와 일부 가려진 키 |
-| `test_authentication_errors_never_show_the_server_message` | 401은 서버 문장을 쓰지 않는다 |
 | `test_models_built_outside_the_factory_stay_on_chat_completions` | 직접 만든 모델도 호출 경로를 고정한다 |
 | `test_exit_code_follows_only_the_calls_that_must_succeed` | 관찰 조합은 종료 코드를 바꾸지 않는다. 아무것도 못 돌리면 실패 |
 | `test_full_run_against_a_local_server` | 전체 한 바퀴. 줄 수, 사용량, 도구 왕복, 캐시, 응답 모델 이름, 격리된 환경, 키가 출력에 없음 |
@@ -50,7 +48,6 @@
 | `test_a_model_that_ignores_tools_and_schemas_counts_as_failed` | 예외가 없어도 실패로 친다 |
 | `test_the_search_tool_never_reaches_the_real_search` | 외부 검색이 나가지 않는다 |
 | `test_an_expected_failure_counts_only_when_the_request_was_rejected` | 예상한 실패는 400만 |
-| `test_error_messages_are_kept_only_where_they_answer_the_question` | 서버 문장은 400과 HTTP가 아닌 실패에만 |
 | `test_a_tool_call_that_ends_in_an_error_is_not_a_round_trip` | 오류 `ToolMessage`는 성공이 아니다 |
 | `test_a_tool_round_trip_without_a_final_answer_is_not_a_success` | 최종 답이 있어야 한다 |
 | `test_nothing_is_sent_when_requests_would_go_somewhere_else` | 주소를 바꾸는 변수 셋 각각에 대해 아무것도 보내지 않는다 |
@@ -112,6 +109,12 @@
 | 건너뛴 모델을 기록하지 않음 | 잡음 | |
 
 통과한 하나: 가짜 서버가 도구 결과 뒤에 늘 본문 있는 답을 줬다. 빈 답을 주는 가짜 모델을 더했다. 4절의 1, 2번과 같은 종류다.
+
+### 공용 모듈로 옮긴 뒤 (M2b PR 1, 2026-12-21)
+
+- `sanitize`, `describe_error`를 직접 부르던 세 테스트(`test_sanitize_removes_whole_and_partly_masked_keys`, `test_authentication_errors_never_show_the_server_message`, `test_error_messages_are_kept_only_where_they_answer_the_question`)는 [`test_llm_script_support.md`](test_llm_script_support.md)로 옮겼다. 내용은 그대로다.
+- 나머지 테스트는 뜻이 같다. 바뀐 것은 서버를 띄우는 fixture와, 받은 요청을 읽는 이름(`requests`, `paths` → `chat_requests`의 `body`, `path`)이다.
+- 가짜 서버의 ID가 요청마다 달라지면서, 도구 왕복 호출의 입력 토큰이 4~5 늘었다(가짜 서버가 길어진 도구 호출 ID까지 센다). 결과와 종료 코드는 같다.
 
 ## 5. 배운 것
 
