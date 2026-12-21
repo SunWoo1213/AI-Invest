@@ -5,10 +5,9 @@
 """
 import json
 import os
-import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import pytest
+from fake_openai_server import FakeOpenAI, has_tool_result, tool_call
 
 from app.core.config import settings
 from scripts import llm_script_support as support
@@ -16,130 +15,25 @@ from scripts import probe_llm_model as probe
 
 GOOD_KEY = "sk-test-GOODKEY1234567890abcdWXYZ"
 BAD_KEY = "sk-test-BADKEY0987654321dcbaQRST"
-CACHE_MINIMUM_TOKENS = 1024
 
 
-def _value_for(schema: dict):
-    if "enum" in schema:
-        return schema["enum"][0]
-    if "anyOf" in schema:
-        return _value_for(schema["anyOf"][0])
-    kind = schema.get("type")
-    if kind == "object":
-        properties = schema.get("properties", {})
-        return {name: _value_for(properties[name]) for name in schema.get("required", [])}
-    return {"string": "x", "boolean": True, "integer": 0, "number": 0.5, "array": []}.get(kind)
-
-
-class _FakeOpenAI(BaseHTTPRequestHandler):
-    requests: list[dict] = []
-    paths: list[str] = []
-    seen_prompts: set[str] = set()
-
-    def log_message(self, *_args):
-        pass
-
-    def _send(self, status: int, body: dict):
-        data = json.dumps(body).encode()
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(data)))
-        self.end_headers()
-        self.wfile.write(data)
-
-    def _rejected_key(self) -> bool:
-        key = self.headers.get("Authorization", "").removeprefix("Bearer ")
-        if key == GOOD_KEY:
-            return False
-        # 실제 서비스처럼 키의 앞뒤 일부를 메시지에 넣는다.
-        masked = f"{key[:9]}****{key[-4:]}"
-        error = {"message": f"Incorrect API key provided: {masked}.", "type": "invalid_request_error",
-                 "param": None, "code": "invalid_api_key"}
-        self._send(401, {"error": error})
-        return True
-
-    def do_GET(self):
-        if self._rejected_key():
-            return
-        model = self.path.rsplit("/", 1)[-1]
-        if model == "gpt-no-access":
-            error = {"message": "The model does not exist or you do not have access to it.",
-                     "type": "invalid_request_error", "param": None, "code": "model_not_found"}
-            self._send(404, {"error": error})
-            return
-        self._send(200, {"id": model, "object": "model", "created": 0, "owned_by": "fake"})
-
-    def do_POST(self):
-        if self._rejected_key():
-            return
-        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        type(self).requests.append(body)
-        type(self).paths.append(self.path)
-        model, tools = body["model"], body.get("tools")
-        if model == "gpt-6-luna" and tools and body.get("reasoning_effort") not in (None, "none"):
-            error = {"message": "Function calling requires reasoning_effort 'none' on this endpoint.",
-                     "type": "invalid_request_error", "param": "reasoning_effort", "code": "unsupported_value"}
-            self._send(400, {"error": error})
-            return
-
-        message: dict = {"role": "assistant", "content": None}
-        forced = body.get("tool_choice")
-        already_called = any(item.get("role") == "tool" for item in body["messages"])
-        if model == "gpt-calls-a-missing-tool" and tools and not already_called:
-            message["tool_calls"] = [self._tool_call("no_such_tool", {})]
-        elif model == "gpt-ignores-tools":
-            message["content"] = "도구 없이 답합니다."
-        elif model == "gpt-searches" and tools and not already_called:
-            message["tool_calls"] = [self._tool_call("search_tool", {"query": "NVDA"})]
-        elif isinstance(forced, dict):
-            name = forced["function"]["name"]
-            parameters = next(t["function"]["parameters"] for t in tools if t["function"]["name"] == name)
-            message["tool_calls"] = [self._tool_call(name, _value_for(parameters))]
-        elif tools and not already_called:
-            message["tool_calls"] = [self._tool_call("calculator_tool", {"expression": "12.5 * 8"})]
-        elif body.get("response_format", {}).get("type") == "json_schema":
-            message["content"] = json.dumps(_value_for(body["response_format"]["json_schema"]["schema"]))
-        elif model == "gpt-empty-final-answer" and already_called:
-            message["content"] = ""
-        else:
-            message["content"] = "확인"
-
-        prompt = model + json.dumps(body["messages"], ensure_ascii=False)
-        prompt_tokens = len(prompt) // 2
-        details = {"cached_tokens": 0}
-        if prompt_tokens >= CACHE_MINIMUM_TOKENS:
-            if prompt in type(self).seen_prompts:
-                details["cached_tokens"] = CACHE_MINIMUM_TOKENS
-            else:
-                details["cache_write_tokens"] = CACHE_MINIMUM_TOKENS
-                type(self).seen_prompts.add(prompt)
-        self._send(200, {
-            "id": "chatcmpl-fake",
-            "object": "chat.completion",
-            "created": 0,
-            "model": "gpt-4o-mini-2024-07-18" if model == "gpt-4o-mini" else model,
-            "system_fingerprint": "fp_fake",
-            "choices": [{"index": 0, "message": message,
-                         "finish_reason": "tool_calls" if message.get("tool_calls") else "stop"}],
-            "usage": {"prompt_tokens": prompt_tokens, "completion_tokens": 5, "total_tokens": prompt_tokens + 5,
-                      "prompt_tokens_details": details,
-                      "completion_tokens_details": {"reasoning_tokens": 0}},
-        })
-
-    @staticmethod
-    def _tool_call(name: str, arguments: dict) -> dict:
-        return {"id": "call_fake", "type": "function",
-                "function": {"name": name, "arguments": json.dumps(arguments)}}
+def _misbehaving_models(body: dict) -> dict | None:
+    """앱이 기대하지 않는 행동을 하는 가짜 모델들. 이름으로 고른다. 그 밖의 모델은 서버의 기본 응답을 받는다."""
+    model, tools, answered = body["model"], body.get("tools"), has_tool_result(body)
+    if model == "gpt-calls-a-missing-tool" and tools and not answered:
+        return {"tool_calls": [tool_call("no_such_tool", {})]}
+    if model == "gpt-ignores-tools":
+        return {"content": "도구 없이 답합니다."}
+    if model == "gpt-searches" and tools and not answered:
+        return {"tool_calls": [tool_call("search_tool", {"query": "NVDA"})]}
+    if model == "gpt-empty-final-answer" and answered:
+        return {"content": ""}
+    return None
 
 
 @pytest.fixture
 def fake_openai(monkeypatch):
-    _FakeOpenAI.requests = []
-    _FakeOpenAI.paths = []
-    _FakeOpenAI.seen_prompts = set()
-    server = ThreadingHTTPServer(("127.0.0.1", 0), _FakeOpenAI)
-    thread = threading.Thread(target=server.serve_forever, daemon=True)
-    thread.start()
+    server = FakeOpenAI(GOOD_KEY, reply=_misbehaving_models).start()
     # 스크립트가 환경과 설정을 바꾼다. 먼저 monkeypatch로 건드려 두면 테스트가 끝날 때 원래 값으로 돌아온다.
     for name in ("AI_INVEST_SKIP_DOTENV", "DATABASE_URL", "PROJECT_NAME", "API_V1_STR", "SECRET_KEY",
                  "ENABLE_AI_REPORT_GENERATION", "ENABLE_LLM_CHATBOT"):
@@ -150,12 +44,11 @@ def fake_openai(monkeypatch):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("LANGSMITH_TRACING", "set-by-test")
     monkeypatch.setenv("LANGCHAIN_TRACING_V2", "set-by-test")
-    monkeypatch.setenv("OPENAI_BASE_URL", f"http://127.0.0.1:{server.server_port}/v1")
+    monkeypatch.setenv("OPENAI_BASE_URL", server.base_url)
     monkeypatch.setenv("OPENAI_API_KEY", GOOD_KEY)
     monkeypatch.setattr(settings, "OPENAI_API_KEY", None)
-    yield _FakeOpenAI
-    server.shutdown()
-    server.server_close()
+    yield server
+    server.stop()
 
 
 def _rows(path) -> list[dict]:
@@ -244,7 +137,7 @@ def test_full_run_against_a_local_server(fake_openai, tmp_path, capsys):
     assert second["input_token_details"]["cache_read"] > 0
     assert first["input_tokens"] == second["input_tokens"]
 
-    assert set(fake_openai.paths) == {"/v1/chat/completions"}
+    assert {request.path for request in fake_openai.chat_requests} == {"/v1/chat/completions"}
     assert os.environ["AI_INVEST_SKIP_DOTENV"] == "1"
     assert os.environ["DATABASE_URL"].startswith("sqlite")
     assert os.environ["ENABLE_AI_REPORT_GENERATION"] == "false"
@@ -259,7 +152,8 @@ def test_full_run_against_a_local_server(fake_openai, tmp_path, capsys):
 def test_requests_have_the_shapes_the_plan_needs_checked(fake_openai, tmp_path):
     probe.main(["gpt-6-luna", "--jsonl", str(tmp_path / "probe.jsonl")])
 
-    app_requests = [body for body in fake_openai.requests if body.get("reasoning_effort") == "none"]
+    bodies = [request.body for request in fake_openai.chat_requests]
+    app_requests = [body for body in bodies if body.get("reasoning_effort") == "none"]
     forced = [body for body in app_requests if isinstance(body.get("tool_choice"), dict)]
     strict = [body for body in app_requests if body.get("response_format", {}).get("type") == "json_schema"]
     assert {body["tool_choice"]["function"]["name"] for body in forced} == {"StructuredFacts", "EvaluationResult"}
@@ -307,7 +201,7 @@ def test_nothing_is_sent_when_requests_would_go_somewhere_else(fake_openai, monk
     monkeypatch.setenv(name, "http://127.0.0.1:9")
 
     assert probe.main(["gpt-4o-mini"]) == probe.EXIT_USAGE
-    assert fake_openai.requests == []
+    assert fake_openai.chat_requests == []
 
 
 def test_a_requested_model_that_was_skipped_fails_the_run(fake_openai, capsys):
@@ -328,7 +222,7 @@ def test_the_search_tool_never_reaches_the_real_search(fake_openai, monkeypatch)
 
     probe.main(["gpt-searches"])
 
-    tool_results = [message["content"] for body in fake_openai.requests for message in body["messages"]
+    tool_results = [message["content"] for request in fake_openai.chat_requests for message in request.body["messages"]
                     if message.get("role") == "tool"]
     assert tool_results and all("probe run" in content for content in tool_results)
 
@@ -338,7 +232,7 @@ def test_model_without_access_is_skipped_and_the_run_fails(fake_openai, capsys):
 
     assert code == probe.EXIT_FAILED
     assert "접근 불가: HTTP 404 code=model_not_found" in capsys.readouterr().out
-    assert fake_openai.requests == []
+    assert fake_openai.chat_requests == []
 
 
 def test_wrong_key_stops_the_run_without_printing_any_part_of_the_key(fake_openai, monkeypatch, capsys):
@@ -358,7 +252,7 @@ def test_without_a_key_and_without_a_terminal_nothing_is_sent(fake_openai, monke
     monkeypatch.setattr("sys.stdin.isatty", lambda: False)
 
     assert probe.main(["gpt-6-luna"]) == probe.EXIT_USAGE
-    assert fake_openai.requests == []
+    assert fake_openai.chat_requests == []
 
 
 def test_a_python_without_the_packages_is_reported_before_the_key_is_asked_for(fake_openai, monkeypatch, capsys):
@@ -370,7 +264,7 @@ def test_a_python_without_the_packages_is_reported_before_the_key_is_asked_for(f
 
     assert probe.main(["gpt-6-luna"]) == probe.EXIT_USAGE
     assert "a_package_that_is_not_installed" in capsys.readouterr().err
-    assert fake_openai.requests == []
+    assert fake_openai.chat_requests == []
 
 
 def test_settings_and_search_tool_are_put_back_after_a_run(fake_openai):
