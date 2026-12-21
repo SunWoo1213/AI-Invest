@@ -14,7 +14,7 @@
 |------|------|------|
 | Frontend | React 19 + Vite + JavaScript + Tailwind CSS + Zustand + React Router v7 | [frontend/](../../frontend/) |
 | Backend | Python + FastAPI + Async SQLAlchemy | [backend/](../../backend/) |
-| AI 파이프라인 | LangGraph + LangChain + OpenAI (gpt-4o-mini) | [backend/app/services/graph/](../../backend/app/services/graph/) |
+| AI 파이프라인 | LangGraph + LangChain + OpenAI (모델은 `REPORT_LLM_MODEL`, 기본 gpt-4o-mini) | [backend/app/services/graph/](../../backend/app/services/graph/) |
 | Database | PostgreSQL (운영) / SQLite (일부 테스트), Alembic 마이그레이션 | [docker-compose.yml](../../docker-compose.yml), [backend/alembic/](../../backend/alembic/) |
 | 스케줄링 | APScheduler (시장 데이터 갱신, AI 리포트 생성, 알림 발송) | [backend/app/main.py](../../backend/app/main.py) |
 | 결제 | **Toss Payments 미구현** (현재 mock 즉시 활성화만 동작) | [backend/app/services/payment_service.py](../../backend/app/services/payment_service.py) |
@@ -191,7 +191,7 @@ writer_node → report_format_validator → fact_checker → qualitative_claim_c
 
 엔드포인트 `POST /api/chat/message`는 `require_chatbot_access`(PRO 이상)로 보호된다. 응답은 두 경로로 생성된다.
 
-- **LLM 경로 (선택)** — `ENABLE_LLM_CHATBOT=true`이고 `OPENAI_API_KEY`가 있을 때만 사용. [chat_llm.py](../../backend/app/services/chat_llm.py)가 gpt-4o-mini(`CHATBOT_LLM_MODEL`)를 structured output(`LlmChatPlan`: answer/intent/confidence/action_indices)으로 호출한다. **실패하면 무조건 규칙 경로로 폴백**한다.
+- **LLM 경로 (선택)** — `ENABLE_LLM_CHATBOT=true`이고 `OPENAI_API_KEY`가 있을 때만 사용. [chat_llm.py](../../backend/app/services/chat_llm.py)가 `CHATBOT_LLM_MODEL`(기본 gpt-4o-mini)을 structured output(`LlmChatPlan`: answer/intent/confidence/action_indices)으로 호출한다. **실패하면 무조건 규칙 경로로 폴백**한다.
 - **규칙 경로 (기본)** — `is_financial_query`로 금융 질문 여부를 거르고, `detect_feature`로 의도(auth/report/community/favorite/current_page/market_summary)를 분류한 뒤 자산 후보·카테고리를 매칭해 결정적으로 답한다.
 
 핵심 안전장치 (모두 [chat_service.py](../../backend/app/services/chat_service.py)·[chat_llm.py](../../backend/app/services/chat_llm.py)·[chat_grounding.py](../../backend/app/services/chat_grounding.py)):

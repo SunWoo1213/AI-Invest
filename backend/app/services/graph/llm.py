@@ -1,11 +1,14 @@
 from langchain_openai import ChatOpenAI
 
 from ...core.config import settings
+from ..llm_factory import build_chat_model
+
+REPORT_LLM_TEMPERATURE = 0.2
 
 
 def get_llm() -> ChatOpenAI:
-    return ChatOpenAI(
-        model="gpt-4o-mini",
-        temperature=0.2,
-        api_key=settings.OPENAI_API_KEY,
+    return build_chat_model(
+        model=settings.REPORT_LLM_MODEL,
+        temperature=REPORT_LLM_TEMPERATURE,
+        reasoning_effort=settings.REPORT_LLM_REASONING_EFFORT,
     )
