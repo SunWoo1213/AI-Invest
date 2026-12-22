@@ -92,7 +92,7 @@ FastAPI 앱을 조립하고 lifespan에서 다음을 수행한다.
 
 > 주의: **시장 데이터(`/api/market/*`)와 AI 리포트(`/api/reports/{ticker}`, `/api/ai/...`) 엔드포인트는 별도 라우터 파일이 아니라 [main.py](../../backend/app/main.py)에 직접 정의**되어 있다. 시장 데이터 라우트가 분산되어 있다는 점이 혼동 포인트다.
 
-주요 직접 엔드포인트: `GET /health`, `GET /db-check`, `GET /api/market/prices`, `GET /api/market/news`, `GET /api/market/latest-context/{ticker}`, `GET /api/market/history/{ticker}`, `GET /api/reports/{ticker}`.
+주요 직접 엔드포인트: `GET /health`, `GET /db-check`, `GET /api/market/prices`, `GET /api/market/catalog`, `GET /api/market/news`, `GET /api/market/latest-context/{ticker}`, `GET /api/market/history/{ticker}`, `GET /api/reports/{ticker}`.
 
 ### 3.2 API 엔드포인트 요약
 
@@ -108,6 +108,7 @@ FastAPI 앱을 조립하고 lifespan에서 다음을 수행한다.
 | `/api/billing/toss/billing-key` | POST | 필요 | **Toss 빌링키 최종화 — 현재 HTTP 501 NOT_IMPLEMENTED 반환(미구현)** |
 | `/api/billing/cancel` | POST | 필요 | 구독 취소(기간 말 예약) |
 | `/api/billing/webhook` | POST | 서명/검증 | 결제 웹훅 수신·기록 |
+| `/api/market/catalog` | GET | 불필요 | 자산 목록 파일의 묶음과 화면에 보이는(`listed`) 자산 (2026-12-22, PR 1-B) |
 | `/api/community/{asset_id}/comments` | GET/POST | 조회 무, 작성 필요 | 댓글 (작성은 profile_complete 필요) |
 | `/api/community/comments/{id}/like` | POST | 필요 | 좋아요 토글 |
 | `/api/community/comments/{id}/report` | POST | 필요 | 신고 (임계치 초과 시 자동 삭제) |
@@ -127,7 +128,8 @@ FastAPI 앱을 조립하고 lifespan에서 다음을 수행한다.
 
 | 영역 | 파일 | 역할 |
 |------|------|------|
-| 시장 데이터 | [market_service.py](../../backend/app/services/market_service.py) | 가격/뉴스 수집·캐싱, 자산 상세 컨텍스트 |
+| 자산 목록 | [asset_catalog.py](../../backend/app/services/asset_catalog.py), 자료 [assets.toml](../../backend/app/catalog/assets.toml) | 서비스가 아는 자산 34종과 묶음 6개의 유일한 목록. 앱이 켜질 때 읽어 검사한다. `assets` 행을 만드는 유일한 함수 `get_or_create_asset`(목록에 없는 종목은 만들지 않는다) |
+| 시장 데이터 | [market_service.py](../../backend/app/services/market_service.py) | 가격/뉴스 수집·캐싱, 자산 상세 컨텍스트. 수집할 자산과 묶음은 자산 목록에서 만든다 |
 | 가격 프로바이더 | [price_providers.py](../../backend/app/services/price_providers.py) | Finnhub/FMP/Coingecko/Stooq/DATA.GO.KR 통합 |
 | 거시경제 | [macro_service.py](../../backend/app/services/macro_service.py) | 한/미 채권(ECOS, FRED), 상품 데이터 |
 | 외부 API | [external_api_service.py](../../backend/app/services/external_api_service.py) | FMP 재무, Finnhub 뉴스, Coingecko 정규화 |
@@ -174,7 +176,7 @@ writer_node → report_format_validator → fact_checker → qualitative_claim_c
 
 ### 3.6 데이터 모델 — [backend/app/models.py](../../backend/app/models.py)
 
-핵심 테이블: `User`, `Asset`(category Enum), `AIReport`(품질 메타 포함), `Comment`/`CommentLike`/`CommentReport`, `Subscription`/`BillingEvent`, `UserFavoriteAsset`, `NotificationPreference`/`NotificationChannelConnection`/`NotificationRule`/`AssetNotificationSnapshot`/`NotificationEvent`.
+핵심 테이블: `User`, `Asset`(category Enum. 자산 목록의 사본이다. 목록의 주인은 `assets.toml`이고, 행은 리포트나 댓글이 처음 생길 때 `get_or_create_asset`이 만든다), `AIReport`(품질 메타 포함), `Comment`/`CommentLike`/`CommentReport`, `Subscription`/`BillingEvent`, `UserFavoriteAsset`, `NotificationPreference`/`NotificationChannelConnection`/`NotificationRule`/`AssetNotificationSnapshot`/`NotificationEvent`.
 
 - DB 세션/엔진: [backend/app/db/session.py](../../backend/app/db/session.py) (`engine`, `AsyncSessionLocal`, `get_db`).
 - 선언적 Base: [backend/app/db/base.py](../../backend/app/db/base.py).
@@ -282,9 +284,11 @@ Login.jsx (Google GSI) → credential → POST /api/auth/google
 
 ### 5.2 시장 데이터
 ```
+assets.toml → asset_catalog.CATALOG (앱이 켜질 때 검사) → market_service의 묶음, chat_tools의 이름·별명, ai_service·community의 행 만들기
 APScheduler → market_service.update_prices_task/update_news_task → price_providers (외부 API)
   → core/cache.market_cache (인메모리)
   → GET /api/market/prices · /news · /history → 프론트 Home/CategoryView/AssetDetail
+GET /api/market/catalog → 자산 목록 (프론트는 PR 1-C부터 읽는다. 그 전까지 프론트의 이름표는 constants.js에 따로 있다)
 ```
 
 ### 5.3 AI 리포트 (읽기 전용 소비)

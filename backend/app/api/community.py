@@ -2,10 +2,10 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..core.cache import market_cache
 from ..db.session import get_db
-from ..models import Asset, AssetCategory, Comment, CommentLike, CommentReport, User
+from ..models import Asset, Comment, CommentLike, CommentReport, User
 from ..schemas import CommentCreate, CommentResponseWithAuthor, CommentUpdate
+from ..services.asset_catalog import CATALOG, get_or_create_asset
 from .deps import get_current_user
 
 router = APIRouter(prefix="/api/community", tags=["Community"])
@@ -27,55 +27,15 @@ async def _resolve_asset(db: AsyncSession, asset_key: str) -> Asset | None:
     return result.scalar_one_or_none()
 
 
-def _category_from_cache_group(group_name: str, ticker: str) -> AssetCategory:
-    if group_name == "macro":
-        return AssetCategory.INDEX
-    if group_name == "bonds":
-        return AssetCategory.BOND_KR if ticker.startswith("KTB_") else AssetCategory.BOND_US
-    if group_name == "commodities":
-        return AssetCategory.COMMODITY
-    if group_name == "cryptos":
-        return AssetCategory.CRYPTO
-    if group_name == "kr_top10":
-        return AssetCategory.STOCK_KR
-    return AssetCategory.STOCK_US
-
-
-def _find_cached_asset_payload(asset_key: str) -> tuple[str, dict] | None:
-    key = str(asset_key).strip()
-    for group_name, group in (market_cache.get("prices") or {}).items():
-        if not isinstance(group, dict):
-            continue
-        for label, payload in group.items():
-            if not isinstance(payload, dict):
-                continue
-            if key in {str(label), str(payload.get("symbol", ""))}:
-                return group_name, payload
-    return None
-
-
 async def _resolve_or_create_asset_for_comment(db: AsyncSession, asset_key: str) -> Asset | None:
     asset = await _resolve_asset(db, asset_key)
     if asset:
         return asset
 
-    cached = _find_cached_asset_payload(asset_key)
-    if cached is None:
+    entry = CATALOG.find(str(asset_key).strip())
+    if entry is None:
         return None
-
-    group_name, payload = cached
-    ticker = str(payload.get("symbol") or asset_key).strip()
-    if not ticker:
-        return None
-
-    asset = Asset(
-        ticker=ticker,
-        name=ticker,
-        category=_category_from_cache_group(group_name, ticker),
-    )
-    db.add(asset)
-    await db.flush()
-    return asset
+    return await get_or_create_asset(db, entry.ticker)
 
 
 async def _get_comment_or_404(db: AsyncSession, comment_id: int) -> Comment:

@@ -23,6 +23,7 @@ KR_BOND_TICKER_TO_ITEM_CODE = {
     "KTB_20Y": "010220000",
     "KTB_30Y": "010230000",
 }
+US_BOND_HISTORY_SERIES = frozenset({"DGS10", "DGS30", "DGS1", "DGS3MO", "DGS2MO"})
 FAILED_CALL_TTL_SECONDS = 300
 
 logger = logging.getLogger(__name__)
