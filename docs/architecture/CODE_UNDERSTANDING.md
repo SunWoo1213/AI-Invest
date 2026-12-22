@@ -49,7 +49,7 @@ Project_Finance/
 │  ├─ src/
 │  │  ├─ pages/                   # 라우트 단위 화면
 │  │  ├─ components/              # 공유/기능 컴포넌트
-│  │  ├─ store/                   # Zustand 스토어 (auth, subscription, favorite, chat)
+│  │  ├─ store/                   # Zustand 스토어 (auth, subscription, favorite, chat, catalog)
 │  │  ├─ utils/                   # apiClient, constants, formatters 등
 │  │  ├─ App.jsx                  # 라우트 정의
 │  │  └─ main.jsx                 # React 진입점
@@ -108,7 +108,7 @@ FastAPI 앱을 조립하고 lifespan에서 다음을 수행한다.
 | `/api/billing/toss/billing-key` | POST | 필요 | **Toss 빌링키 최종화 — 현재 HTTP 501 NOT_IMPLEMENTED 반환(미구현)** |
 | `/api/billing/cancel` | POST | 필요 | 구독 취소(기간 말 예약) |
 | `/api/billing/webhook` | POST | 서명/검증 | 결제 웹훅 수신·기록 |
-| `/api/market/catalog` | GET | 불필요 | 자산 목록 파일의 묶음과 화면에 보이는(`listed`) 자산 (2026-12-22, PR 1-B) |
+| `/api/market/catalog` | GET | 불필요 | 자산 목록 파일의 묶음과 화면에 보이는(`listed`) 자산. 화면이 쓰는 메뉴 이름·묶음 제목·표시 이름·스냅샷 카드를 함께 준다. 보이는 자산이 하나도 없는 묶음은 빠진다 (2026-12-22, PR 1-B, 1-C) |
 | `/api/community/{asset_id}/comments` | GET/POST | 조회 무, 작성 필요 | 댓글 (작성은 profile_complete 필요) |
 | `/api/community/comments/{id}/like` | POST | 필요 | 좋아요 토글 |
 | `/api/community/comments/{id}/report` | POST | 필요 | 신고 (임계치 초과 시 자동 삭제) |
@@ -252,11 +252,12 @@ App.jsx는 Header + main + ChatbotLauncher 레이아웃을 구성하고, 토큰 
 | [subscriptionStore.js](../../frontend/src/store/subscriptionStore.js) | tier, status, entitlements, `fetchMe()` |
 | [favoriteStore.js](../../frontend/src/store/favoriteStore.js) | favorites(로컬+서버 동기화), toggle/add/remove |
 | [chatStore.js](../../frontend/src/store/chatStore.js) | 챗봇 패널 상태, messages, `sendMessage()` (최근 10턴 포함) |
+| [catalogStore.js](../../frontend/src/store/catalogStore.js) | `/api/market/catalog`를 앱이 켜질 때 한 번 받아 둔다. `status`(loading/ready/failed), `groups`, `assets`, `byTicker`. 메뉴, 묶음 화면, 첫 화면 카드, 스냅샷, 상세, 즐겨찾기 검색이 읽는다 (PR 1-C) |
 
 ### 4.3 유틸 — [frontend/src/utils/](../../frontend/src/utils/)
 
 - [apiClient.js](../../frontend/src/utils/apiClient.js): axios 인스턴스(`API_BASE_URL = VITE_API_BASE_URL || http://localhost:8000`), `authHeader(token)`. **인터셉터 없음 — 요청마다 수동으로 인증 헤더 추가**.
-- [constants.js](../../frontend/src/utils/constants.js): 자산명 매핑(`ASSET_NAMES`, `resolveAssetName`).
+- [constants.js](../../frontend/src/utils/constants.js): `resolveAssetName(byTicker, ticker)`(목록의 표시 이름, 없으면 티커), `pricesByTicker(가격 응답)`(종목 코드로 가격 찾기). PR 1-C 전에는 자산명 표 `ASSET_NAMES`가 있었다.
 - [formatters.js](../../frontend/src/utils/formatters.js): 가격·백분율·시가총액·티커 포맷.
 - [assetCategories.js](../../frontend/src/utils/assetCategories.js): UI 카테고리 결정.
 - [chatContext.js](../../frontend/src/utils/chatContext.js): 현재 경로/ticker 기반 챗봇 컨텍스트.
@@ -287,8 +288,8 @@ Login.jsx (Google GSI) → credential → POST /api/auth/google
 assets.toml → asset_catalog.CATALOG (앱이 켜질 때 검사) → market_service의 묶음, chat_tools의 이름·별명, ai_service·community의 행 만들기
 APScheduler → market_service.update_prices_task/update_news_task → price_providers (외부 API)
   → core/cache.market_cache (인메모리)
-  → GET /api/market/prices · /news · /history → 프론트 Home/CategoryView/AssetDetail
-GET /api/market/catalog → 자산 목록 (프론트는 PR 1-C부터 읽는다. 그 전까지 프론트의 이름표는 constants.js에 따로 있다)
+  → GET /api/market/prices · /news · /history → 프론트 Home/CategoryView/AssetDetail (가격은 종목 코드로 찾는다)
+GET /api/market/catalog → 프론트 catalogStore (앱이 켜질 때 한 번) → 메뉴·묶음 화면·첫 화면 카드·스냅샷·상세·즐겨찾기 검색이 무엇을 보일지
 ```
 
 ### 5.3 AI 리포트 (읽기 전용 소비)

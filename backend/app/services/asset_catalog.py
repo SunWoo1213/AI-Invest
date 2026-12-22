@@ -26,6 +26,14 @@ class CatalogGroup(_Frozen):
     key: str
     label: str
     keywords: tuple[str, ...] = ()
+    menu: str | None = None
+    title: str | None = None
+
+
+class CatalogSnapshot(_Frozen):
+    group: str
+    title: str
+    description: str
 
 
 class CatalogAsset(_Frozen):
@@ -40,6 +48,8 @@ class CatalogAsset(_Frozen):
     news: bool = False
     news_symbol: str | None = None
     aliases: tuple[str, ...] = ()
+    display_name: str | None = None
+    snapshot: CatalogSnapshot | None = None
 
 
 def _duplicates(values: Iterable[Hashable]) -> list[Hashable]:
@@ -62,6 +72,9 @@ class AssetCatalog(_Frozen):
             ),
             "duplicate home position": _duplicates(asset.home for asset in self.assets if asset.home),
             "unknown group": [asset.group for asset in self.assets if asset.group not in group_keys],
+            "unknown snapshot group": [
+                asset.snapshot.group for asset in self.assets if asset.snapshot and asset.snapshot.group not in group_keys
+            ],
             "news_symbol without news": [asset.ticker for asset in self.assets if asset.news_symbol and not asset.news],
         }
         problems = [f"{name}: {found}" for name, found in checks.items() if found]
