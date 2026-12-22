@@ -10,6 +10,16 @@
 | 출처 전체 | `sources.md`, `sources-quotes.md` | 출처의 페이지를 가져옴. 키 없는 요청 17번 |
 | "미국 주식은 비용과 공개의 한계" 반증 | `us-equities-claim.md` | 다른 모델이 따로, 반례를 찾는 임무로 |
 
+## 바로잡음 (2026-12-22)
+
+이 문서의 본문은 그대로 두었다. 아래 표의 문장은 뒤의 조사에서 틀렸다고 확인됐다. 본문과 표가 어긋나면 표를 따른다. 근거 칸의 `evidence/`는 이 폴더의 `evidence/`다.
+
+| 틀린 문장의 자리 | 바른 문장 | 근거 |
+|---|---|---|
+| 3.2 표의 "깨끗하거나 조건부" 줄의 "한국은행 RSS(출처, 고쳤으면 그 사실)" | 한국은행 보도자료는 제목과 링크만 쓴다. 전체 약관 2항은 공공데이터 목록 밖의 정보를 직접 링크나 심층 링크로만 쓰게 하고, 3항은 그 밖의 이용에 사전 승인을 요구한다 | `evidence/rebuild-plan-2026-12-22/global-news.md` 한국은행 항목, `report-pipeline-rebuild-plan-2026-12-22.md` 3.2 표의 한국은행 보도자료 줄과 12절 표 |
+| 1절 끝의 "고쳐야 할 예전 문서"의 `improvement-roadmap-2026-12-21.md`(:201) | 그 문서의 :201에는 yfinance도 로컬 생성도 없다. 로컬 생성과 yfinance를 적은 줄은 :103, :199, :244다(2026-12-22 개정 전의 줄 번호) | `evidence/stage1-2026-12-22/code-map.md` 5절, `git show db2901e:docs/harness/records/project/improvement-roadmap-2026-12-21.md` |
+| 3.4의 "Twelve Data의 표기 문구는 지금 페이지에 없고 ... (8.1)" | "Data provided by Twelve Data"라는 표기 문구는 `report-format-and-inputs-research-2026-12-22.md` 8.1에 없다. 그 문구는 `data-sources-research-2026-12-21.md` 7.3 표의 Twelve Data 줄에 있다. 8.1에서 고칠 것은 약관의 추가 상품 조항뿐이고, 그 문서 첫머리의 바로잡음 표에 넣었다 | `report-format-and-inputs-research-2026-12-22.md` 8.1(2026-12-22에 다시 읽음), `data-sources-research-2026-12-21.md` 7.3 표의 Twelve Data 줄 |
+
 ## 0. 사용자가 정한 것 (2026-12-22)
 
 - 사이트는 전부 공개가 기본값이다. 출처마다 가릴 수 있어야 한다.
