@@ -1,0 +1,416 @@
+# 칸의 뜻과 규칙: docs/study/code/services-asset_catalog.md
+
+[[groups]]
+key = "macro"
+label = "주요 지수·환율"
+keywords = ["주요지수", "주요 지수", "지수", "환율", "달러", "원달러", "원/달러", "macro"]
+
+[[groups]]
+key = "us_top10"
+label = "미국 주식 TOP10"
+keywords = ["미국주식", "미국 주식", "미장", "나스닥 종목", "us top", "미국 top"]
+
+[[groups]]
+key = "kr_top10"
+label = "한국 주식 TOP10"
+keywords = ["한국주식", "한국 주식", "국장", "코스피 종목", "한국 top"]
+
+[[groups]]
+key = "bonds"
+label = "채권"
+keywords = ["채권", "국채", "금리", "국고채", "treasury", "bond"]
+
+[[groups]]
+key = "commodities"
+label = "원자재"
+keywords = ["원자재", "금", "은", "commodity", "commodities"]
+
+[[groups]]
+key = "cryptos"
+label = "암호화폐"
+keywords = ["암호화폐", "가상화폐", "코인", "crypto", "cryptos"]
+
+# ---- macro ----
+
+[[assets]]
+ticker = "^GSPC"
+label = "S&P 500"
+name = "S&P 500"
+kind = "INDEX"
+price_category = "INDEX"
+group = "macro"
+listed = true
+home = 1
+news = true
+aliases = ["s&p", "s&p500", "sp500", "에스앤피", "에스앤피500"]
+
+[[assets]]
+ticker = "^IXIC"
+label = "Nasdaq100"
+name = "Nasdaq100"
+kind = "INDEX"
+price_category = "INDEX"
+group = "macro"
+listed = true
+home = 2
+news = true
+aliases = ["nasdaq", "nasdaq composite", "나스닥", "나스닥종합", "나스닥 종합", "컴포지트", "나스닥100", "nasdaq100"]
+
+[[assets]]
+ticker = "^KS11"
+label = "KOSPI"
+name = "KOSPI"
+kind = "INDEX"
+price_category = "INDEX"
+group = "macro"
+listed = true
+home = 4
+news = true
+aliases = ["kospi", "코스피"]
+
+[[assets]]
+ticker = "^KQ11"
+label = "KOSDAQ"
+name = "KOSDAQ"
+kind = "INDEX"
+price_category = "INDEX"
+group = "macro"
+listed = true
+news = true
+aliases = ["kosdaq", "코스닥"]
+
+[[assets]]
+ticker = "KRW=X"
+label = "USDKRW"
+name = "원/달러 환율"
+kind = "INDEX"
+price_category = "FX"
+group = "macro"
+listed = true
+home = 3
+aliases = ["환율", "달러", "원달러", "원/달러", "usdk rw", "usdkrw"]
+
+# ---- us_top10 ----
+
+[[assets]]
+ticker = "AAPL"
+label = "AAPL"
+name = "AAPL"
+kind = "STOCK_US"
+price_category = "STOCK_US"
+group = "us_top10"
+listed = true
+news = true
+aliases = ["apple", "애플"]
+
+[[assets]]
+ticker = "MSFT"
+label = "MSFT"
+name = "MSFT"
+kind = "STOCK_US"
+price_category = "STOCK_US"
+group = "us_top10"
+listed = true
+news = true
+aliases = ["microsoft", "마이크로소프트", "ms"]
+
+[[assets]]
+ticker = "NVDA"
+label = "NVDA"
+name = "NVDA"
+kind = "STOCK_US"
+price_category = "STOCK_US"
+group = "us_top10"
+listed = true
+news = true
+aliases = ["nvidia", "엔비디아", "엔비"]
+
+[[assets]]
+ticker = "GOOGL"
+label = "GOOGL"
+name = "GOOGL"
+kind = "STOCK_US"
+price_category = "STOCK_US"
+group = "us_top10"
+listed = true
+news = true
+aliases = ["google", "alphabet", "구글", "알파벳"]
+
+[[assets]]
+ticker = "AMZN"
+label = "AMZN"
+name = "AMZN"
+kind = "STOCK_US"
+price_category = "STOCK_US"
+group = "us_top10"
+listed = true
+news = true
+aliases = ["amazon", "아마존"]
+
+[[assets]]
+ticker = "META"
+label = "META"
+name = "META"
+kind = "STOCK_US"
+price_category = "STOCK_US"
+group = "us_top10"
+listed = true
+news = true
+aliases = ["meta", "메타", "페이스북", "facebook"]
+
+[[assets]]
+ticker = "BRK-B"
+label = "BRK-B"
+name = "BRK-B"
+kind = "STOCK_US"
+price_category = "STOCK_US"
+group = "us_top10"
+listed = true
+news = true
+aliases = ["berkshire", "버크셔", "버크셔해서웨이"]
+
+[[assets]]
+ticker = "LLY"
+label = "LLY"
+name = "LLY"
+kind = "STOCK_US"
+price_category = "STOCK_US"
+group = "us_top10"
+listed = true
+news = true
+aliases = ["eli lilly", "lilly", "일라이릴리", "릴리"]
+
+[[assets]]
+ticker = "AVGO"
+label = "AVGO"
+name = "AVGO"
+kind = "STOCK_US"
+price_category = "STOCK_US"
+group = "us_top10"
+listed = true
+news = true
+aliases = ["broadcom", "브로드컴"]
+
+[[assets]]
+ticker = "TSLA"
+label = "TSLA"
+name = "TSLA"
+kind = "STOCK_US"
+price_category = "STOCK_US"
+group = "us_top10"
+listed = true
+news = true
+aliases = ["tesla", "테슬라", "테스라"]
+
+# ---- kr_top10 ----
+
+[[assets]]
+ticker = "005930.KS"
+label = "Samsung Electronics"
+name = "삼성전자"
+kind = "STOCK_KR"
+price_category = "STOCK_KR"
+group = "kr_top10"
+listed = true
+news = true
+aliases = ["삼성전자", "삼성", "005930"]
+
+[[assets]]
+ticker = "000660.KS"
+label = "SK Hynix"
+name = "SK하이닉스"
+kind = "STOCK_KR"
+price_category = "STOCK_KR"
+group = "kr_top10"
+listed = true
+news = true
+aliases = ["sk하이닉스", "에스케이하이닉스", "하이닉스", "000660"]
+
+[[assets]]
+ticker = "373220.KS"
+label = "LG Energy Solution"
+name = "LG에너지솔루션"
+kind = "STOCK_KR"
+price_category = "STOCK_KR"
+group = "kr_top10"
+listed = true
+news = true
+aliases = ["lg에너지솔루션", "엘지에너지솔루션", "엘지엔솔", "lg엔솔", "373220"]
+
+[[assets]]
+ticker = "207940.KS"
+label = "Samsung Biologics"
+name = "삼성바이오로직스"
+kind = "STOCK_KR"
+price_category = "STOCK_KR"
+group = "kr_top10"
+listed = true
+news = true
+aliases = ["삼성바이오로직스", "삼바", "207940"]
+
+[[assets]]
+ticker = "005380.KS"
+label = "Hyundai Motor"
+name = "현대차"
+kind = "STOCK_KR"
+price_category = "STOCK_KR"
+group = "kr_top10"
+listed = true
+news = true
+aliases = ["현대차", "현대자동차", "005380"]
+
+[[assets]]
+ticker = "000270.KS"
+label = "Kia"
+name = "기아"
+kind = "STOCK_KR"
+price_category = "STOCK_KR"
+group = "kr_top10"
+listed = true
+news = true
+aliases = ["기아", "기아차", "000270"]
+
+[[assets]]
+ticker = "068270.KS"
+label = "Celltrion"
+name = "셀트리온"
+kind = "STOCK_KR"
+price_category = "STOCK_KR"
+group = "kr_top10"
+listed = true
+news = true
+aliases = ["셀트리온", "068270"]
+
+[[assets]]
+ticker = "005490.KS"
+label = "POSCO Holdings"
+name = "POSCO홀딩스"
+kind = "STOCK_KR"
+price_category = "STOCK_KR"
+group = "kr_top10"
+listed = true
+news = true
+aliases = ["posco", "포스코", "포스코홀딩스", "005490"]
+
+[[assets]]
+ticker = "035420.KS"
+label = "NAVER"
+name = "NAVER"
+kind = "STOCK_KR"
+price_category = "STOCK_KR"
+group = "kr_top10"
+listed = true
+news = true
+aliases = ["naver", "네이버", "035420"]
+
+[[assets]]
+ticker = "105560.KS"
+label = "KB Financial Group"
+name = "KB금융"
+kind = "STOCK_KR"
+price_category = "STOCK_KR"
+group = "kr_top10"
+listed = true
+news = true
+aliases = ["kb금융", "케이비금융", "국민은행", "105560"]
+
+# ---- bonds ----
+
+[[assets]]
+ticker = "DGS3MO"
+label = "US 3M Treasury"
+name = "미국 3개월물 국채"
+kind = "BOND_US"
+price_category = "US_BOND"
+group = "bonds"
+listed = true
+aliases = ["미국3개월물", "미국 3개월물", "us 3m", "dgs3mo"]
+
+[[assets]]
+ticker = "DGS10"
+label = "US 10Y Treasury"
+name = "미국 10년물 국채"
+kind = "BOND_US"
+price_category = "US_BOND"
+group = "bonds"
+listed = true
+aliases = ["미국10년물", "미국 10년물", "미국 국채", "us 10y", "dgs10"]
+
+[[assets]]
+ticker = "KTB_1Y"
+label = "KR 1Y Treasury"
+name = "한국 1년물 국고채"
+kind = "BOND_KR"
+price_category = "KR_BOND"
+group = "bonds"
+listed = true
+aliases = ["한국1년물", "한국 1년물", "ktb_1y"]
+
+[[assets]]
+ticker = "KTB_10Y"
+label = "KR 10Y Treasury"
+name = "한국 10년물 국고채"
+kind = "BOND_KR"
+price_category = "KR_BOND"
+group = "bonds"
+listed = true
+aliases = ["한국10년물", "한국 10년물", "한국 국채", "국고채", "ktb_10y"]
+
+[[assets]]
+ticker = "KTB_30Y"
+label = "KR 30Y Treasury"
+name = "한국 30년물 국고채"
+kind = "BOND_KR"
+price_category = "KR_BOND"
+group = "bonds"
+listed = true
+
+# ---- commodities ----
+
+[[assets]]
+ticker = "XAU"
+label = "Gold"
+name = "금"
+kind = "COMMODITY"
+price_category = "COMMODITY"
+group = "commodities"
+listed = true
+news = true
+news_symbol = "GC=F"
+aliases = ["gold", "금"]
+
+[[assets]]
+ticker = "XAG"
+label = "Silver"
+name = "은"
+kind = "COMMODITY"
+price_category = "COMMODITY"
+group = "commodities"
+listed = true
+news = true
+news_symbol = "SI=F"
+aliases = ["silver", "은"]
+
+# ---- cryptos ----
+
+[[assets]]
+ticker = "BTC-USD"
+label = "Bitcoin"
+name = "비트코인"
+kind = "CRYPTO"
+price_category = "CRYPTO"
+group = "cryptos"
+listed = true
+news = true
+aliases = ["bitcoin", "btc", "비트코인", "비트"]
+
+[[assets]]
+ticker = "ETH-USD"
+label = "Ethereum"
+name = "이더리움"
+kind = "CRYPTO"
+price_category = "CRYPTO"
+group = "cryptos"
+listed = true
+news = true
+aliases = ["ethereum", "eth", "이더리움", "이더"]

@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from collections import Counter
 from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timedelta
 
@@ -17,6 +18,7 @@ from .models import AIReport, Asset, Base
 from .services.ai_service import (
     generate_daily_reports,
 )
+from .services.asset_catalog import CATALOG
 from .services.demo_market_data import is_live_market_ticker, mock_history_payload
 from .services.market_service import fetch_latest_asset_context, update_news_task, update_prices_task
 from .services.notification_service import (
@@ -29,11 +31,15 @@ from .services.price_providers import fetch_market_history
 
 try:
     from app.services.macro_service import (
+        KR_BOND_TICKER_TO_ITEM_CODE,
+        US_BOND_HISTORY_SERIES,
         fetch_kr_bond_history,
         fetch_us_bond_history,
     )
 except ModuleNotFoundError:
     from .services.macro_service import (
+        KR_BOND_TICKER_TO_ITEM_CODE,
+        US_BOND_HISTORY_SERIES,
         fetch_kr_bond_history,
         fetch_us_bond_history,
     )
@@ -373,6 +379,28 @@ async def get_market_prices():
     return market_cache["prices"]
 
 
+@app.get("/api/market/catalog")
+async def get_market_catalog():
+    positions: Counter[str] = Counter()
+    assets = []
+    for asset in CATALOG.in_group_order():
+        if not asset.listed:
+            continue
+        positions[asset.group] += 1
+        assets.append(
+            {
+                "ticker": asset.ticker,
+                "name": asset.name,
+                "label": asset.label,
+                "group": asset.group,
+                "order": positions[asset.group],
+                "home": asset.home,
+            }
+        )
+    groups = [{"key": group.key, "label": group.label, "order": index} for index, group in enumerate(CATALOG.groups, 1)]
+    return {"groups": groups, "assets": assets}
+
+
 @app.get("/api/market/news")
 async def get_market_news():
     return market_cache["news"]
@@ -395,14 +423,7 @@ async def get_market_history(ticker: str, period: str = Query("1y", pattern="^(1
             return mock_history_payload(asset_ticker, period)
 
         # Bond providers preserve the existing FRED/ECOS routes.
-        if asset_ticker in [
-            "KTB_1Y",
-            "KTB_3Y",
-            "KTB_5Y",
-            "KTB_10Y",
-            "KTB_20Y",
-            "KTB_30Y",
-        ]:
+        if asset_ticker in KR_BOND_TICKER_TO_ITEM_CODE:
             points = await fetch_kr_bond_history(asset_ticker, lookback_days=period_days_map.get(period, 365))
             if not points:
                 logger.warning(
@@ -425,7 +446,7 @@ async def get_market_history(ticker: str, period: str = Query("1y", pattern="^(1
                 "points": points,
                 "legacy": [{"date": p["date"], "close": p["value"], "value": p["value"]} for p in points],
             }
-        elif asset_ticker in ["DGS10", "DGS30", "DGS1", "DGS3MO", "DGS2MO"]:
+        elif asset_ticker in US_BOND_HISTORY_SERIES:
             points = await fetch_us_bond_history(asset_ticker, limit=period_days_map.get(period, 365))
             if not points:
                 raise HTTPException(status_code=404, detail=f"No US bond history found for ticker: {asset_ticker}")
