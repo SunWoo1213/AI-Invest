@@ -1,7 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ExternalLink, Newspaper } from 'lucide-react';
+import useCatalogStore from '../store/catalogStore';
 import { apiClient } from '../utils/apiClient';
+import { getUiCategory } from '../utils/assetCategories';
+import { pricesByTicker } from '../utils/constants';
 import { formatPrice, formatPercent } from '../utils/formatters';
 
 export default function Home() {
@@ -9,6 +12,12 @@ export default function Home() {
   const [globalNews, setGlobalNews] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
+  const catalogStatus = useCatalogStore((state) => state.status);
+  const catalogAssets = useCatalogStore((state) => state.assets);
+  const homeAssets = useMemo(
+    () => catalogAssets.filter((asset) => asset.home).sort((a, b) => a.home - b.home),
+    [catalogAssets]
+  );
 
   useEffect(() => {
     const fetchData = async () => {
@@ -22,7 +31,7 @@ export default function Home() {
           throw priceResult.reason;
         }
 
-        const indices = priceResult.value.data.macro || {};
+        const prices = pricesByTicker(priceResult.value.data);
         const newsPayload = newsResult.status === 'fulfilled' ? newsResult.value.data : {};
         const newsItems = Object.values(newsPayload || {})
           .flatMap((group) => Object.entries(group || {}))
@@ -37,7 +46,7 @@ export default function Home() {
         const dedupedNews = Array.from(
           new Map(newsItems.map((item) => [item.link || `${item.assetLabel}:${item.title}`, item])).values()
         );
-        setMarketData(indices);
+        setMarketData(prices);
         setGlobalNews(dedupedNews.slice(0, 8));
       } catch (error) {
         console.error('Failed to fetch market data:', error);
@@ -48,14 +57,7 @@ export default function Home() {
     fetchData();
   }, []);
 
-  const targetIndices = [
-    { label: 'S&P 500', dataKey: 'S&P 500', ticker: '^GSPC', category: 'US_STOCK' },
-    { label: 'Nasdaq100', dataKey: 'Nasdaq100', ticker: '^IXIC', category: 'US_STOCK' },
-    { label: '원/달러 환율', dataKey: 'USDKRW', ticker: 'KRW=X', category: 'FX', hideChange: true },
-    { label: 'KOSPI', dataKey: 'KOSPI', ticker: '^KS11', category: 'KR_STOCK' }
-  ];
-
-  if (isLoading) {
+  if (isLoading || catalogStatus === 'loading') {
     return <div className="text-center py-20 text-slate-400">Loading market data...</div>;
   }
 
@@ -63,10 +65,11 @@ export default function Home() {
     <div className="max-w-screen-xl mx-auto py-8">
       <h2 className="text-2xl font-bold mb-6 px-2">주요 지수·환율</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 px-2">
-        {targetIndices.map(({ label, dataKey, ticker, category, hideChange }) => {
-          const data = marketData ? marketData[dataKey] : null;
+        {homeAssets.map(({ ticker, name, group }) => {
+          const data = marketData ? marketData[ticker] : null;
           if (!data) return null;
 
+          const category = getUiCategory(group, ticker);
           const isPositive = data.change_pct >= 0;
           const colorClass = isPositive ? 'text-red-500' : 'text-blue-500';
 
@@ -77,13 +80,13 @@ export default function Home() {
               className="bg-slate-800 rounded-2xl p-5 hover:bg-slate-700 cursor-pointer transition shadow-lg flex items-center justify-between"
             >
               <div>
-                <h3 className="text-lg font-bold text-slate-200">{label}</h3>
+                <h3 className="text-lg font-bold text-slate-200">{name}</h3>
                 <div className="text-2xl font-bold mt-1">
                   {formatPrice(data.price, category)}
                 </div>
               </div>
               {/* USD/KRW(환율)은 전일 대비 등락을 표시하지 않는다(2026-06-10). */}
-              {!hideChange && (
+              {category !== 'FX' && (
                 <div className={`text-xl font-semibold ${colorClass}`}>
                   {formatPercent(data.change_pct)}
                 </div>

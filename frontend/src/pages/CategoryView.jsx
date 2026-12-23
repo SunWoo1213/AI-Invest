@@ -1,44 +1,51 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Star } from 'lucide-react';
 import useAuthStore from '../store/authStore';
+import useCatalogStore from '../store/catalogStore';
 import useFavoriteStore from '../store/favoriteStore';
 import { apiClient } from '../utils/apiClient';
 import { getUiCategory } from '../utils/assetCategories';
 import { formatChangeBadge, formatMarketCap, formatPrice, formatTicker } from '../utils/formatters';
-import { resolveAssetName } from '../utils/constants';
+import { pricesByTicker, resolveAssetName } from '../utils/constants';
 
-export default function CategoryView({ categoryKey, title }) {
-  const [items, setItems] = useState([]);
+export default function CategoryView({ categoryKey }) {
+  const [prices, setPrices] = useState({});
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
   const { token } = useAuthStore();
   const { favorites, isFavorite, toggleFavorite, removeFavorite, isSyncing, syncError } = useFavoriteStore();
+  const catalogStatus = useCatalogStore((state) => state.status);
+  const catalogAssets = useCatalogStore((state) => state.assets);
+  const byTicker = useCatalogStore((state) => state.byTicker);
+  const group = useCatalogStore((state) => state.groups.find((item) => item.key === categoryKey));
+  const title = group?.title ?? 'Assets';
 
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
       try {
         const response = await apiClient.get('/api/market/prices');
-        const categoryData = response.data[categoryKey] || {};
-        
-        const list = Object.entries(categoryData).map(([label, info]) => ({
-          label,
-          ...info
-        }));
-        
-        list.sort((a, b) => (b.marketCap || 0) - (a.marketCap || 0));
-        setItems(list);
+        setPrices(pricesByTicker(response.data));
       } catch (error) {
-        console.error(`Failed to fetch ${title} data:`, error);
+        console.error(`Failed to fetch ${categoryKey} data:`, error);
       } finally {
         setIsLoading(false);
       }
     };
     fetchData();
-  }, [categoryKey, title]);
+  }, [categoryKey]);
 
-  if (isLoading) {
+  const items = useMemo(
+    () =>
+      catalogAssets
+        .filter((asset) => asset.group === categoryKey && prices[asset.ticker])
+        .map((asset) => ({ ...prices[asset.ticker], displayName: asset.displayName }))
+        .sort((a, b) => (b.marketCap || 0) - (a.marketCap || 0)),
+    [catalogAssets, categoryKey, prices]
+  );
+
+  if (isLoading || catalogStatus === 'loading') {
     return <div className="text-center py-20 text-slate-400">Loading {title}...</div>;
   }
 
@@ -55,7 +62,7 @@ export default function CategoryView({ categoryKey, title }) {
             const showChange = data.symbol !== 'KRW=X';
             const marketCap = Number(data.marketCap ?? 0);
             const isMacro = marketCap <= 0 || uiCategory === 'US_BOND' || uiCategory === 'COMMODITY';
-            const displayName = resolveAssetName(data.symbol, data.label);
+            const displayName = data.displayName;
             const favorited = isFavorite(data.symbol);
 
             return (
@@ -149,7 +156,7 @@ export default function CategoryView({ categoryKey, title }) {
                     className="min-w-0 flex-1 text-left"
                   >
                     <div className="truncate text-sm font-semibold text-slate-100">
-                      {resolveAssetName(favorite.symbol, favorite.name)}
+                      {resolveAssetName(byTicker, favorite.symbol)}
                     </div>
                     <div className="mt-0.5 text-xs text-slate-500">{formatTicker(favorite.symbol)}</div>
                   </button>

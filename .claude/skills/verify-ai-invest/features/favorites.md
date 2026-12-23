@@ -36,5 +36,6 @@ OUT=$($V evidence favorites)
 
 - `role=button[name="즐겨찾기"]` matches by substring, so add `[pressed=false]` or `[pressed=true]`. On MyPage the chip buttons are named `<TICKER> 즐겨찾기 해제`.
 - MyPage search with an empty query lists many assets, each with `추가`. Fill the query first so exactly one `추가` remains.
+- The search options are the assets of `GET /api/market/catalog`, in catalogue order. An asset with `listed = false` in `backend/app/catalog/assets.toml` is not searchable, although `/api/market/prices` still returns its price.
 - Signed-out favorites live in `localStorage` and are merged into the account on login (`/api/favorites/import-local`). Not covered here because login is Google-only.
 - Tickers are case-sensitive on the server (`nvda` and `NVDA` become two rows, audit C-10). Use the UI's ticker.

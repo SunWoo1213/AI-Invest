@@ -46,6 +46,10 @@ PR 1-B 전에는 같은 목록이 여러 벌 있었다.
 | `news` | 뉴스를 모을지 | `true` |
 | `news_symbol` | 뉴스를 다른 코드로 찾아야 할 때 | 금은 `"GC=F"` |
 | `aliases` | 챗봇이 알아듣는 다른 이름 | `["삼성전자", "삼성", "005930"]` |
+| `display_name` | 화면에 보일 이름. `label`과 다를 때만 적는다 (PR 1-C) | (없음 → `label`). 엔비디아는 `"NVIDIA"` |
+| `snapshot` | 스냅샷 화면(`/market/<ticker>`)의 카드: 갈 묶음, 제목, 설명 (PR 1-C) | (없음). S&P 500은 `{ group = "us_top10", title = "미국 주식 대쉬보드", description = "..." }` |
+
+묶음 칸: `key`(열쇠), `label`(챗봇이 쓰는 이름), `keywords`(챗봇이 묶음을 알아듣는 말), `menu`(위쪽 메뉴의 이름. 없으면 메뉴에 없다, PR 1-C), `title`(묶음 화면의 제목, PR 1-C). 이름이 이렇게 여러 벌인 것은 예전 화면의 문구를 그대로 지키기 때문이다(`US TOP 10`, `미국 주식`, `미국 주식 TOP10`). 문구를 하나로 맞추는 일은 화면이 바뀌는 일이라 따로 정한다.
 
 **왜 이렇게 썼나.**
 
@@ -63,21 +67,22 @@ PR 1-B 전에는 같은 목록이 여러 벌 있었다.
 
 **함정.** `kind`에 `AssetCategory`에 없는 값(예: `"FX"`)을 쓰면 앱이 켜지지 않는다. DB에 새 종류를 더하려면 마이그레이션이 필요하므로, 이 파일만 고쳐서는 안 된다.
 
-### 2. 검사하는 모델 `AssetCatalog` (`asset_catalog.py:21-79`)
+### 2. 검사하는 모델 `AssetCatalog` (`asset_catalog.py:21-92`)
 
-**무엇을 하나.** 읽은 사전을 pydantic 모델로 바꾸면서 검사한다. 하나라도 틀리면 `ValueError`를 던지고, 이 모듈을 import하는 순간(`asset_catalog.py:87`) 앱 시작이 멈춘다.
+**무엇을 하나.** 읽은 사전을 pydantic 모델로 바꾸면서 검사한다. 하나라도 틀리면 `ValueError`를 던지고, 이 모듈을 import하는 순간(`asset_catalog.py:100`) 앱 시작이 멈춘다.
 
 검사하는 것:
 
 1. 모르는 칸이 있으면 실패한다. `ConfigDict(extra="forbid")`가 하는 일이다(`:22`). 오타 난 칸(`colour`)이 조용히 무시되지 않는다.
-2. `kind`는 `AssetCategory` 값, `price_category`는 `PriceCategory`에 적힌 여덟 값만 받는다(`:18`, `:35-36`). `Literal[...]`은 "이 문자열들 가운데 하나만"이라는 타입이다.
-3. `_check`(`:53-70`)가 목록 전체를 본다. 종목 코드, 이름표, 별명, 묶음 열쇠, 첫 화면 순서가 겹치면 실패한다. 없는 묶음을 가리켜도 실패한다. `news` 없이 `news_symbol`만 있어도 실패한다.
+2. `kind`는 `AssetCategory` 값, `price_category`는 `PriceCategory`에 적힌 여덟 값만 받는다(`:18`, `:43-44`). `Literal[...]`은 "이 문자열들 가운데 하나만"이라는 타입이다.
+3. `_check`(`:64-84`)가 목록 전체를 본다. 종목 코드, 이름표, 별명, 묶음 열쇠, 첫 화면 순서가 겹치면 실패한다. 없는 묶음을 가리켜도 실패한다. 스냅샷 카드가 없는 묶음을 가리켜도 실패한다(PR 1-C). `news` 없이 `news_symbol`만 있어도 실패한다.
+4. `snapshot`은 따로 된 모델(`CatalogSnapshot`, `:33-36`)이라서 `group`, `title`, `description` 가운데 하나라도 빠지면 실패한다.
 
 **왜 이렇게 썼나.**
 
 - `@model_validator(mode="after")`는 칸마다의 검사가 끝난 뒤 모델 전체를 받아 한 번 더 검사하는 자리다. "두 자산의 종목 코드가 겹친다"는 칸 하나만 봐서는 알 수 없으므로 이 자리가 필요하다.
-- 문제를 하나 찾고 멈추지 않고 모두 모아 한 번에 던진다(`:67-69`). 파일을 고치는 사람이 한 번에 다 본다.
-- 별명은 `strip().lower()`로 비교한다(`:61`). 챗봇은 질문을 소문자로 바꿔 찾으므로 `"Samsung"`과 `"samsung "`은 같은 별명이다. 한 자산 안의 같은 별명은 집합(`{...}`)으로 먼저 하나로 줄인다. 그래서 `"삼성전자"`가 `name`과 `aliases`에 둘 다 있어도 문제가 아니다.
+- 문제를 하나 찾고 멈추지 않고 모두 모아 한 번에 던진다(`:80-82`). 파일을 고치는 사람이 한 번에 다 본다.
+- 별명은 `strip().lower()`로 비교한다(`:71`). 챗봇은 질문을 소문자로 바꿔 찾으므로 `"Samsung"`과 `"samsung "`은 같은 별명이다. 한 자산 안의 같은 별명은 집합(`{...}`)으로 먼저 하나로 줄인다. 그래서 `"삼성전자"`가 `name`과 `aliases`에 둘 다 있어도 문제가 아니다.
 - `frozen=True`(`:22`)는 읽은 뒤 값을 바꾸지 못하게 한다. 모든 모듈이 같은 `CATALOG` 객체를 나눠 쓰므로, 한 곳이 바꾸면 다른 곳도 바뀐다. 그것을 막는다.
 
 입력과 출력의 예:
@@ -92,19 +97,19 @@ group = "nowhere"  → ValueError: unknown group: ['nowhere']
 
 | 함수 | 하는 일 | 예 |
 |---|---|---|
-| `get(ticker)` (`:72`) | 종목 코드로 찾는다 | `get("XAU").label == "Gold"`, `get("ZZZZ") is None` |
-| `find(key)` (`:75`) | 종목 코드나 이름표로 찾는다. 댓글 주소에 이름표가 올 수 있어서 있다 | `find("Samsung Electronics").ticker == "005930.KS"` |
-| `in_group_order()` (`:78`) | 묶음 순서대로, 묶음 안에서는 파일 순서대로 | 챗봇 후보 목록과 `/api/market/catalog` |
+| `get(ticker)` (`:85`) | 종목 코드로 찾는다 | `get("XAU").label == "Gold"`, `get("ZZZZ") is None` |
+| `find(key)` (`:88`) | 종목 코드나 이름표로 찾는다. 댓글 주소에 이름표가 올 수 있어서 있다 | `find("Samsung Electronics").ticker == "005930.KS"` |
+| `in_group_order()` (`:91`) | 묶음 순서대로, 묶음 안에서는 파일 순서대로 | 챗봇 후보 목록과 `/api/market/catalog` |
 
 **함정.** 목록이 34개라서 `get`과 `find`는 앞에서부터 훑는다. 수천 개가 되면 사전을 만들어 두는 편이 낫다.
 
-### 3. 읽는 함수 `load_catalog` (`:82-84`)
+### 3. 읽는 함수 `load_catalog` (`:95-97`)
 
 `tomllib`은 파이썬 3.11부터 표준 라이브러리에 있는 TOML 읽기 모듈이다. 읽기만 하고 쓰지는 못한다. 파일을 바이너리 모드(`"rb"`)로 열어야 한다. TOML은 UTF-8로 정해져 있어서 `tomllib`이 직접 글자를 풀기 때문이다. 텍스트 모드로 열면 `TypeError`가 난다.
 
 `AssetCatalog.model_validate(사전)`은 사전을 모델로 바꾸면서 위의 검사를 모두 돈다. 테스트는 이 함수에 임시 파일 경로를 넘겨서 틀린 목록을 검사한다.
 
-### 4. 행을 만드는 함수 `get_or_create_asset` (`:95-110`)
+### 4. 행을 만드는 함수 `get_or_create_asset` (`:108-123`)
 
 **무엇을 하나.** 종목 코드를 받아 `assets` 표의 행을 돌려준다. 순서는 이렇다.
 
@@ -169,16 +174,20 @@ SAVEPOINT 없이 `db.add` 뒤 `db.flush()`만 하고 `IntegrityError`를 잡으�
 | `ai_service.py:858` | 리포트를 저장할 행 |
 | `community.py:30-38` | 댓글을 달 행. 종목 코드나 이름표를 받는다 |
 | `chat_tools.py:25-28`, `:251-262` | 챗봇의 묶음 안내, 후보 목록, 별명 |
-| `main.py:382-401` | `GET /api/market/catalog` |
+| `main.py:381-408` | `GET /api/market/catalog` |
+| 프론트 `store/catalogStore.js` | 위 API를 한 번 받아 메뉴, 묶음 화면, 첫 화면 카드, 스냅샷, 상세, 즐겨찾기 검색에 쓴다. 설명은 `docs/study/code/store-catalogStore.md` |
 
 `/api/market/catalog`의 응답 예:
 
 ```json
-{"groups": [{"key": "macro", "label": "주요 지수·환율", "order": 1}, ...],
- "assets": [{"ticker": "^GSPC", "name": "S&P 500", "label": "S&P 500", "group": "macro", "order": 1, "home": 1}, ...]}
+{"groups": [{"key": "macro", "label": "주요 지수·환율", "order": 1, "menu": null, "title": "주요 지표/환율"}, ...],
+ "assets": [{"ticker": "^GSPC", "name": "S&P 500", "label": "S&P 500", "group": "macro", "order": 1, "home": 1,
+             "snapshot": {"group": "us_top10", "title": "미국 주식 대쉬보드", "description": "..."}}, ...]}
 ```
 
-`listed = false`인 자산은 이 응답에서만 빠진다. 가격 수집, 챗봇, 행 만들기는 여전히 모든 자산을 쓴다. `listed`가 다른 곳에서 무엇을 뜻할지는 PR 1-C, 1-D에서 정한다.
+`display_name`과 `snapshot`은 적힌 자산에만 온다. 모든 자산에 붙이면 응답 모양을 칸 여섯으로 못 박은 기존 테스트(`test_asset_catalog.py:228-235`)가 깨진다.
+
+`listed = false`인 자산은 이 응답에서만 빠진다. 보이는 자산이 하나도 없는 묶음도 빠진다(PR 1-C). 그래서 프론트의 메뉴, 묶음 화면, 첫 화면 카드, 즐겨찾기 검색에서 사라진다. 가격 수집, 뉴스, 챗봇, 행 만들기는 여전히 모든 자산을 쓴다. 그 길을 막는 일은 PR 1-D에서 한다.
 
 ## 목록 밖에 남은 종목 이름
 
@@ -198,10 +207,10 @@ SAVEPOINT 없이 `db.add` 뒤 `db.flush()`만 하고 `IntegrityError`를 잡으�
 ## 바뀐 역사
 
 - PR 1-B (2026-12-22): 새로 만들었다. 같은 PR에서 위 "있던 곳"의 사전들을 지웠다.
+- PR 1-C (2026-12-22): 화면이 쓰는 칸(`menu`, `title`, `display_name`, `snapshot`)을 더했다. 목록 API가 보이는 자산이 없는 묶음을 뺀다. 프론트의 사본을 지웠다.
 
 ## 알려진 한계
 
-- 프론트(`frontend/src/utils/constants.js` 등)에는 아직 따로 된 이름표가 있다. PR 1-C에서 이 목록을 읽게 바꾼다.
 - `/api/market/news`의 묶음 순서가 하나 바뀌었다. 예전에는 `cryptos`가 `commodities`보다 앞이었고, 이제는 목록 순서를 따른다. 내용은 같다.
 - 이름표로 댓글을 달면 예전에는 500 오류가 났다(종목 코드 행이 이미 있을 때 같은 종목을 또 넣으려 했다). 이제는 같은 행을 쓴다.
 - 댓글로 만든 새 행의 `name`이 종목 코드에서 영어 이름표로 바뀌었다. `Asset.name`을 읽는 곳은 쓰이지 않는 코드(`notification_service.py:954`) 하나뿐이다.
@@ -230,10 +239,10 @@ SAVEPOINT 없이 `db.add` 뒤 `db.flush()`만 하고 `IntegrityError`를 잡으�
 ## 읽는 순서
 
 1. `backend/app/catalog/assets.toml:1-47`: 묶음 여섯과 첫 자산 하나
-2. `backend/app/services/asset_catalog.py:21-79`: 모델과 검사
-3. `backend/app/services/asset_catalog.py:82-87`: 읽기
-4. `backend/app/services/asset_catalog.py:95-110`: 행 만들기
+2. `backend/app/services/asset_catalog.py:21-92`: 모델과 검사
+3. `backend/app/services/asset_catalog.py:95-100`: 읽기
+4. `backend/app/services/asset_catalog.py:108-123`: 행 만들기
 5. `backend/app/services/market_service.py:150-168`: 예전 사전 모양을 다시 만드는 곳
 6. `backend/app/api/community.py:30-38`, `backend/app/services/ai_service.py:241-255`: 행 만들기를 부르는 곳
-7. `backend/app/main.py:382-401`: 목록 API
+7. `backend/app/main.py:381-408`: 목록 API
 8. `backend/tests/test_asset_catalog.py`: 테스트. 설명은 `docs/study/tests/test_asset_catalog.md`

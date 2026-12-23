@@ -4,31 +4,42 @@
 key = "macro"
 label = "주요 지수·환율"
 keywords = ["주요지수", "주요 지수", "지수", "환율", "달러", "원달러", "원/달러", "macro"]
+title = "주요 지표/환율"
 
 [[groups]]
 key = "us_top10"
 label = "미국 주식 TOP10"
 keywords = ["미국주식", "미국 주식", "미장", "나스닥 종목", "us top", "미국 top"]
+menu = "미국 주식"
+title = "US TOP 10"
 
 [[groups]]
 key = "kr_top10"
 label = "한국 주식 TOP10"
 keywords = ["한국주식", "한국 주식", "국장", "코스피 종목", "한국 top"]
+menu = "한국 주식"
+title = "KR TOP 10"
 
 [[groups]]
 key = "bonds"
 label = "채권"
 keywords = ["채권", "국채", "금리", "국고채", "treasury", "bond"]
+menu = "채권"
+title = "Bonds"
 
 [[groups]]
 key = "commodities"
 label = "원자재"
 keywords = ["원자재", "금", "은", "commodity", "commodities"]
+menu = "원자재"
+title = "Commodities"
 
 [[groups]]
 key = "cryptos"
 label = "암호화폐"
 keywords = ["암호화폐", "가상화폐", "코인", "crypto", "cryptos"]
+menu = "암호화폐"
+title = "Cryptos"
 
 # ---- macro ----
 
@@ -43,6 +54,7 @@ listed = true
 home = 1
 news = true
 aliases = ["s&p", "s&p500", "sp500", "에스앤피", "에스앤피500"]
+snapshot = { group = "us_top10", title = "미국 주식 대쉬보드", description = "S&P 500과 함께 미국 대형주 흐름을 확인합니다." }
 
 [[assets]]
 ticker = "^IXIC"
@@ -55,6 +67,7 @@ listed = true
 home = 2
 news = true
 aliases = ["nasdaq", "nasdaq composite", "나스닥", "나스닥종합", "나스닥 종합", "컴포지트", "나스닥100", "nasdaq100"]
+snapshot = { group = "us_top10", title = "미국 주식 대쉬보드", description = "Nasdaq100과 함께 미국 성장주 흐름을 확인합니다." }
 
 [[assets]]
 ticker = "^KS11"
@@ -67,6 +80,7 @@ listed = true
 home = 4
 news = true
 aliases = ["kospi", "코스피"]
+snapshot = { group = "kr_top10", title = "한국 주식 대쉬보드", description = "KOSPI와 함께 국내 대표 종목 흐름을 확인합니다." }
 
 [[assets]]
 ticker = "^KQ11"
@@ -89,6 +103,8 @@ group = "macro"
 listed = true
 home = 3
 aliases = ["환율", "달러", "원달러", "원/달러", "usdk rw", "usdkrw"]
+display_name = "USD/KRW"
+snapshot = { group = "macro", title = "주요 지수·환율 대쉬보드", description = "원/달러 환율과 글로벌 지수 흐름을 함께 봅니다." }
 
 # ---- us_top10 ----
 
@@ -102,6 +118,7 @@ group = "us_top10"
 listed = true
 news = true
 aliases = ["apple", "애플"]
+display_name = "Apple"
 
 [[assets]]
 ticker = "MSFT"
@@ -113,6 +130,7 @@ group = "us_top10"
 listed = true
 news = true
 aliases = ["microsoft", "마이크로소프트", "ms"]
+display_name = "Microsoft"
 
 [[assets]]
 ticker = "NVDA"
@@ -124,6 +142,7 @@ group = "us_top10"
 listed = true
 news = true
 aliases = ["nvidia", "엔비디아", "엔비"]
+display_name = "NVIDIA"
 
 [[assets]]
 ticker = "GOOGL"
@@ -135,6 +154,7 @@ group = "us_top10"
 listed = true
 news = true
 aliases = ["google", "alphabet", "구글", "알파벳"]
+display_name = "Alphabet"
 
 [[assets]]
 ticker = "AMZN"
@@ -146,6 +166,7 @@ group = "us_top10"
 listed = true
 news = true
 aliases = ["amazon", "아마존"]
+display_name = "Amazon"
 
 [[assets]]
 ticker = "META"
@@ -157,6 +178,7 @@ group = "us_top10"
 listed = true
 news = true
 aliases = ["meta", "메타", "페이스북", "facebook"]
+display_name = "Meta"
 
 [[assets]]
 ticker = "BRK-B"
@@ -168,6 +190,7 @@ group = "us_top10"
 listed = true
 news = true
 aliases = ["berkshire", "버크셔", "버크셔해서웨이"]
+display_name = "Berkshire Hathaway"
 
 [[assets]]
 ticker = "LLY"
@@ -179,6 +202,7 @@ group = "us_top10"
 listed = true
 news = true
 aliases = ["eli lilly", "lilly", "일라이릴리", "릴리"]
+display_name = "Eli Lilly"
 
 [[assets]]
 ticker = "AVGO"
@@ -190,6 +214,7 @@ group = "us_top10"
 listed = true
 news = true
 aliases = ["broadcom", "브로드컴"]
+display_name = "Broadcom"
 
 [[assets]]
 ticker = "TSLA"
@@ -201,6 +226,7 @@ group = "us_top10"
 listed = true
 news = true
 aliases = ["tesla", "테슬라", "테스라"]
+display_name = "Tesla"
 
 # ---- kr_top10 ----
 
@@ -325,6 +351,7 @@ price_category = "US_BOND"
 group = "bonds"
 listed = true
 aliases = ["미국3개월물", "미국 3개월물", "us 3m", "dgs3mo"]
+display_name = "US 3M Treasury Yield"
 
 [[assets]]
 ticker = "DGS10"
@@ -335,6 +362,7 @@ price_category = "US_BOND"
 group = "bonds"
 listed = true
 aliases = ["미국10년물", "미국 10년물", "미국 국채", "us 10y", "dgs10"]
+display_name = "US 10Y Treasury Yield"
 
 [[assets]]
 ticker = "KTB_1Y"
@@ -345,6 +373,7 @@ price_category = "KR_BOND"
 group = "bonds"
 listed = true
 aliases = ["한국1년물", "한국 1년물", "ktb_1y"]
+display_name = "Korea 1Y Treasury Yield"
 
 [[assets]]
 ticker = "KTB_10Y"
@@ -355,6 +384,7 @@ price_category = "KR_BOND"
 group = "bonds"
 listed = true
 aliases = ["한국10년물", "한국 10년물", "한국 국채", "국고채", "ktb_10y"]
+display_name = "Korea 10Y Treasury Yield"
 
 [[assets]]
 ticker = "KTB_30Y"
@@ -364,6 +394,7 @@ kind = "BOND_KR"
 price_category = "KR_BOND"
 group = "bonds"
 listed = true
+display_name = "Korea 30Y Treasury Yield"
 
 # ---- commodities ----
 

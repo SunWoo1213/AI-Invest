@@ -387,17 +387,24 @@ async def get_market_catalog():
         if not asset.listed:
             continue
         positions[asset.group] += 1
-        assets.append(
-            {
-                "ticker": asset.ticker,
-                "name": asset.name,
-                "label": asset.label,
-                "group": asset.group,
-                "order": positions[asset.group],
-                "home": asset.home,
-            }
-        )
-    groups = [{"key": group.key, "label": group.label, "order": index} for index, group in enumerate(CATALOG.groups, 1)]
+        entry = {
+            "ticker": asset.ticker,
+            "name": asset.name,
+            "label": asset.label,
+            "group": asset.group,
+            "order": positions[asset.group],
+            "home": asset.home,
+        }
+        if asset.display_name:
+            entry["display_name"] = asset.display_name
+        if asset.snapshot:
+            entry["snapshot"] = asset.snapshot.model_dump()
+        assets.append(entry)
+    groups = [
+        {"key": group.key, "label": group.label, "order": index, "menu": group.menu, "title": group.title}
+        for index, group in enumerate(CATALOG.groups, 1)
+        if positions[group.key]
+    ]
     return {"groups": groups, "assets": assets}
 
 
