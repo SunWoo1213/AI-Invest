@@ -65,9 +65,11 @@ export default function AssetDetail() {
     }
   }, [assetTicker]);
 
+  const isProvided = Boolean(asset);
+
   const fetchLatestContext = useCallback(
     async (forceRefresh = false) => {
-      if (!assetTicker) return;
+      if (!assetTicker || !isProvided) return;
 
       setIsLatestContextLoading(true);
       try {
@@ -84,7 +86,7 @@ export default function AssetDetail() {
         setIsLatestContextLoading(false);
       }
     },
-    [assetTicker]
+    [assetTicker, isProvided]
   );
 
   useEffect(() => {
@@ -92,6 +94,8 @@ export default function AssetDetail() {
   }, [fetchLatestContext]);
 
   useEffect(() => {
+    if (!isProvided) return;
+
     const fetchData = async () => {
       try {
         const priceRes = await apiClient.get("/api/market/prices");
@@ -151,6 +155,7 @@ export default function AssetDetail() {
     authToken,
     canViewReports,
     fetchComments,
+    isProvided,
     isSubscriptionLoading,
     subscriptionTier,
   ]);
@@ -264,11 +269,23 @@ export default function AssetDetail() {
     }
   };
 
-  if (isLoading || catalogStatus === "loading") {
+  if (catalogStatus === "loading") {
     return <div className="py-20 text-center">데이터를 불러오는 중입니다...</div>;
   }
 
-  if (!marketInfo || !asset) {
+  if (!asset) {
+    return (
+      <div className="py-20 text-center">
+        {catalogStatus === "failed" ? "해당 티커의 시세 데이터가 없습니다." : "제공하지 않는 자산입니다."}
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return <div className="py-20 text-center">데이터를 불러오는 중입니다...</div>;
+  }
+
+  if (!marketInfo) {
     return <div className="py-20 text-center">해당 티커의 시세 데이터가 없습니다.</div>;
   }
 

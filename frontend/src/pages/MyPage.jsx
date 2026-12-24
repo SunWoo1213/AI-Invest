@@ -49,6 +49,7 @@ export default function MyPage() {
     (state) => state.entitlements.can_use_notifications
   );
 
+  const catalogStatus = useCatalogStore((state) => state.status);
   const catalogAssets = useCatalogStore((state) => state.assets);
   const byTicker = useCatalogStore((state) => state.byTicker);
   const headers = useMemo(() => authHeader(token), [token]);
@@ -591,9 +592,16 @@ export default function MyPage() {
                 key={favorite.symbol}
                 className="inline-flex items-center gap-2 rounded-full border border-slate-600 bg-slate-900 px-3 py-1.5 text-sm text-slate-200"
               >
-                <Link to={`/detail/${encodeURIComponent(favorite.symbol)}`} className="hover:text-emerald-300">
-                  {resolveAssetName(byTicker, favorite.symbol)}
-                </Link>
+                {catalogStatus === "ready" && !byTicker[favorite.symbol] ? (
+                  <span className="text-slate-400">
+                    {favorite.name || formatTicker(favorite.symbol)}
+                    <span className="ml-2 rounded bg-slate-700 px-1.5 py-0.5 text-xs text-slate-300">제공 종료</span>
+                  </span>
+                ) : (
+                  <Link to={`/detail/${encodeURIComponent(favorite.symbol)}`} className="hover:text-emerald-300">
+                    {resolveAssetName(byTicker, favorite.symbol)}
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={() => removeFavorite(favorite.symbol)}

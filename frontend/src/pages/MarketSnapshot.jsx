@@ -71,7 +71,15 @@ export default function MarketSnapshot() {
     return <div className="py-20 text-center text-slate-400">시세 데이터를 불러오는 중입니다...</div>;
   }
 
-  if (!marketInfo || !asset) {
+  if (!asset) {
+    return (
+      <div className="py-20 text-center text-slate-400">
+        {catalogStatus === "failed" ? "해당 자산의 시세 데이터가 없습니다." : "제공하지 않는 자산입니다."}
+      </div>
+    );
+  }
+
+  if (!marketInfo) {
     return <div className="py-20 text-center text-slate-400">해당 자산의 시세 데이터가 없습니다.</div>;
   }
 
