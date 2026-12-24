@@ -6,7 +6,7 @@
 
 - `billing-plans` three plan cards; the user's current plan shows `현재 플랜`.
 - `billing-checkout` FREE user starts Plus and sees `구독이 활성화되었습니다: PLUS / ACTIVE`.
-- `billing-entitlement` right after checkout the stored report on `/detail/NVDA` is visible.
+- `billing-entitlement` right after checkout the stored report on `/detail/005930.KS` is visible.
 - `billing-cancel-ui` the user cancels from the UI. **Fails today:** no cancel control exists anywhere in the app (audit section 8, top-10 item 4).
 - `billing-cancel-effect` after cancel, status is `CANCELED`, `cancel_at_period_end` is true, and reports stay visible until period end.
 
@@ -26,10 +26,10 @@ Preconditions:
 OUT=$($V evidence billing)
 ```
 
-- **Checkout.** Run `$V browse --as buyer --out "$OUT/checkout" 'goto /pricing' 'expect section:has(h2:text-is("Free")) >> role=button[name="현재 플랜"]' 'click section:has(h2:text-is("Plus")) >> role=button[name="구독 시작"]' 'expect-api POST /api/billing/checkout 200' 'expect text="구독이 활성화되었습니다: PLUS / ACTIVE"' 'shot success' 'goto /pricing' 'expect section:has(h2:text-is("Plus")) >> role=button[name="현재 플랜"]' 'goto /detail/NVDA' 'expect-api GET /api/reports/NVDA 200' 'expect text="VERIFY-SEED NVDA stored report body."' 'shot report-unlocked'`.
+- **Checkout.** Run `$V browse --as buyer --out "$OUT/checkout" 'goto /pricing' 'expect section:has(h2:text-is("Free")) >> role=button[name="현재 플랜"]' 'click section:has(h2:text-is("Plus")) >> role=button[name="구독 시작"]' 'expect-api POST /api/billing/checkout 200' 'expect text="구독이 활성화되었습니다: PLUS / ACTIVE"' 'shot success' 'goto /pricing' 'expect section:has(h2:text-is("Plus")) >> role=button[name="현재 플랜"]' 'goto /detail/005930.KS' 'expect-api GET /api/reports/005930.KS 200' 'expect text="VERIFY-SEED 005930.KS stored report body."' 'shot report-unlocked'`.
 - **Cancel from the UI.** Look for a cancel control where a user would. Run `$V browse --as buyer --out "$OUT/cancel-ui" 'goto /pricing' 'expect role=button[name=/해지|취소/]' 'shot pricing'`. Today this step FAILS. Report `billing-cancel-ui` as failing with `$OUT/cancel-ui/steps.log`. If a PR adds the control, replace this bullet with the real path (and expect `POST /api/billing/cancel 200`).
 - **Cancel effect (backend half, not UI proof).** Run `$V api --as buyer --out "$OUT" POST /api/billing/cancel`. It returns 200 with `canceled: true`. Run `$V api --as buyer --out "$OUT" POST /api/billing/cancel || echo "second cancel rejected as expected"`. It returns 400, nothing left to cancel. Run `$V api --as buyer --out "$OUT" GET /api/billing/me`. It shows `tier` PLUS, `status` CANCELED, `cancel_at_period_end` true, `can_view_reports` true.
-- **Access kept after cancel.** Run `$V browse --as buyer --out "$OUT/after-cancel" 'goto /detail/NVDA' 'expect-api GET /api/reports/NVDA 200' 'expect text="VERIFY-SEED NVDA stored report body."' 'shot after-cancel'`.
+- **Access kept after cancel.** Run `$V browse --as buyer --out "$OUT/after-cancel" 'goto /detail/005930.KS' 'expect-api GET /api/reports/005930.KS 200' 'expect text="VERIFY-SEED 005930.KS stored report body."' 'shot after-cancel'`.
 - **Proof.** Run `$V db --out "$OUT" --name subscriptions "SELECT s.id, u.nickname, s.tier, s.status, s.provider, s.cancel_at_period_end, s.canceled_at IS NOT NULL AS canceled FROM subscriptions s JOIN users u ON u.id=s.user_id WHERE u.nickname='verify_buyer'"`. One row: `PLUS`, `CANCELED`, provider `mock`, `cancel_at_period_end` 1.
 
 ## Gotchas

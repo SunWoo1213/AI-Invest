@@ -148,15 +148,15 @@ async def fetch_latest_asset_context(ticker: str, *, force_refresh: bool = False
 
 
 def _price_groups() -> dict[str, dict[str, dict[str, str]]]:
-    groups: dict[str, dict[str, dict[str, str]]] = {group.key: {} for group in CATALOG.groups}
-    for asset in CATALOG.assets:
+    groups: dict[str, dict[str, dict[str, str]]] = {group.key: {} for group in CATALOG.provided_groups()}
+    for asset in CATALOG.provided:
         groups[asset.group][asset.label] = {"ticker": asset.ticker, "category": asset.price_category}
     return groups
 
 
 def _news_groups() -> dict[str, dict[str, str]]:
-    groups: dict[str, dict[str, str]] = {group.key: {} for group in CATALOG.groups}
-    for asset in CATALOG.assets:
+    groups: dict[str, dict[str, str]] = {group.key: {} for group in CATALOG.provided_groups()}
+    for asset in CATALOG.provided:
         if asset.news:
             key = asset.ticker if asset.news_symbol else asset.label
             groups[asset.group][key] = asset.news_symbol or asset.ticker
@@ -165,7 +165,7 @@ def _news_groups() -> dict[str, dict[str, str]]:
 
 PRICE_CACHE_ASSET_GROUPS = _price_groups()
 NEWS_ASSET_GROUPS = _news_groups()
-NEWS_SYMBOLS = {asset.ticker: asset.news_symbol for asset in CATALOG.assets if asset.news_symbol}
+NEWS_SYMBOLS = {asset.ticker: asset.news_symbol for asset in CATALOG.provided if asset.news_symbol}
 
 
 async def ensure_price_cache_for_ticker(ticker: str) -> dict[str, Any] | None:

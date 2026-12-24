@@ -6,8 +6,9 @@ This directory is the maintained source for verifying AI-Invest's user-facing be
 
 - `$V launch` started the instance from an empty `$VERIFY_ROOT/run`, and `$V doctor` ends with `[doctor] healthy`.
 - Personas `free`, `plus`, `pro`, `buyer`, `nonick` exist with the tiers in `../SKILL.md`.
-- Assets `NVDA` (stored report, body `VERIFY-SEED NVDA stored report body.`) and `XAU` (no report) exist. All prices and news are demo data.
-- No comment, favorite, notification channel, or mock subscription exists yet.
+- Assets `005930.KS` (stored report, body `VERIFY-SEED 005930.KS stored report body.`) and `000660.KS` (no report) exist. All prices and news are demo data.
+- Rows for `NVDA` (retired) and `XAU` (hidden) exist, each with a stored report and one comment by `plus`. The app must not show them anywhere.
+- No comment on a provided asset, no favorite, notification channel, or mock subscription exists yet.
 - Never drive an instance that this verification run did not launch.
 
 ## Driving conventions
@@ -43,3 +44,4 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Notification settings](./notifications.md): Telegram/Email consent toggles, Telegram channel connect, verify, disconnect, FREE lock.
 - [Billing](./billing.md): mock checkout from `/pricing`, entitlement takes effect, cancel at period end.
 - [Favorites](./favorites.md): star on the detail page, add from MyPage search, remove, persistence across reloads.
+- [Assets not provided](./not-provided.md): a retired or hidden ticker shows `제공하지 않는 자산입니다.`, every route rejects it, and a stale favorite shows `제공 종료`.

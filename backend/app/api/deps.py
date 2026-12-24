@@ -7,10 +7,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from ..core.config import settings
 from ..db.session import get_db
 from ..models import User
+from ..services.asset_catalog import CATALOG, CatalogAsset
 from ..services.subscription_service import SubscriptionEntitlements, get_user_entitlements
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/google")
 optional_oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/auth/google", auto_error=False)
+
+NOT_PROVIDED_DETAIL = "제공하지 않는 자산입니다"
 
 async def get_current_user(token: str = Depends(oauth2_scheme), db: AsyncSession = Depends(get_db)) -> User:
     """
@@ -108,3 +111,10 @@ async def require_notification_access(
             detail="Email/Telegram notifications require an active Plus or Pro subscription.",
         )
     return current_user
+
+
+def provided_asset(ticker: str) -> CatalogAsset:
+    entry = CATALOG.get(ticker)
+    if entry is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=NOT_PROVIDED_DETAIL)
+    return entry

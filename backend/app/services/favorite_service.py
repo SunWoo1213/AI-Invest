@@ -4,6 +4,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..models import Asset, UserFavoriteAsset
+from .asset_catalog import CATALOG
 
 
 def normalize_ticker(value: str | None) -> str:
@@ -18,6 +19,7 @@ def favorite_to_response(favorite: UserFavoriteAsset) -> dict:
         "categoryKey": favorite.category_key,
         "source": favorite.source,
         "created_at": favorite.created_at,
+        "provided": CATALOG.get(favorite.ticker) is not None,
     }
 
 
@@ -42,6 +44,8 @@ async def upsert_user_favorite(
     normalized_ticker = normalize_ticker(ticker)
     if not normalized_ticker:
         raise ValueError("Ticker is required.")
+    if CATALOG.get(normalized_ticker) is None:
+        raise ValueError("제공하지 않는 자산입니다.")
 
     result = await db.execute(
         select(UserFavoriteAsset).where(
@@ -100,7 +104,7 @@ async def import_user_favorites(
 ) -> list[UserFavoriteAsset]:
     for favorite in favorites:
         ticker = normalize_ticker(favorite.get("symbol"))
-        if not ticker:
+        if CATALOG.get(ticker) is None:
             continue
         await upsert_user_favorite(
             db,

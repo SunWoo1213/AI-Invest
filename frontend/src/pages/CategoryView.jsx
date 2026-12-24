@@ -150,16 +150,25 @@ export default function CategoryView({ categoryKey }) {
                   key={favorite.symbol}
                   className="group flex items-center gap-2 rounded-lg border border-slate-700/70 bg-slate-900/35 p-3 transition-colors hover:border-emerald-400/60"
                 >
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/detail/${encodeURIComponent(favorite.symbol)}`)}
-                    className="min-w-0 flex-1 text-left"
-                  >
-                    <div className="truncate text-sm font-semibold text-slate-100">
-                      {resolveAssetName(byTicker, favorite.symbol)}
+                  {byTicker[favorite.symbol] ? (
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/detail/${encodeURIComponent(favorite.symbol)}`)}
+                      className="min-w-0 flex-1 text-left"
+                    >
+                      <div className="truncate text-sm font-semibold text-slate-100">
+                        {resolveAssetName(byTicker, favorite.symbol)}
+                      </div>
+                      <div className="mt-0.5 text-xs text-slate-500">{formatTicker(favorite.symbol)}</div>
+                    </button>
+                  ) : (
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-semibold text-slate-400">
+                        {favorite.name || formatTicker(favorite.symbol)}
+                      </div>
+                      <div className="mt-0.5 text-xs text-slate-500">제공 종료</div>
                     </div>
-                    <div className="mt-0.5 text-xs text-slate-500">{formatTicker(favorite.symbol)}</div>
-                  </button>
+                  )}
                   <button
                     type="button"
                     title="즐겨찾기 해제"

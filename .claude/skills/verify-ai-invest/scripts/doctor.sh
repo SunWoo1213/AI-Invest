@@ -23,7 +23,7 @@ ok "ports backend=$BACKEND_PORT frontend=$FRONTEND_PORT"
 
 curl -fsS "$BACKEND_URL/health" | grep -q "\"project\":\"$PROJECT_NAME\"" || fail "/health does not report $PROJECT_NAME"
 curl -fsS "$BACKEND_URL/db-check" >/dev/null || fail "/db-check failed"
-curl -fsS "$BACKEND_URL/api/market/prices" | grep -q '"NVDA"' || fail "price cache empty (demo warm-up not done)"
+curl -fsS "$BACKEND_URL/api/market/prices" | grep -q '"005930.KS"' || fail "price cache empty (demo warm-up not done)"
 ok "backend health, DB ($RUN_DIR/app.db), demo price cache"
 
 grep -q "hermetic backend" "$RUN_DIR/backend.log" || fail "backend did not pass the hermetic guard; see $RUN_DIR/backend.log"

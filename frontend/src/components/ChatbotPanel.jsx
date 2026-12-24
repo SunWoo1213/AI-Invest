@@ -4,7 +4,7 @@ import { Loader2, RotateCcw, Send, Trash2, X } from "lucide-react";
 import useChatStore from "../store/chatStore";
 import ChatMessageList from "./ChatMessageList";
 
-const SUGGESTIONS = ["삼성전자 보고서 보여줘", "오늘 환율 어디서 봐?", "미국 주식 TOP10 보여줘", "댓글은 어떻게 남겨?"];
+const SUGGESTIONS = ["삼성전자 보고서 보여줘", "오늘 환율 어디서 봐?", "한국 주식 TOP10 보여줘", "댓글은 어떻게 남겨?"];
 
 export default function ChatbotPanel({ chatContext, token, onClose, onAction }) {
   const [input, setInput] = useState("");
@@ -103,7 +103,7 @@ export default function ChatbotPanel({ chatContext, token, onClose, onAction }) 
           <input
             value={input}
             onChange={(event) => setInput(event.target.value)}
-            placeholder="예: 테슬라 리포트 보여줘"
+            placeholder="예: SK하이닉스 리포트 보여줘"
             disabled={isSending}
             className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 outline-none transition-colors focus:border-emerald-400 disabled:opacity-60"
           />

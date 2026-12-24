@@ -77,14 +77,14 @@ class FakeGraph:
 
 
 @pytest.fixture
-def cached_aapl(monkeypatch):
+def cached_samsung(monkeypatch):
     monkeypatch.setitem(
         market_cache,
         "prices",
         {
-            "us_top10": {
-                "AAPL": {
-                    "symbol": "AAPL",
+            "kr_top10": {
+                "005930.KS": {
+                    "symbol": "005930.KS",
                     "price": 200.0,
                     "change_pct": 1.25,
                 }
@@ -95,13 +95,13 @@ def cached_aapl(monkeypatch):
         market_cache,
         "news",
         {
-            "us_top10": {
-                "AAPL": {
-                    "symbol": "AAPL",
+            "kr_top10": {
+                "005930.KS": {
+                    "symbol": "005930.KS",
                     "items": [
                         {
-                            "title": "Apple expands services revenue",
-                            "link": "https://example.com/aapl-services",
+                            "title": "Samsung Electronics expands memory output",
+                            "link": "https://example.com/samsung-memory",
                             "source": "Example News",
                         }
                     ],
@@ -134,7 +134,7 @@ def cached_aapl(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_generate_report_saves_only_when_evaluator_passes(monkeypatch, cached_aapl):
+async def test_generate_report_saves_only_when_evaluator_passes(monkeypatch, cached_samsung):
     graph = FakeGraph(
         {
             "is_pass": True,
@@ -149,7 +149,7 @@ async def test_generate_report_saves_only_when_evaluator_passes(monkeypatch, cac
             "analysis_result": "draft",
             "final_report": "# final",
             "structured_facts": {
-                "analysis_framework": {"label": "US stock equity framework"},
+                "analysis_framework": {"label": "Korean stock local-market framework"},
                 "bull_factors": ["서비스 매출 성장"],
                 "bear_factors": ["밸류에이션 부담"],
                 "risk_factors": ["공급망 리스크"],
@@ -161,10 +161,10 @@ async def test_generate_report_saves_only_when_evaluator_passes(monkeypatch, cac
         }
     )
     monkeypatch.setattr(ai_service, "graph_app", graph)
-    asset = Asset(id=1, ticker="AAPL", name="AAPL", category=AssetCategory.STOCK_US)
+    asset = Asset(id=1, ticker="005930.KS", name="005930.KS", category=AssetCategory.STOCK_KR)
     db = FakeDbSession(asset=asset)
 
-    result = await ai_service.generate_report_for_ticker("AAPL", db)
+    result = await ai_service.generate_report_for_ticker("005930.KS", db)
 
     assert db.committed is True
     assert db.flushed is True
@@ -180,13 +180,13 @@ async def test_generate_report_saves_only_when_evaluator_passes(monkeypatch, cac
     assert db.added[0].metadata_json["quality_status"] == "pass"
     assert db.added[0].data_as_of.isoformat() == "2026-05-30T00:10:00"
     assert db.added[0].data_as_of.tzinfo is None
-    assert result["generation_metadata"]["analysis_framework"]["label"] == "US stock equity framework"
+    assert result["generation_metadata"]["analysis_framework"]["label"] == "Korean stock local-market framework"
     assert "공급망 리스크" in result["generation_metadata"]["risk_summary"]
     assert result["generation_metadata"]["role_outputs"]["bull_thesis"]["thesis"] == ["서비스 매출 성장"]
     assert graph.received_state["report_facts"]["price"]["value"] == 200.0
     assert graph.received_state["report_facts"]["requirements"]["required"]
-    assert graph.received_state["report_facts"]["analysis_framework"]["label"] == "US stock equity framework"
-    assert "market_cap" in graph.received_state["report_facts"]["missing_required_facts"]
+    assert graph.received_state["report_facts"]["analysis_framework"]["label"] == "Korean stock local-market framework"
+    assert "sector_or_local_context" in graph.received_state["report_facts"]["missing_required_facts"]
     assert graph.received_state["financial_facts"] == {}
     assert graph.received_state["bull_thesis"] == {}
     assert graph.received_state["format_check_pass"] is False
@@ -195,7 +195,7 @@ async def test_generate_report_saves_only_when_evaluator_passes(monkeypatch, cac
 
 
 @pytest.mark.asyncio
-async def test_generate_report_records_evaluator_skipped_metadata(monkeypatch, cached_aapl):
+async def test_generate_report_records_evaluator_skipped_metadata(monkeypatch, cached_samsung):
     monkeypatch.setattr(ai_service.settings, "ENABLE_REPORT_EVALUATOR", False)
     graph = FakeGraph(
         {
@@ -215,9 +215,9 @@ async def test_generate_report_records_evaluator_skipped_metadata(monkeypatch, c
         }
     )
     monkeypatch.setattr(ai_service, "graph_app", graph)
-    db = FakeDbSession(asset=Asset(id=1, ticker="AAPL", name="AAPL", category=AssetCategory.STOCK_US))
+    db = FakeDbSession(asset=Asset(id=1, ticker="005930.KS", name="005930.KS", category=AssetCategory.STOCK_KR))
 
-    result = await ai_service.generate_report_for_ticker("AAPL", db)
+    result = await ai_service.generate_report_for_ticker("005930.KS", db)
 
     assert db.committed is True
     assert result["generation_metadata"]["is_pass"] is True
@@ -229,17 +229,17 @@ async def test_generate_report_records_evaluator_skipped_metadata(monkeypatch, c
 
 
 @pytest.mark.asyncio
-async def test_generate_report_fills_missing_price_cache_before_failing(monkeypatch, cached_aapl):
-    monkeypatch.setitem(market_cache, "prices", {"us_top10": {}})
+async def test_generate_report_fills_missing_price_cache_before_failing(monkeypatch, cached_samsung):
+    monkeypatch.setitem(market_cache, "prices", {"kr_top10": {}})
 
     async def fake_ensure_price_cache_for_ticker(ticker):
-        assert ticker == "AAPL"
-        market_cache["prices"]["us_top10"]["AAPL"] = {
-            "symbol": "AAPL",
+        assert ticker == "005930.KS"
+        market_cache["prices"]["kr_top10"]["005930.KS"] = {
+            "symbol": "005930.KS",
             "price": 200.0,
             "change_pct": 1.25,
         }
-        return market_cache["prices"]["us_top10"]["AAPL"]
+        return market_cache["prices"]["kr_top10"]["005930.KS"]
 
     graph = FakeGraph(
         {
@@ -256,15 +256,15 @@ async def test_generate_report_fills_missing_price_cache_before_failing(monkeypa
 
     with pytest.raises(ai_service.ReportQualityError):
         await ai_service.generate_report_for_ticker(
-            "AAPL",
-            FakeDbSession(asset=Asset(id=1, ticker="AAPL", name="AAPL", category=AssetCategory.STOCK_US)),
+            "005930.KS",
+            FakeDbSession(asset=Asset(id=1, ticker="005930.KS", name="005930.KS", category=AssetCategory.STOCK_KR)),
         )
 
     assert graph.received_state["price_data"]["price"] == 200.0
 
 
 @pytest.mark.asyncio
-async def test_generate_report_rejects_failed_evaluation_without_saving(monkeypatch, cached_aapl):
+async def test_generate_report_rejects_failed_evaluation_without_saving(monkeypatch, cached_samsung):
     graph = FakeGraph(
         {
             "is_pass": False,
@@ -276,10 +276,10 @@ async def test_generate_report_rejects_failed_evaluation_without_saving(monkeypa
         }
     )
     monkeypatch.setattr(ai_service, "graph_app", graph)
-    db = FakeDbSession(asset=Asset(id=1, ticker="AAPL", name="AAPL", category=AssetCategory.STOCK_US))
+    db = FakeDbSession(asset=Asset(id=1, ticker="005930.KS", name="005930.KS", category=AssetCategory.STOCK_KR))
 
     with pytest.raises(ai_service.ReportQualityError) as exc_info:
-        await ai_service.generate_report_for_ticker("AAPL", db)
+        await ai_service.generate_report_for_ticker("005930.KS", db)
 
     assert "Unsupported numbers remain" in exc_info.value.feedback
     assert exc_info.value.revision_count == 3
@@ -293,9 +293,9 @@ async def test_generate_report_blocks_when_readiness_is_insufficient(monkeypatch
     monkeypatch.setitem(
         market_cache,
         "prices",
-        {"us_top10": {"AAPL": {"symbol": "AAPL", "price": 0, "change_pct": 0}}},
+        {"kr_top10": {"005930.KS": {"symbol": "005930.KS", "price": 0, "change_pct": 0}}},
     )
-    monkeypatch.setitem(market_cache, "news", {"us_top10": {"AAPL": {"symbol": "AAPL", "items": []}}})
+    monkeypatch.setitem(market_cache, "news", {"kr_top10": {"005930.KS": {"symbol": "005930.KS", "items": []}}})
     monkeypatch.setitem(
         market_cache,
         "last_updated",
@@ -310,7 +310,7 @@ async def test_generate_report_blocks_when_readiness_is_insufficient(monkeypatch
     monkeypatch.setattr(ai_service, "graph_app", graph)
 
     with pytest.raises(ai_service.ReportReadinessError) as exc_info:
-        await ai_service.generate_report_for_ticker("AAPL", FakeDbSession())
+        await ai_service.generate_report_for_ticker("005930.KS", FakeDbSession())
 
     assert exc_info.value.metadata["quality_status"] == "blocked"
     assert graph.received_state is None
@@ -1006,7 +1006,7 @@ def test_number_gate_ignores_date_and_time_expressions():
 
 
 @pytest.mark.asyncio
-async def test_generate_report_saves_via_numeric_sanitization_fallback(monkeypatch, cached_aapl):
+async def test_generate_report_saves_via_numeric_sanitization_fallback(monkeypatch, cached_samsung):
     clean_sections = (
         "## 1. 핵심 요약\n200달러 수준에서 거래되고 있습니다.\n"
         "## 2. 데이터 기준 시각과 한계\n데이터 기준 시각을 명시합니다.\n"
@@ -1047,10 +1047,10 @@ async def test_generate_report_saves_via_numeric_sanitization_fallback(monkeypat
         }
     )
     monkeypatch.setattr(ai_service, "graph_app", graph)
-    asset = Asset(id=1, ticker="AAPL", name="AAPL", category=AssetCategory.STOCK_US)
+    asset = Asset(id=1, ticker="005930.KS", name="005930.KS", category=AssetCategory.STOCK_KR)
     db = FakeDbSession(asset=asset)
 
-    result = await ai_service.generate_report_for_ticker("AAPL", db)
+    result = await ai_service.generate_report_for_ticker("005930.KS", db)
 
     assert db.committed is True
     saved = db.added[0]
@@ -1064,7 +1064,7 @@ async def test_generate_report_saves_via_numeric_sanitization_fallback(monkeypat
 
 
 @pytest.mark.asyncio
-async def test_numeric_sanitization_fallback_skips_when_format_failed(monkeypatch, cached_aapl):
+async def test_numeric_sanitization_fallback_skips_when_format_failed(monkeypatch, cached_samsung):
     # 포맷이 통과하지 못한 실패는 숫자 정제로 살릴 수 없으므로 미저장 경로를 유지한다.
     graph = FakeGraph(
         {
@@ -1080,10 +1080,10 @@ async def test_numeric_sanitization_fallback_skips_when_format_failed(monkeypatc
         }
     )
     monkeypatch.setattr(ai_service, "graph_app", graph)
-    db = FakeDbSession(asset=Asset(id=1, ticker="AAPL", name="AAPL", category=AssetCategory.STOCK_US))
+    db = FakeDbSession(asset=Asset(id=1, ticker="005930.KS", name="005930.KS", category=AssetCategory.STOCK_KR))
 
     with pytest.raises(ai_service.ReportQualityError):
-        await ai_service.generate_report_for_ticker("AAPL", db)
+        await ai_service.generate_report_for_ticker("005930.KS", db)
 
     assert db.added == []
     assert db.committed is False

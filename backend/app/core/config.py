@@ -105,7 +105,7 @@ class Settings(BaseSettings):
     MARKET_PRICES_REFRESH_MINUTES: int = 5
     MARKET_NEWS_REFRESH_MINUTES: int = 60
     MARKET_LATEST_CONTEXT_TTL_MINUTES: int = 10
-    MARKET_LIVE_TICKERS: str = "DGS10,XAU,BTC-USD,NVDA,005930.KS,^GSPC,^IXIC,KRW=X,^KS11"
+    MARKET_LIVE_TICKERS: str = "DGS10,XAU,BTC-USD,005930.KS,KRW=X,^KS11,^KQ11,KTB_10Y"
 
     # Per-asset fetch timeout for warm-up/scheduler collection (seconds).
     # Higher values let a serialized provider queue drain within one run. The KR
@@ -134,7 +134,7 @@ class Settings(BaseSettings):
     REPORT_SCHEDULER_STARTUP_DELAY_SECONDS: int = 60
     REPORT_SCHEDULER_MAX_REPORTS_PER_RUN: int = 5
     REPORT_SCHEDULER_ASSET_COOLDOWN_HOURS: int = 6
-    REPORT_SCHEDULER_TARGET_TICKERS: str = "DGS10,XAU,BTC-USD,NVDA,005930.KS"
+    REPORT_SCHEDULER_TARGET_TICKERS: str = "DGS10,XAU,BTC-USD,005930.KS"
     ENABLE_REPORT_EVALUATOR: bool = True
     # 품질 게이트(포맷/숫자/정성/평가) 실패 시 writer 재작성 최대 횟수.
     # 이 값에 도달하면 그래프가 END로 빠진다(이후 숫자 정제 폴백 저장 시도).

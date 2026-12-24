@@ -108,7 +108,7 @@ FastAPI 앱을 조립하고 lifespan에서 다음을 수행한다.
 | `/api/billing/toss/billing-key` | POST | 필요 | **Toss 빌링키 최종화 — 현재 HTTP 501 NOT_IMPLEMENTED 반환(미구현)** |
 | `/api/billing/cancel` | POST | 필요 | 구독 취소(기간 말 예약) |
 | `/api/billing/webhook` | POST | 서명/검증 | 결제 웹훅 수신·기록 |
-| `/api/market/catalog` | GET | 불필요 | 자산 목록 파일의 묶음과 화면에 보이는(`listed`) 자산. 화면이 쓰는 메뉴 이름·묶음 제목·표시 이름·스냅샷 카드를 함께 준다. 보이는 자산이 하나도 없는 묶음은 빠진다 (2026-12-22, PR 1-B, 1-C) |
+| `/api/market/catalog` | GET | 불필요 | 자산 목록 파일의 묶음과 서비스가 제공하는(`listed = true`) 자산. 화면이 쓰는 메뉴 이름·묶음 제목·표시 이름·스냅샷 카드를 함께 준다. 제공 자산이 하나도 없는 묶음은 빠진다 (2026-12-22, PR 1-B, 1-C) |
 | `/api/community/{asset_id}/comments` | GET/POST | 조회 무, 작성 필요 | 댓글 (작성은 profile_complete 필요) |
 | `/api/community/comments/{id}/like` | POST | 필요 | 좋아요 토글 |
 | `/api/community/comments/{id}/report` | POST | 필요 | 신고 (임계치 초과 시 자동 삭제) |
@@ -122,15 +122,17 @@ FastAPI 앱을 조립하고 lifespan에서 다음을 수행한다.
 | `/api/chat/message` | POST | 필요 | 챗봇 메시지 (require_chatbot_access) |
 | `/api/reports/{ticker}` | GET | 필요 | 저장된 AI 리포트 조회 (require_report_access) |
 
-권한 의존성 — [backend/app/api/deps.py](../../backend/app/api/deps.py): `get_current_user`, `get_optional_current_user`, `get_current_entitlements`, `require_report_access`(PLUS+), `require_chatbot_access`(PRO+).
+**제공하지 않는 자산** (PR 1-D): 목록 파일에서 지운 자산(미국 주식 10종, `^GSPC`, `^IXIC`, `XAG`)과 숨긴 자산(`listed = false`, 지금은 `XAU`)은 DB 행이 남아 있어도 어느 길로도 닿지 않는다. 종목을 받는 라우트(`/api/reports`, `/api/market/latest-context`, `/api/market/history`)는 `deps.provided_asset`이 404 `제공하지 않는 자산입니다`로 막고, 댓글 라우트는 종목 코드·행 번호·댓글 번호에서 같은 확인을 한다(`community.py`의 `_provided_entry`, `_get_comment_or_404`). 즐겨찾기 추가는 400, 즐겨찾기 목록은 `provided: false`로 표시한다. 가격·뉴스·챗봇·요약 알림·리포트 만들기도 제공 자산만 본다. 기준은 `CATALOG.get`/`find` 한 곳이다.
+
+권한 의존성 — [backend/app/api/deps.py](../../backend/app/api/deps.py): `get_current_user`, `get_optional_current_user`, `get_current_entitlements`, `require_report_access`(PLUS+), `require_chatbot_access`(PRO+), `provided_asset`(제공하는 자산인지, PR 1-D).
 
 ### 3.3 서비스 계층 — [backend/app/services/](../../backend/app/services/)
 
 | 영역 | 파일 | 역할 |
 |------|------|------|
-| 자산 목록 | [asset_catalog.py](../../backend/app/services/asset_catalog.py), 자료 [assets.toml](../../backend/app/catalog/assets.toml) | 서비스가 아는 자산 34종과 묶음 6개의 유일한 목록. 앱이 켜질 때 읽어 검사한다. `assets` 행을 만드는 유일한 함수 `get_or_create_asset`(목록에 없는 종목은 만들지 않는다) |
+| 자산 목록 | [asset_catalog.py](../../backend/app/services/asset_catalog.py), 자료 [assets.toml](../../backend/app/catalog/assets.toml) | 서비스가 아는 자산 21종(제공 20종, 숨김 `XAU`)과 묶음 5개의 유일한 목록. 앱이 켜질 때 읽어 검사한다. `provided`, `get`, `find`, `in_group_order`는 제공 자산만 본다. `assets` 행을 만드는 유일한 함수 `get_or_create_asset`(제공하지 않는 종목은 만들지 않는다) |
 | 시장 데이터 | [market_service.py](../../backend/app/services/market_service.py) | 가격/뉴스 수집·캐싱, 자산 상세 컨텍스트. 수집할 자산과 묶음은 자산 목록에서 만든다 |
-| 가격 프로바이더 | [price_providers.py](../../backend/app/services/price_providers.py) | Finnhub/FMP/Coingecko/Stooq/DATA.GO.KR 통합 |
+| 가격 프로바이더 | [price_providers.py](../../backend/app/services/price_providers.py) | FMP(금)/Coingecko/Stooq/DATA.GO.KR 통합. 미국 주식(Finnhub)과 FRED 지수 경로는 PR 1-D에서 지웠다 |
 | 거시경제 | [macro_service.py](../../backend/app/services/macro_service.py) | 한/미 채권(ECOS, FRED), 상품 데이터 |
 | 외부 API | [external_api_service.py](../../backend/app/services/external_api_service.py) | FMP 재무, Finnhub 뉴스, Coingecko 정규화 |
 | AI 리포트 | [ai_service.py](../../backend/app/services/ai_service.py) | 스케줄 리포트 생성, LangGraph 호출, 품질 검사 |
@@ -285,11 +287,12 @@ Login.jsx (Google GSI) → credential → POST /api/auth/google
 
 ### 5.2 시장 데이터
 ```
-assets.toml → asset_catalog.CATALOG (앱이 켜질 때 검사) → market_service의 묶음, chat_tools의 이름·별명, ai_service·community의 행 만들기
+assets.toml → asset_catalog.CATALOG (앱이 켜질 때 검사) → 제공 자산만: market_service의 묶음, chat_tools의 이름·별명, ai_service·community의 행 만들기, deps.provided_asset의 입구 검사
 APScheduler → market_service.update_prices_task/update_news_task → price_providers (외부 API)
   → core/cache.market_cache (인메모리)
   → GET /api/market/prices · /news · /history → 프론트 Home/CategoryView/AssetDetail (가격은 종목 코드로 찾는다)
-GET /api/market/catalog → 프론트 catalogStore (앱이 켜질 때 한 번) → 메뉴·묶음 화면·첫 화면 카드·스냅샷·상세·즐겨찾기 검색이 무엇을 보일지
+GET /api/market/catalog → 프론트 catalogStore (앱이 켜질 때 한 번) → 메뉴·묶음 화면·첫 화면 카드(KOSPI, KOSDAQ, 원/달러, 국고채 10년)·스냅샷·상세·즐겨찾기 검색이 무엇을 보일지
+  목록에 없는 종목: 상세·스냅샷은 "제공하지 않는 자산입니다.", 즐겨찾기는 "제공 종료" (PR 1-D)
 ```
 
 ### 5.3 AI 리포트 (읽기 전용 소비)
@@ -380,3 +383,4 @@ npm run dev
 - 2026-12-18: 함수 단위 상세 분석과 개선 우선순위는 별도 문서 [FUNCTION_LEVEL_ANALYSIS.md](FUNCTION_LEVEL_ANALYSIS.md)로 분리. (변경 기록: [function-level-structure-analysis-2026-12-18.md](../harness/records/project/function-level-structure-analysis-2026-12-18.md))
 - 2026-12-18: P0 보안 수정 반영 — Telegram 연결 순서(§3.9), 결제 provider 미설정 시 503(§5.4). (변경 기록: [p0-security-hotfix-implementation-2026-12-18.md](../harness/records/project/p0-security-hotfix-implementation-2026-12-18.md))
 - 2026-12-19: 옛 하네스 규칙 문서와 명령·에이전트를 삭제하고 CLAUDE.md를 최소판으로 교체. (변경 기록: [harness-policy-removal-2026-12-19.md](../harness/records/project/harness-policy-removal-2026-12-19.md))
+- 2026-12-24: 미국 주식·미국 지수·은 13종을 목록에서 지우고 금을 숨김. 제공하지 않는 자산의 입구 검사(§3.2), 자산 목록 개수(§3.3), 시장 데이터 흐름(§5.2) 갱신 (PR 1-D, 브랜치 `refactor/stage1-d-retire-us-assets`)
