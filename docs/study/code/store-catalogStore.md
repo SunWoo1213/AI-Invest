@@ -36,12 +36,12 @@ GET /api/market/catalog
 {
   "groups": [
     {"key": "macro", "label": "주요 지수·환율", "order": 1, "menu": null, "title": "주요 지표/환율"},
-    {"key": "us_top10", "label": "미국 주식 TOP10", "order": 2, "menu": "미국 주식", "title": "US TOP 10"}
+    {"key": "kr_top10", "label": "한국 주식 TOP10", "order": 2, "menu": "한국 주식", "title": "KR TOP 10"}
   ],
   "assets": [
-    {"ticker": "^GSPC", "name": "S&P 500", "label": "S&P 500", "group": "macro", "order": 1, "home": 1,
-     "snapshot": {"group": "us_top10", "title": "미국 주식 대쉬보드", "description": "S&P 500과 함께 미국 대형주 흐름을 확인합니다."}},
-    {"ticker": "KRW=X", "name": "원/달러 환율", "label": "USDKRW", "group": "macro", "order": 5, "home": 3,
+    {"ticker": "^KS11", "name": "KOSPI", "label": "KOSPI", "group": "macro", "order": 1, "home": 1,
+     "snapshot": {"group": "kr_top10", "title": "한국 주식 대쉬보드", "description": "KOSPI와 함께 국내 대표 종목 흐름을 확인합니다."}},
+    {"ticker": "KRW=X", "name": "원/달러 환율", "label": "USDKRW", "group": "macro", "order": 3, "home": 3,
      "display_name": "USD/KRW", "snapshot": {"group": "macro", "title": "주요 지수·환율 대쉬보드", "description": "..."}},
     {"ticker": "005930.KS", "name": "삼성전자", "label": "Samsung Electronics", "group": "kr_top10", "order": 1, "home": 0}
   ]
@@ -57,11 +57,11 @@ GET /api/market/catalog
 | `display_name` | 자산 | 화면에 보일 이름. **영어 이름표(`label`)와 다를 때만 온다** | 묶음 화면, 상세, 스냅샷, 즐겨찾기 |
 | `snapshot` | 자산 | 스냅샷 화면(`/market/<ticker>`) 아래 카드: 갈 묶음, 제목, 설명. 없으면 "전체 자산 대쉬보드" 카드 | `MarketSnapshot.jsx` |
 
-그리고 **보이는 자산이 하나도 없는 묶음은 `groups`에서 빠진다**(`main.py:404-408`). 미국 주식 열 개를 모두 `listed = false`로 하면 "미국 주식" 메뉴도 따로 고치지 않아도 사라진다.
+그리고 **보이는 자산이 하나도 없는 묶음은 `groups`에서 빠진다**(`main.py:399-403`). PR 1-D에서 금을 `listed = false`로 하자 금 하나뿐인 "원자재" 메뉴가 따로 고치지 않아도 사라졌다(검증 스크린샷으로 확인).
 
-**왜 `display_name`은 다를 때만 오나.** 이미 있는 테스트(`test_asset_catalog.py:228-235`)가 삼성전자의 응답을 칸 여섯 개 그대로 비교한다. 이 PR은 기존 테스트를 고치지 않기로 했으므로, 모든 자산에 새 칸을 붙이면 그 테스트가 깨진다. 그래서 "없으면 `label`과 같다"는 규칙을 두고, 프론트가 받는 순간 한 번 채운다(아래 2절의 `toEntry`).
+**왜 `display_name`은 다를 때만 오나.** 이미 있는 테스트(`test_asset_catalog.py:253-260`)가 삼성전자의 응답을 칸 여섯 개 그대로 비교한다. 이 PR은 기존 테스트를 고치지 않기로 했으므로, 모든 자산에 새 칸을 붙이면 그 테스트가 깨진다. 그래서 "없으면 `label`과 같다"는 규칙을 두고, 프론트가 받는 순간 한 번 채운다(아래 2절의 `toEntry`).
 
-**왜 첫 화면 카드의 제목은 `name`인가.** 예전 카드 제목은 `S&P 500`, `Nasdaq100`, `원/달러 환율`, `KOSPI`였다. 목록의 `name`이 정확히 이 넷이다. 새 칸을 만들지 않았다.
+**왜 첫 화면 카드의 제목은 `name`인가.** PR 1-C 당시 카드 제목은 `S&P 500`, `Nasdaq100`, `원/달러 환율`, `KOSPI`였고 목록의 `name`이 정확히 이 넷이었다. 새 칸을 만들지 않았다. PR 1-D에서 카드는 `KOSPI`, `KOSDAQ`, `원/달러 환율`, `한국 10년물 국고채`가 되었다. 바꾼 것은 `home` 숫자뿐이다.
 
 **버린 대안.**
 
@@ -179,16 +179,16 @@ export const pricesByTicker = (payload) =>
 | `Home.jsx:15-20, 68-72` | 카드 넷을 적은 배열, 가격은 `macro` 묶음에서 이름표로 | `home`이 0이 아닌 자산을 `home` 순서로. 가격은 종목 코드로 |
 | `CategoryView.jsx:18-46` | 가격 응답의 그 묶음을 그대로 | **목록의 그 묶음 자산** 가운데 가격이 있는 것. 정렬(시가총액 큰 순)은 같다 |
 | `MarketSnapshot.jsx:11-26, 39-41` | 지수 넷의 카드 표 | 자산의 `snapshot`이 있으면 그것, 없으면 예전과 같은 "전체 자산 대쉬보드" 카드 |
-| `AssetDetail.jsx:28-29, 283, 346` | 가격 응답에서 찾은 묶음, 못 찾으면 `"us_top10"` | 목록의 `asset.group` |
-| `MyPage.jsx:52-53, 113-116` | 가격 응답 전체를 펴서 검색 목록, 실패하면 `ASSET_NAMES` 전체 | 목록의 자산. 가격 요청은 이제 마이페이지에서 보내지 않는다 |
+| `AssetDetail.jsx:28-29, 300, 363` | 가격 응답에서 찾은 묶음, 못 찾으면 `"us_top10"` | 목록의 `asset.group` |
+| `MyPage.jsx:52-54, 114-117` | 가격 응답 전체를 펴서 검색 목록, 실패하면 `ASSET_NAMES` 전체 | 목록의 자산. 가격 요청은 이제 마이페이지에서 보내지 않는다 |
 
-**목록에 없는 종목의 상세와 스냅샷.** 상세(`/detail/<ticker>`)와 스냅샷(`/market/<ticker>`)은 가격이 있어도 목록에 없으면 "시세 데이터가 없습니다"를 보인다(`AssetDetail.jsx:271`, `MarketSnapshot.jsx:74`). 이름과 묶음을 목록에서 가져오므로, 목록에 없으면 보일 이름도 서식(통화 기호)을 정할 묶음도 없다. 지금 목록의 34종은 모두 보이므로 화면은 같다. PR 1-D가 이 자리의 문구를 "제공하지 않는 자산입니다"로 바꾼다(설계서 3.2절).
+**목록에 없는 종목의 상세와 스냅샷.** PR 1-C에서는 상세(`/detail/<ticker>`)와 스냅샷(`/market/<ticker>`)이 목록에 없는 종목에 "시세 데이터가 없습니다"를 보였다. 이름과 묶음을 목록에서 가져오므로, 목록에 없으면 보일 이름도 서식(통화 기호)을 정할 묶음도 없다. PR 1-D에서 이 자리의 문구를 "제공하지 않는 자산입니다."로 바꿨다(`AssetDetail.jsx:276-282`, `MarketSnapshot.jsx:74-80`, 설계서 3.2절). 목록 요청이 실패했을 때(`status === "failed"`)만 예전 문구를 둔다. 상세 화면은 목록에 없는 종목의 리포트, 댓글, 최신 소식을 요청하지도 않는다(`AssetDetail.jsx:72`, `:97`). 자세한 것은 `docs/study/code/api-deps.md`.
 
 **일부러 바꾸지 않은 것: 표시 형식.** 설계서 3.6절과 검토 S1에 따라 가격의 서식은 그대로다.
 
 - `assetCategories.js`의 `getUiCategory`는 그대로 묶음 열쇠와 종목 코드로 서식 분류를 정한다. 그래서 한국 주식에 ₩가 없고, 코스닥(`^KQ11`)은 미국 주식 서식이다.
-- 원/달러(`KRW=X`)의 등락을 숨기는 조건(`CategoryView.jsx:62`, `AssetDetail.jsx:278`, `MarketSnapshot.jsx:68`)은 그대로 종목 코드를 본다. 첫 화면만 예전에 카드마다 적던 `hideChange` 대신 서식 분류가 `FX`인지를 본다. `FX`로 분류되는 자산은 `KRW=X` 하나라서 결과가 같다.
-- 스냅샷의 서식 분류: 예전 표에 있던 넷은 `getUiCategory`로 구한 값이 예전 값과 같다. 표에 없던 종목은 예전처럼 `US_STOCK`이다(`FALLBACK_META`).
+- 원/달러(`KRW=X`)의 등락을 숨기는 조건(`CategoryView.jsx:62`, `AssetDetail.jsx:295`, `MarketSnapshot.jsx:68`)은 그대로 종목 코드를 본다. 첫 화면만 예전에 카드마다 적던 `hideChange` 대신 서식 분류가 `FX`인지를 본다. `FX`로 분류되는 자산은 `KRW=X` 하나라서 결과가 같다.
+- 스냅샷의 서식 분류: 예전 표에 있던 넷은 `getUiCategory`로 구한 값이 예전 값과 같다. 표에 없던 종목은 예전처럼 `US_STOCK`이다(`FALLBACK_META`). PR 1-D에서 국고채 10년이 첫 화면 카드가 되면서 이것이 드러났다. 스냅샷 카드가 없으면 `/market/KTB_10Y`가 금리를 `%` 없이 `3.48`로 그렸다. 서식 규칙은 고치지 않고 `KTB_10Y`와 `^KQ11`에 `snapshot`을 적어(`assets.toml:63`, `:236`) 분류가 `getUiCategory`에서 오게 했다. 이제 `3.448%`로 보인다.
 
 ## 확인한 것
 
@@ -206,15 +206,15 @@ export const pricesByTicker = (payload) =>
 
 ## 알려진 한계
 
-- 첫 화면의 "세계 주요 글로벌 뉴스"는 `/api/market/news`를 그대로 보인다. 이 응답은 목록에 없는 자산의 뉴스도 담는다. S&P 500을 숨겨도 그 뉴스 한 줄은 남았다(돌려 봄). PR 1-D에서 다룬다.
-- 목록에 없는 종목의 즐겨찾기는 이름 대신 종목 코드를 보인다. 예전에는 `ASSET_NAMES`에 있던 옛 종목(예: `SOL-USD` → `Solana`)의 이름을 보였다.
-- 쓰이지 않는 컴포넌트 `PriceCard.jsx`, `TickerChips.jsx`는 예전 모양(`resolveAssetName(티커, 대체 이름)`)으로 부른다. 어디서도 import하지 않아서 빌드에 들어가지 않는다. 지우려면 승인이 필요하다.
+- (PR 1-D에서 풀림) 첫 화면의 "세계 주요 글로벌 뉴스"는 `/api/market/news`를 그대로 보인다. PR 1-C에서는 이 응답이 목록에 없는 자산의 뉴스도 담아서, S&P 500을 숨겨도 그 뉴스 한 줄이 남았다. PR 1-D에서 뉴스를 모을 종목을 제공 자산으로 좁혀(`market_service.py:158-168`) 지운 자산과 숨긴 자산의 뉴스가 나오지 않는다(검증 스크린샷으로 확인).
+- 목록에 없는 종목의 즐겨찾기는 PR 1-D부터 저장된 이름(`favorite.name`, 없으면 종목 코드)과 "제공 종료" 표시로 보인다. 상세로 가는 링크는 없고 지우기 단추는 있다(`MyPage.jsx:595-604`, `CategoryView.jsx:149-171`).
+- 쓰이지 않는 컴포넌트 `PriceCard.jsx`, `TickerChips.jsx`, `SparklineChart.jsx`는 예전 모양(`resolveAssetName(티커, 대체 이름)`)으로 부른다. 어디서도 import하지 않아서 빌드에 들어가지 않는다. 지우려면 승인이 필요하다.
 - 목록 요청이 실패하면 다시 시도하지 않는다. 새로 고쳐야 한다.
 - 프론트에는 테스트가 없다. 확인은 스크린샷 비교에 기댄다.
 
 ## 고칠 때 볼 것
 
-- 자산을 숨길 때: `assets.toml`의 `listed = false` 한 줄. 프론트는 고치지 않는다.
+- 자산을 숨길 때: `assets.toml`의 `listed = false` 한 줄. 프론트는 고치지 않는다. 숨긴 자산은 화면뿐 아니라 가격, 뉴스, 챗봇, 모든 API에서 빠진다(PR 1-D).
 - 첫 화면 카드를 바꿀 때: `home` 숫자. 그 자산의 스냅샷 카드가 필요하면 `snapshot = { group, title, description }`을 적는다. 없으면 "전체 자산 대쉬보드" 카드가 나온다.
 - 묶음을 메뉴에서 뺄 때: 그 묶음의 `menu`를 지운다.
 - 표시 이름이 영어 이름표와 다를 때만 `display_name`을 적는다.
@@ -233,20 +233,20 @@ export const pricesByTicker = (payload) =>
 2. `catalogStore`의 처음 `status`를 `"idle"`로 두면 첫 화면은 처음 그려질 때 무엇을 보이나?
 3. `useCatalogStore((state) => state.assets.filter((asset) => asset.home))`라고 쓰면 무슨 일이 생기나?
 4. 빌드할 때 목록을 넣는 방식에서, 백엔드만 다시 배포해 자산 하나를 숨기면 화면은 어떻게 되나?
-5. 미국 주식 열 개를 모두 숨기면 메뉴의 "미국 주식"은 왜 사라지나? 어디서 정하나?
+5. 금을 숨기면 메뉴의 "원자재"는 왜 사라지나? 어디서 정하나? `/category/commodities`를 주소로 직접 열면 무엇이 보이나?
 
 ## 읽는 순서
 
-1. `backend/app/catalog/assets.toml:1-42`: 묶음 여섯과 `menu`, `title`
-2. `backend/app/catalog/assets.toml:44-107`: 지수와 원/달러의 `home`, `display_name`, `snapshot`
+1. `backend/app/catalog/assets.toml:1-37`: 묶음 다섯과 `menu`, `title`
+2. `backend/app/catalog/assets.toml:39-78`: 지수와 원/달러의 `home`, `display_name`, `snapshot`
 3. `backend/app/services/asset_catalog.py:25-52`: 새 칸의 모델, `:75-77` 검사
-4. `backend/app/main.py:381-408`: 목록 API
+4. `backend/app/main.py:380-404`: 목록 API
 5. `frontend/src/store/catalogStore.js`: 받아 두기
 6. `frontend/src/utils/constants.js`: 이름 찾기, 가격 펴기
 7. `frontend/src/App.jsx:35-39`, `frontend/src/components/Header.jsx:12-18`
 8. `frontend/src/pages/Home.jsx:15-20, 60-72`
 9. `frontend/src/pages/CategoryView.jsx:18-48`
 10. `frontend/src/pages/MarketSnapshot.jsx:11-26, 39-74`
-11. `frontend/src/pages/AssetDetail.jsx:28-29, 98, 267-283`
-12. `frontend/src/pages/MyPage.jsx:52-53, 113-116`
+11. `frontend/src/pages/AssetDetail.jsx:28-29, 68-72, 97, 272-290`
+12. `frontend/src/pages/MyPage.jsx:52-54, 114-117, 588-615`
 13. `backend/tests/test_asset_catalog_screen_fields.py`: 새 칸의 테스트. 설명은 `docs/study/tests/test_asset_catalog_screen_fields.md`
