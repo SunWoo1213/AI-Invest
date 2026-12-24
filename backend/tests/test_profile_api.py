@@ -55,7 +55,7 @@ async def test_comment_create_requires_confirmed_nickname():
     engine, Session = await create_test_sessionmaker()
     async with Session() as db:
         db.add(User(email="profile@example.com", nickname="profile"))
-        db.add(Asset(ticker="NVDA", name="NVIDIA", category=AssetCategory.STOCK_US))
+        db.add(Asset(ticker="000660.KS", name="SK hynix", category=AssetCategory.STOCK_KR))
         await db.commit()
 
     async def override_db():
@@ -81,12 +81,12 @@ async def test_comment_create_requires_confirmed_nickname():
 
     try:
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-            response = await client.post("/api/community/NVDA/comments", json={"content": "hello"})
+            response = await client.post("/api/community/000660.KS/comments", json={"content": "hello"})
             assert response.status_code == 403
             assert response.json()["detail"]["code"] == "NICKNAME_REQUIRED"
 
             app.dependency_overrides[community.get_current_user] = override_current_user_confirmed
-            response = await client.post("/api/community/NVDA/comments", json={"content": "hello"})
+            response = await client.post("/api/community/000660.KS/comments", json={"content": "hello"})
             assert response.status_code == 200
     finally:
         await engine.dispose()

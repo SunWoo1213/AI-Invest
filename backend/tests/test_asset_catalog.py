@@ -51,8 +51,22 @@ def test_shipped_catalogue_loads_with_every_current_asset():
     with CATALOG_PATH.open("rb") as file:
         raw = tomllib.load(file)
 
-    assert len(CATALOG.assets) == len(raw["assets"]) == 34
-    assert [group.key for group in CATALOG.groups] == ["macro", "us_top10", "kr_top10", "bonds", "commodities", "cryptos"]
+    assert len(CATALOG.assets) == len(raw["assets"]) == 21
+    assert [group.key for group in CATALOG.groups] == ["macro", "kr_top10", "bonds", "commodities", "cryptos"]
+    assert [asset.ticker for asset in CATALOG.assets if not asset.listed] == ["XAU"]
+    assert len(CATALOG.provided) == 20
+    assert [group.key for group in CATALOG.provided_groups()] == ["macro", "kr_top10", "bonds", "cryptos"]
+
+
+RETIRED = ["AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "BRK-B", "LLY", "AVGO", "TSLA", "^GSPC", "^IXIC", "XAG"]
+
+
+def test_retired_and_hidden_tickers_are_not_found_by_ticker_or_label():
+    for ticker in [*RETIRED, "XAU"]:
+        assert CATALOG.get(ticker) is None
+        assert CATALOG.find(ticker) is None
+    assert CATALOG.find("Gold") is None
+    assert {asset.ticker for asset in CATALOG.assets}.isdisjoint(RETIRED)
 
 
 @pytest.mark.parametrize(
@@ -111,15 +125,26 @@ async def test_row_is_created_only_for_a_catalogue_ticker_with_catalogue_name_an
 async def test_existing_row_is_returned_unchanged(sessionmaker_on_file):
     _, Session = sessionmaker_on_file
     async with Session() as db:
-        db.add(Asset(ticker="NVDA", name="NVIDIA", category=AssetCategory.STOCK_US))
+        db.add(Asset(ticker="000660.KS", name="old name", category=AssetCategory.STOCK_KR))
         await db.commit()
 
     async with Session() as db:
-        asset = await get_or_create_asset(db, "NVDA")
+        asset = await get_or_create_asset(db, "000660.KS")
         await db.commit()
 
-    assert asset.name == "NVIDIA"
-    assert await asset_rows(Session) == [("NVDA", "NVIDIA", AssetCategory.STOCK_US)]
+    assert asset.name == "old name"
+    assert await asset_rows(Session) == [("000660.KS", "old name", AssetCategory.STOCK_KR)]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("ticker", ["NVDA", "XAU"])
+async def test_no_row_is_created_for_a_retired_or_hidden_ticker(sessionmaker_on_file, ticker):
+    _, Session = sessionmaker_on_file
+    async with Session() as db:
+        assert await get_or_create_asset(db, ticker) is None
+        await db.commit()
+
+    assert await asset_rows(Session) == []
 
 
 @pytest.mark.asyncio
@@ -222,8 +247,8 @@ async def test_catalog_endpoint_returns_groups_and_listed_assets_without_login()
 
     assert response.status_code == 200
     body = response.json()
-    assert [group["key"] for group in body["groups"]] == [group.key for group in CATALOG.groups]
-    assert {asset["ticker"] for asset in body["assets"]} == {asset.ticker for asset in CATALOG.assets}
+    assert [group["key"] for group in body["groups"]] == [group.key for group in CATALOG.provided_groups()]
+    assert {asset["ticker"] for asset in body["assets"]} == {asset.ticker for asset in CATALOG.provided}
     samsung = next(asset for asset in body["assets"] if asset["ticker"] == "005930.KS")
     assert samsung == {
         "ticker": "005930.KS",
@@ -234,7 +259,7 @@ async def test_catalog_endpoint_returns_groups_and_listed_assets_without_login()
         "home": 0,
     }
     home = sorted((asset for asset in body["assets"] if asset["home"]), key=lambda asset: asset["home"])
-    assert [asset["label"] for asset in home] == ["S&P 500", "Nasdaq100", "USDKRW", "KOSPI"]
+    assert [asset["ticker"] for asset in home] == ["^KS11", "^KQ11", "KRW=X", "KTB_10Y"]
 
 
 @pytest.mark.asyncio
@@ -257,6 +282,6 @@ async def test_price_response_covers_exactly_the_catalogue(monkeypatch):
     await market_service.update_prices_task()
 
     prices = market_cache["prices"]
-    assert list(prices) == [group.key for group in CATALOG.groups]
+    assert list(prices) == [group.key for group in CATALOG.provided_groups()]
     served = [(group, label, payload["symbol"]) for group, items in prices.items() for label, payload in items.items()]
-    assert sorted(served) == sorted((asset.group, asset.label, asset.ticker) for asset in CATALOG.assets)
+    assert sorted(served) == sorted((asset.group, asset.label, asset.ticker) for asset in CATALOG.provided)

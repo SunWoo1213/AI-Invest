@@ -58,8 +58,8 @@ async def test_import_local_favorites_merges_by_ticker():
                 "/api/favorites/import-local",
                 json={
                     "favorites": [
-                        {"symbol": "NVDA", "name": "NVIDIA", "categoryKey": "us_top10"},
-                        {"symbol": "NVDA", "name": "NVIDIA Corp", "categoryKey": "us_top10"},
+                        {"symbol": "000660.KS", "name": "SK하이닉스", "categoryKey": "kr_top10"},
+                        {"symbol": "000660.KS", "name": "SK hynix", "categoryKey": "kr_top10"},
                         {"symbol": "BTC-USD", "name": "Bitcoin", "categoryKey": "cryptos"},
                     ]
                 },
@@ -68,7 +68,7 @@ async def test_import_local_favorites_merges_by_ticker():
         assert response.status_code == 200
         payload = response.json()
         assert len(payload) == 2
-        assert {item["symbol"] for item in payload} == {"NVDA", "BTC-USD"}
-        assert next(item for item in payload if item["symbol"] == "NVDA")["name"] == "NVIDIA Corp"
+        assert {item["symbol"] for item in payload} == {"000660.KS", "BTC-USD"}
+        assert next(item for item in payload if item["symbol"] == "000660.KS")["name"] == "SK hynix"
     finally:
         await engine.dispose()

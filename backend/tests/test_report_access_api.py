@@ -37,7 +37,7 @@ def test_report_metadata_payload_hides_internal_diagnostics():
     report = SimpleNamespace(
         metadata_json={
             "readiness": {"status": "limited"},
-            "risk_summary": "provider failed: https://example.com/profile/NVDA?apikey=SECRET",
+            "risk_summary": "provider failed: https://example.com/profile/005930.KS?apikey=SECRET",
         },
         quality_status="pass",
         data_as_of=None,
@@ -52,7 +52,7 @@ async def test_report_route_requires_authentication():
     app = build_report_test_app()
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        response = await client.get("/api/reports/NVDA")
+        response = await client.get("/api/reports/005930.KS")
 
     assert response.status_code == 401
 
@@ -73,7 +73,7 @@ async def test_report_route_blocks_free_entitlement(monkeypatch):
     monkeypatch.setattr(deps, "get_user_entitlements", free_entitlements)
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        response = await client.get("/api/reports/NVDA")
+        response = await client.get("/api/reports/005930.KS")
 
     assert response.status_code == 403
     assert response.json()["detail"] == "AI report access requires an active Plus or Pro subscription."
@@ -96,7 +96,7 @@ async def test_report_route_allows_paid_entitlements_to_reach_stored_report_look
     monkeypatch.setattr(deps, "get_user_entitlements", paid_entitlements)
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        response = await client.get("/api/reports/NVDA")
+        response = await client.get("/api/reports/005930.KS")
 
     assert response.status_code == 404
-    assert response.json()["detail"] == "No report found for ticker: NVDA"
+    assert response.json()["detail"] == "No report found for ticker: 005930.KS"

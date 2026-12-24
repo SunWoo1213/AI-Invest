@@ -82,14 +82,22 @@ class AssetCatalog(_Frozen):
             raise ValueError("; ".join(problems))
         return self
 
+    @property
+    def provided(self) -> tuple[CatalogAsset, ...]:
+        return tuple(asset for asset in self.assets if asset.listed)
+
+    def provided_groups(self) -> list[CatalogGroup]:
+        keys = {asset.group for asset in self.provided}
+        return [group for group in self.groups if group.key in keys]
+
     def get(self, ticker: str) -> CatalogAsset | None:
-        return next((asset for asset in self.assets if asset.ticker == ticker), None)
+        return next((asset for asset in self.provided if asset.ticker == ticker), None)
 
     def find(self, key: str) -> CatalogAsset | None:
-        return next((asset for asset in self.assets if key in (asset.ticker, asset.label)), None)
+        return next((asset for asset in self.provided if key in (asset.ticker, asset.label)), None)
 
     def in_group_order(self) -> list[CatalogAsset]:
-        return [asset for group in self.groups for asset in self.assets if asset.group == group.key]
+        return [asset for group in self.groups for asset in self.provided if asset.group == group.key]
 
 
 def load_catalog(path: Path = CATALOG_PATH) -> AssetCatalog:

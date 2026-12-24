@@ -52,21 +52,20 @@ async def test_shipped_catalogue_serves_the_menu_titles_and_snapshot_cards_the_s
     groups = {group["key"]: (group["menu"], group["title"]) for group in body["groups"]}
     assert groups == {
         "macro": (None, "주요 지표/환율"),
-        "us_top10": ("미국 주식", "US TOP 10"),
         "kr_top10": ("한국 주식", "KR TOP 10"),
         "bonds": ("채권", "Bonds"),
-        "commodities": ("원자재", "Commodities"),
         "cryptos": ("암호화폐", "Cryptos"),
     }
     assets = {asset["ticker"]: asset for asset in body["assets"]}
     assert assets["KRW=X"]["display_name"] == "USD/KRW"
     assert assets["DGS10"]["display_name"] == "US 10Y Treasury Yield"
-    assert "display_name" not in assets["XAU"]
+    assert "display_name" not in assets["BTC-USD"]
+    assert "XAU" not in assets
     assert {ticker: asset["snapshot"]["group"] for ticker, asset in assets.items() if "snapshot" in asset} == {
-        "^GSPC": "us_top10",
-        "^IXIC": "us_top10",
-        "KRW=X": "macro",
         "^KS11": "kr_top10",
+        "^KQ11": "kr_top10",
+        "KRW=X": "macro",
+        "KTB_10Y": "bonds",
     }
 
 

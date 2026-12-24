@@ -732,6 +732,10 @@ async def generate_report_for_ticker(ticker: str, db: AsyncSession) -> dict:
         )
         raise RuntimeError("AI report generation is disabled by ENABLE_AI_REPORT_GENERATION.")
 
+    catalog_entry = CATALOG.get(ticker)
+    if catalog_entry is None:
+        raise ValueError(f"Ticker is not in the asset catalogue: {ticker}")
+
     price_payload = find_cached_payload(market_cache["prices"], ticker)
     news_payload = find_cached_payload(market_cache["news"], ticker)
     if not price_payload:
@@ -754,9 +758,6 @@ async def generate_report_for_ticker(ticker: str, db: AsyncSession) -> dict:
     )
     previous_report = last_report_result.scalar_one_or_none() or ""
 
-    catalog_entry = CATALOG.get(ticker)
-    if catalog_entry is None:
-        raise ValueError(f"Ticker is not in the asset catalogue: {ticker}")
     category = catalog_entry.kind
     report_facts = _build_report_facts(ticker, category, price_payload, merged_news, latest_context)
     readiness = _grade_report_readiness(report_facts)

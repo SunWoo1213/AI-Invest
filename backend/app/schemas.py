@@ -268,6 +268,7 @@ class FavoriteAssetResponse(BaseModel):
     categoryKey: str | None = None
     source: str
     created_at: datetime
+    provided: bool
 
 
 class FavoriteImportRequest(BaseModel):

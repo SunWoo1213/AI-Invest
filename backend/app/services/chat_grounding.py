@@ -45,9 +45,7 @@ def _infer_currency(ticker: str, group: str | None) -> str | None:
         return "%"
     if upper.startswith("DGS"):
         return "%"
-    if upper.endswith("-USD") or group in {"us_top10", "commodities", "cryptos"}:
-        return "USD"
-    if upper in {"^GSPC", "^IXIC"}:
+    if upper.endswith("-USD") or group in {"commodities", "cryptos"}:
         return "USD"
     return None
 

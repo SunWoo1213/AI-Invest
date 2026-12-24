@@ -24,7 +24,7 @@ class AssetCandidate:
 
 CATEGORY_ROUTES = {
     group.key: {"label": group.label, "route": f"/category/{group.key}", "keywords": list(group.keywords)}
-    for group in CATALOG.groups
+    for group in CATALOG.provided_groups()
 }
 
 FEATURE_KEYWORDS = {
@@ -62,11 +62,7 @@ FINANCIAL_KEYWORDS = [
     "토론",
     "즐겨찾기",
     "삼성",
-    "테슬라",
-    "나스닥",
     "코스피",
-    "s&p",
-    "nasdaq",
     "kospi",
     "usd",
     "krw",
@@ -114,7 +110,7 @@ def is_financial_query(query: str) -> bool:
             return True
     # Keep the financial gate aligned with entity resolution: any known asset
     # alias/name or category keyword counts as financial, so newly added
-    # aliases (e.g. 네이버, 엘지엔솔, 브로드컴) are not rejected as off-topic.
+    # aliases (e.g. 네이버, 엘지엔솔) are not rejected as off-topic.
     compact = normalized.replace(" ", "")
     for _candidate, aliases in _asset_aliases():
         for alias in aliases:
@@ -224,28 +220,7 @@ def find_asset_candidates(query: str, limit: int = 5) -> list[AssetCandidate]:
         if label_norm in normalized or ticker_norm in normalized:
             candidates.setdefault(candidate.ticker, candidate)
 
-    ticker_like = _extract_ticker_like(query)
-    if ticker_like and ticker_like not in candidates:
-        candidates[ticker_like] = AssetCandidate(ticker_like, ticker_like, "unknown", score=0.58)
-
     return sorted(candidates.values(), key=lambda item: item.score, reverse=True)[:limit]
-
-
-def _extract_ticker_like(query: str) -> str | None:
-    raw = (query or "").strip()
-    upper = raw.upper()
-    stock_code_match = re.search(r"\b(\d{6})(\.KS|\.KQ)?\b", upper)
-    if stock_code_match:
-        code, suffix = stock_code_match.groups()
-        return f"{code}{suffix or '.KS'}"
-
-    match = re.search(r"\b[A-Z]{1,5}(-USD)?\b", upper)
-    if match:
-        token = match.group(0)
-        if token in {"AI", "USD", "KRW"}:
-            return None
-        return token
-    return None
 
 
 def _static_assets() -> list[AssetCandidate]:
@@ -256,7 +231,7 @@ def _static_assets() -> list[AssetCandidate]:
 
 
 def _asset_aliases() -> list[tuple[AssetCandidate, list[str]]]:
-    aliases = {asset.ticker: list(asset.aliases) for asset in CATALOG.assets}
+    aliases = {asset.ticker: list(asset.aliases) for asset in CATALOG.provided}
     return [(candidate, [candidate.name, candidate.ticker, *aliases[candidate.ticker]]) for candidate in _static_assets()]
 
 
@@ -266,7 +241,7 @@ def _cached_assets() -> list[AssetCandidate]:
         if not isinstance(group, dict):
             continue
         for label, payload in group.items():
-            if not isinstance(payload, dict) or not payload.get("symbol"):
+            if not isinstance(payload, dict) or CATALOG.get(str(payload.get("symbol"))) is None:
                 continue
             route_type = "market" if group_name == "macro" else "detail"
             candidates.append(

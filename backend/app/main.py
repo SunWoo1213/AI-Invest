@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timedelta
 
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
-from fastapi import Depends, FastAPI, HTTPException, Path, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import inspect, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -44,7 +44,7 @@ except ModuleNotFoundError:
         fetch_us_bond_history,
     )
 from .api import auth, billing, chat, community, favorites, notifications, profile
-from .api.deps import get_current_user, require_report_access
+from .api.deps import get_current_user, provided_asset, require_report_access
 from .models import User
 
 logging.basicConfig(
@@ -384,8 +384,6 @@ async def get_market_catalog():
     positions: Counter[str] = Counter()
     assets = []
     for asset in CATALOG.in_group_order():
-        if not asset.listed:
-            continue
         positions[asset.group] += 1
         entry = {
             "ticker": asset.ticker,
@@ -413,15 +411,12 @@ async def get_market_news():
     return market_cache["news"]
 
 
-@app.get("/api/market/latest-context/{ticker}")
-async def get_latest_market_context(
-    ticker: str = Path(..., max_length=20, pattern=r"^[A-Za-z0-9.^=\-]+$"),
-    force_refresh: bool = Query(False),
-):
+@app.get("/api/market/latest-context/{ticker}", dependencies=[Depends(provided_asset)])
+async def get_latest_market_context(ticker: str, force_refresh: bool = Query(False)):
     return await fetch_latest_asset_context(ticker, force_refresh=force_refresh)
 
 
-@app.get("/api/market/history/{ticker}")
+@app.get("/api/market/history/{ticker}", dependencies=[Depends(provided_asset)])
 async def get_market_history(ticker: str, period: str = Query("1y", pattern="^(1d|1mo|1y|5y)$")):
     try:
         period_days_map = {"1d": 7, "1mo": 30, "1y": 365, "5y": 1825}
@@ -512,6 +507,7 @@ def report_metadata_payload(report: AIReport) -> dict:
 async def get_latest_report(
     ticker: str,
     current_user: User = Depends(require_report_access),
+    _asset=Depends(provided_asset),
     db: AsyncSession = Depends(get_db),
 ):
     query = (

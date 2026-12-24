@@ -97,13 +97,13 @@ async def test_latest_context_failure_status_hides_exception_text(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_latest_context_route_rejects_malformed_ticker():
+async def test_latest_context_route_rejects_a_ticker_outside_the_catalogue():
     async with AsyncClient(transport=ASGITransport(app=main.app), base_url="http://test") as client:
         too_long = await client.get("/api/market/latest-context/" + "A" * 21)
         bad_chars = await client.get("/api/market/latest-context/a%20b")
 
-    assert too_long.status_code == 422
-    assert bad_chars.status_code == 422
+    assert too_long.status_code == 404
+    assert bad_chars.status_code == 404
 
 
 # R-04 ------------------------------------------------------------------------
