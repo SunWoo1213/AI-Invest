@@ -208,7 +208,7 @@ export const pricesByTicker = (payload) =>
 
 - (PR 1-D에서 풀림) 첫 화면의 "세계 주요 글로벌 뉴스"는 `/api/market/news`를 그대로 보인다. PR 1-C에서는 이 응답이 목록에 없는 자산의 뉴스도 담아서, S&P 500을 숨겨도 그 뉴스 한 줄이 남았다. PR 1-D에서 뉴스를 모을 종목을 제공 자산으로 좁혀(`market_service.py:158-168`) 지운 자산과 숨긴 자산의 뉴스가 나오지 않는다(검증 스크린샷으로 확인).
 - 목록에 없는 종목의 즐겨찾기는 PR 1-D부터 저장된 이름(`favorite.name`, 없으면 종목 코드)과 "제공 종료" 표시로 보인다. 상세로 가는 링크는 없고 지우기 단추는 있다(`MyPage.jsx:595-604`, `CategoryView.jsx:149-171`).
-- 쓰이지 않는 컴포넌트 `PriceCard.jsx`, `TickerChips.jsx`, `SparklineChart.jsx`는 예전 모양(`resolveAssetName(티커, 대체 이름)`)으로 부른다. 어디서도 import하지 않아서 빌드에 들어가지 않는다. 지우려면 승인이 필요하다.
+- (2026-12-26에 풀림) 쓰이지 않던 컴포넌트 `PriceCard.jsx`, `TickerChips.jsx`, `SparklineChart.jsx`를 지웠다. 예전 모양(`resolveAssetName(티커, 대체 이름)`)으로 부르고 있었고 어디서도 import하지 않아 빌드에 들어가지 않았다. 사용자가 삭제를 승인했다. 되살리려면 git 기록에서 꺼낸다.
 - 목록 요청이 실패하면 다시 시도하지 않는다. 새로 고쳐야 한다.
 - 프론트에는 테스트가 없다. 확인은 스크린샷 비교에 기댄다.
 
