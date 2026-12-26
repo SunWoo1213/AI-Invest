@@ -33,7 +33,7 @@ It refuses if `$VERIFY_ROOT/run/state.env` exists (run `$V doctor` to reuse it, 
 2. Picks two free ports (never 8000/5173), writes a random `SECRET_KEY` to `run/secret_key`, and records ports and PIDs in `run/state.env`.
 3. Starts `scripts/serve_backend.py`, which refuses to start unless every setting matches its rule in `scripts/hermetic.py` (LLM and scheduler flags off, every credential empty, `PAYMENT_PROVIDER=mock`, `MARKET_LIVE_TICKERS=VERIFY_NONE`, everything else at its `config.py` default), the DB is SQLite and `OPENAI_BASE_URL=http://127.0.0.1:9`. It prints the names that break a rule, never their values, and swaps Telegram/Gmail delivery for fakes that append to `run/fake_deliveries.jsonl`. `AI_INVEST_SKIP_DOTENV=1` stops `config.py` reading the repo-root `.env`. A value left in your shell for a setting that must stay at its default makes the start fail and names the setting.
 4. Starts Vite directly (`node node_modules/vite/bin/vite.js --port <p> --strictPort`) with `VITE_API_BASE_URL` pointed at the backend.
-5. Waits until usable: `/health` reports this run's `PROJECT_NAME`, `/db-check` passes, the demo price cache contains NVDA, then seeds, then waits for Vite to serve `index.html` and `src/main.jsx`. If the backend or Vite exits first, launch prints the end of its log, runs cleanup and exits 1.
+5. Waits until usable: `/health` reports this run's `PROJECT_NAME`, `/db-check` passes, the demo price cache contains 005930.KS, then seeds, then waits for Vite to serve `index.html` and `src/main.jsx`. If the backend or Vite exits first, launch prints the end of its log, runs cleanup and exits 1.
 
 Ready line: `[launch] ready run=<RUN_ID>`, followed by both URLs. Takes about 3 seconds after the first install.
 
@@ -47,7 +47,7 @@ Seed (`scripts/seed.py`, through the app's own models; JWTs from the app's `crea
 | `buyer` | FREE, nickname set | mock checkout and cancel (mutates its own subscription) |
 | `nonick` | FREE, no confirmed nickname | nickname-gated paths |
 
-Assets `NVDA` (with one stored `ai_reports` row, `quality_status=pass`, body `VERIFY-SEED NVDA stored report body.`) and `XAU` (no report). Prices and news are demo data, no network. Tokens are in `run/tokens.json`; do not print them.
+Assets `005930.KS` (with one stored `ai_reports` row, `quality_status=pass`, body `VERIFY-SEED 005930.KS stored report body.`) and `000660.KS` (no report). Two rows for assets the service does not provide, each with a stored report and a `plus` comment: `NVDA` (retired: removed from `backend/app/catalog/assets.toml`) and `XAU` (hidden: `listed = false`). Every route must treat them as unknown, so they exist to prove that. Prices and news are demo data, no network. Tokens are in `run/tokens.json`; do not print them.
 
 ## Doctor
 
@@ -64,9 +64,9 @@ Read `features/README.md`, then the feature file. Each journey is a `$V browse` 
 ```bash
 OUT=$($V evidence <feature-id>)            # fresh dir: $VERIFY_ROOT/evidence/<UTC stamp>-<feature-id>
 $V browse --as pro --out "$OUT/<step>" \
-  'goto /detail/NVDA' \
-  'expect-api GET /api/reports/NVDA 200' \
-  'expect text="VERIFY-SEED NVDA stored report body."' \
+  'goto /detail/005930.KS' \
+  'expect-api GET /api/reports/005930.KS 200' \
+  'expect text="VERIFY-SEED 005930.KS stored report body."' \
   'shot report' 'aria report'
 $V db --out "$OUT" --name reports "SELECT id, quality_status FROM ai_reports"
 $V api --as buyer --out "$OUT" POST /api/billing/cancel

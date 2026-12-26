@@ -2,85 +2,40 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from ..core.cache import market_cache
 from ..db.session import get_db
-from ..models import Asset, AssetCategory, Comment, CommentLike, CommentReport, User
+from ..models import Asset, Comment, CommentLike, CommentReport, User
 from ..schemas import CommentCreate, CommentResponseWithAuthor, CommentUpdate
-from .deps import get_current_user
+from ..services.asset_catalog import CATALOG, CatalogAsset, get_or_create_asset
+from .deps import NOT_PROVIDED_DETAIL, get_current_user
 
 router = APIRouter(prefix="/api/community", tags=["Community"])
 
 REPORT_DELETE_THRESHOLD = 100
 
 
-async def _resolve_asset(db: AsyncSession, asset_key: str) -> Asset | None:
+async def _provided_entry(db: AsyncSession, asset_key: str) -> CatalogAsset:
     key = str(asset_key).strip()
-    if not key:
-        return None
-
     if key.isdigit():
         asset = await db.get(Asset, int(key))
         if asset:
-            return asset
+            key = asset.ticker
 
-    result = await db.execute(select(Asset).where(Asset.ticker == key))
+    entry = CATALOG.find(key)
+    if entry is None:
+        raise HTTPException(status_code=404, detail=NOT_PROVIDED_DETAIL)
+    return entry
+
+
+async def _existing_asset(db: AsyncSession, asset_key: str) -> Asset | None:
+    entry = await _provided_entry(db, asset_key)
+    result = await db.execute(select(Asset).where(Asset.ticker == entry.ticker))
     return result.scalar_one_or_none()
-
-
-def _category_from_cache_group(group_name: str, ticker: str) -> AssetCategory:
-    if group_name == "macro":
-        return AssetCategory.INDEX
-    if group_name == "bonds":
-        return AssetCategory.BOND_KR if ticker.startswith("KTB_") else AssetCategory.BOND_US
-    if group_name == "commodities":
-        return AssetCategory.COMMODITY
-    if group_name == "cryptos":
-        return AssetCategory.CRYPTO
-    if group_name == "kr_top10":
-        return AssetCategory.STOCK_KR
-    return AssetCategory.STOCK_US
-
-
-def _find_cached_asset_payload(asset_key: str) -> tuple[str, dict] | None:
-    key = str(asset_key).strip()
-    for group_name, group in (market_cache.get("prices") or {}).items():
-        if not isinstance(group, dict):
-            continue
-        for label, payload in group.items():
-            if not isinstance(payload, dict):
-                continue
-            if key in {str(label), str(payload.get("symbol", ""))}:
-                return group_name, payload
-    return None
-
-
-async def _resolve_or_create_asset_for_comment(db: AsyncSession, asset_key: str) -> Asset | None:
-    asset = await _resolve_asset(db, asset_key)
-    if asset:
-        return asset
-
-    cached = _find_cached_asset_payload(asset_key)
-    if cached is None:
-        return None
-
-    group_name, payload = cached
-    ticker = str(payload.get("symbol") or asset_key).strip()
-    if not ticker:
-        return None
-
-    asset = Asset(
-        ticker=ticker,
-        name=ticker,
-        category=_category_from_cache_group(group_name, ticker),
-    )
-    db.add(asset)
-    await db.flush()
-    return asset
 
 
 async def _get_comment_or_404(db: AsyncSession, comment_id: int) -> Comment:
     comment = await db.get(Comment, comment_id)
-    if not comment:
+    asset = await db.get(Asset, comment.asset_id) if comment else None
+    if not comment or asset is None or CATALOG.get(asset.ticker) is None:
         raise HTTPException(status_code=404, detail="댓글을 찾을 수 없습니다")
     return comment
 
@@ -128,9 +83,8 @@ async def create_comment(
 ):
     _ensure_comment_profile_complete(current_user)
 
-    asset = await _resolve_or_create_asset_for_comment(db, asset_id)
-    if not asset:
-        raise HTTPException(status_code=404, detail="자산을 찾을 수 없습니다")
+    entry = await _provided_entry(db, asset_id)
+    asset = await get_or_create_asset(db, entry.ticker)
 
     content = comment_in.content.strip()
     if not content:
@@ -146,7 +100,7 @@ async def create_comment(
 
 @router.get("/{asset_id}/comments", response_model=list[CommentResponseWithAuthor])
 async def get_comments(asset_id: str, db: AsyncSession = Depends(get_db)):
-    asset = await _resolve_asset(db, asset_id)
+    asset = await _existing_asset(db, asset_id)
     if not asset:
         return []
 
@@ -181,7 +135,7 @@ async def update_comment(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    asset = await _resolve_asset(db, asset_id)
+    asset = await _existing_asset(db, asset_id)
     if not asset:
         raise HTTPException(status_code=404, detail="자산을 찾을 수 없습니다")
 
@@ -210,7 +164,7 @@ async def delete_comment(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    asset = await _resolve_asset(db, asset_id)
+    asset = await _existing_asset(db, asset_id)
     if not asset:
         raise HTTPException(status_code=404, detail="자산을 찾을 수 없습니다")
 

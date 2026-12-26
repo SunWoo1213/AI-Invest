@@ -3,10 +3,11 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Bell, CheckCircle2, Mail, Search, Smartphone, Star, UserRound } from "lucide-react";
 
 import useAuthStore from "../store/authStore";
+import useCatalogStore from "../store/catalogStore";
 import useFavoriteStore from "../store/favoriteStore";
 import useSubscriptionStore from "../store/subscriptionStore";
 import { apiClient, authHeader } from "../utils/apiClient";
-import { ASSET_NAMES, resolveAssetName } from "../utils/constants";
+import { resolveAssetName } from "../utils/constants";
 import { formatTicker } from "../utils/formatters";
 
 const defaultPreferences = {
@@ -38,28 +39,6 @@ const maskDestination = (channel, value) => {
   return `${raw.slice(0, 2)}***${raw.slice(-2)}`;
 };
 
-const flattenMarketPrices = (payload) => {
-  const options = [];
-  Object.entries(payload || {}).forEach(([categoryKey, group]) => {
-    Object.entries(group || {}).forEach(([label, info]) => {
-      const symbol = String(info?.symbol || label || "").trim();
-      if (!symbol) return;
-      options.push({
-        symbol,
-        name: resolveAssetName(symbol, label),
-        categoryKey,
-      });
-    });
-  });
-  return options;
-};
-
-const fallbackAssets = Object.entries(ASSET_NAMES).map(([symbol, name]) => ({
-  symbol,
-  name,
-  categoryKey: null,
-}));
-
 
 export default function MyPage() {
   const [searchParams] = useSearchParams();
@@ -70,6 +49,9 @@ export default function MyPage() {
     (state) => state.entitlements.can_use_notifications
   );
 
+  const catalogStatus = useCatalogStore((state) => state.status);
+  const catalogAssets = useCatalogStore((state) => state.assets);
+  const byTicker = useCatalogStore((state) => state.byTicker);
   const headers = useMemo(() => authHeader(token), [token]);
   const [profile, setProfile] = useState(null);
   const [nicknameDraft, setNicknameDraft] = useState(user?.nickname || "");
@@ -83,7 +65,6 @@ export default function MyPage() {
   const [emailCode, setEmailCode] = useState("");
   const [emailAddress, setEmailAddress] = useState(user?.email || "");
   const [statusMessage, setStatusMessage] = useState("");
-  const [assetOptions, setAssetOptions] = useState(fallbackAssets);
   const [assetQuery, setAssetQuery] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
@@ -91,9 +72,8 @@ export default function MyPage() {
     if (!token) return;
     setIsLoading(true);
     try {
-      const [profileRes, marketRes, channelRes] = await Promise.all([
+      const [profileRes, channelRes] = await Promise.all([
         apiClient.get("/api/profile/me", { headers }),
-        apiClient.get("/api/market/prices"),
         // 채널 조회 실패가 프로필 로딩 전체를 막지 않도록 개별 fallback 처리
         apiClient.get("/api/notifications/channels", { headers }).catch(() => ({ data: [] })),
       ]);
@@ -110,7 +90,6 @@ export default function MyPage() {
         nickname_confirmed: nextProfile.nickname_confirmed,
         profile_complete: nextProfile.profile_complete,
       });
-      setAssetOptions(flattenMarketPrices(marketRes.data));
       await syncWithServer(token);
       setStatusMessage("");
     } catch (error) {
@@ -131,6 +110,11 @@ export default function MyPage() {
       setAvailabilityMessage("");
     }
   }, [lastCheckedNickname, nicknameDraft]);
+
+  const assetOptions = useMemo(
+    () => catalogAssets.map((asset) => ({ symbol: asset.ticker, name: asset.displayName, categoryKey: asset.group })),
+    [catalogAssets]
+  );
 
   const filteredAssets = useMemo(() => {
     const query = assetQuery.trim().toLowerCase();
@@ -608,9 +592,16 @@ export default function MyPage() {
                 key={favorite.symbol}
                 className="inline-flex items-center gap-2 rounded-full border border-slate-600 bg-slate-900 px-3 py-1.5 text-sm text-slate-200"
               >
-                <Link to={`/detail/${encodeURIComponent(favorite.symbol)}`} className="hover:text-emerald-300">
-                  {resolveAssetName(favorite.symbol, favorite.name)}
-                </Link>
+                {catalogStatus === "ready" && !byTicker[favorite.symbol] ? (
+                  <span className="text-slate-400">
+                    {favorite.name || formatTicker(favorite.symbol)}
+                    <span className="ml-2 rounded bg-slate-700 px-1.5 py-0.5 text-xs text-slate-300">제공 종료</span>
+                  </span>
+                ) : (
+                  <Link to={`/detail/${encodeURIComponent(favorite.symbol)}`} className="hover:text-emerald-300">
+                    {resolveAssetName(byTicker, favorite.symbol)}
+                  </Link>
+                )}
                 <button
                   type="button"
                   onClick={() => removeFavorite(favorite.symbol)}

@@ -10,6 +10,7 @@ from ..core.cache import market_cache
 from ..core.config import settings
 from ..db.session import AsyncSessionLocal
 from ..models import AIReport, Asset, AssetCategory
+from .asset_catalog import CATALOG, get_or_create_asset
 from .graph.graph import app as graph_app
 from .graph.nodes import (
     _find_unsupported_numbers,
@@ -19,26 +20,12 @@ from .graph.nodes import (
     sanitize_unsupported_numbers,
 )
 from .market_service import (
-    BONDS,
-    COMMODITIES,
-    CRYPTOS,
-    INDICES,
-    KR_BONDS,
-    KR_TOP10,
     ensure_price_cache_for_ticker,
     fetch_latest_asset_context,
 )
 
 logger = logging.getLogger(__name__)
 
-
-SCHEDULED_REPORT_ASSET_CATALOG: dict[str, dict[str, Any]] = {
-    "DGS10": {"name": "US 10Y Treasury", "category": AssetCategory.BOND_US},
-    "XAU": {"name": "Gold", "category": AssetCategory.COMMODITY},
-    "BTC-USD": {"name": "Bitcoin", "category": AssetCategory.CRYPTO},
-    "NVDA": {"name": "NVDA", "category": AssetCategory.STOCK_US},
-    "005930.KS": {"name": "Samsung Electronics", "category": AssetCategory.STOCK_KR},
-}
 
 SCHEDULED_REPORT_TICKER_ALIASES = {
     "GC=F": "XAU",
@@ -235,22 +222,6 @@ class ReportReadinessError(Exception):
         self.metadata = metadata
 
 
-def get_asset_category(ticker: str) -> AssetCategory:
-    if ticker in list(INDICES.values()):
-        return AssetCategory.INDEX
-    if ticker in list(BONDS.values()):
-        return AssetCategory.BOND_US
-    if ticker in list(KR_BONDS.values()):
-        return AssetCategory.BOND_KR
-    if ticker in list(COMMODITIES.values()):
-        return AssetCategory.COMMODITY
-    if ticker in list(CRYPTOS.values()):
-        return AssetCategory.CRYPTO
-    if ticker in list(KR_TOP10.values()):
-        return AssetCategory.STOCK_KR
-    return AssetCategory.STOCK_US
-
-
 def _configured_scheduled_report_tickers() -> list[str]:
     raw_tickers = str(settings.REPORT_SCHEDULER_TARGET_TICKERS or "").split(",")
     tickers: list[str] = []
@@ -267,30 +238,16 @@ def _configured_scheduled_report_tickers() -> list[str]:
     return tickers
 
 
-def _scheduled_report_asset_spec(ticker: str) -> dict[str, Any]:
-    catalog_spec = SCHEDULED_REPORT_ASSET_CATALOG.get(ticker)
-    if catalog_spec:
-        return {"ticker": ticker, **catalog_spec}
-    return {"ticker": ticker, "name": ticker, "category": get_asset_category(ticker)}
-
-
 async def ensure_scheduled_report_assets(db: AsyncSession) -> list[Asset]:
     scheduled_assets: list[Asset] = []
     for ticker in _configured_scheduled_report_tickers():
-        spec = _scheduled_report_asset_spec(ticker)
-        result = await db.execute(select(Asset).where(Asset.ticker == spec["ticker"]))
-        asset = result.scalar_one_or_none()
-        if asset is None:
-            asset = Asset(
-                ticker=spec["ticker"],
-                name=spec["name"],
-                category=spec["category"],
-            )
-            db.add(asset)
-            await db.flush()
-        else:
-            asset.name = spec["name"]
-            asset.category = spec["category"]
+        entry = CATALOG.get(ticker)
+        if entry is None:
+            logger.warning("%s is not in the asset catalogue; skipped as a report target", ticker)
+            continue
+        asset = await get_or_create_asset(db, ticker)
+        asset.name = entry.label
+        asset.category = entry.kind
         scheduled_assets.append(asset)
 
     await db.commit()
@@ -775,6 +732,10 @@ async def generate_report_for_ticker(ticker: str, db: AsyncSession) -> dict:
         )
         raise RuntimeError("AI report generation is disabled by ENABLE_AI_REPORT_GENERATION.")
 
+    catalog_entry = CATALOG.get(ticker)
+    if catalog_entry is None:
+        raise ValueError(f"Ticker is not in the asset catalogue: {ticker}")
+
     price_payload = find_cached_payload(market_cache["prices"], ticker)
     news_payload = find_cached_payload(market_cache["news"], ticker)
     if not price_payload:
@@ -797,7 +758,7 @@ async def generate_report_for_ticker(ticker: str, db: AsyncSession) -> dict:
     )
     previous_report = last_report_result.scalar_one_or_none() or ""
 
-    category = get_asset_category(ticker)
+    category = catalog_entry.kind
     report_facts = _build_report_facts(ticker, category, price_payload, merged_news, latest_context)
     readiness = _grade_report_readiness(report_facts)
     report_facts["readiness"] = readiness
@@ -895,12 +856,7 @@ async def generate_report_for_ticker(ticker: str, db: AsyncSession) -> dict:
                 metadata=metadata,
             )
 
-    asset_result = await db.execute(select(Asset).where(Asset.ticker == ticker))
-    asset = asset_result.scalar_one_or_none()
-    if asset is None:
-        asset = Asset(ticker=ticker, name=price_payload.get("symbol", ticker), category=category)
-        db.add(asset)
-
+    asset = await get_or_create_asset(db, ticker)
     await db.flush()
     structured_facts = result.get("structured_facts") or {}
 

@@ -28,7 +28,6 @@ FAILED_CALL_TTL_SECONDS = 300
 FMP_FAILED_CALL_TTL_SECONDS = 30 * 60
 SNAPSHOT_CACHE_TTL_SECONDS = 300
 FMP_CACHE_TTL_SECONDS = 12 * 60 * 60
-PROFILE_CACHE_TTL_SECONDS = 12 * 60 * 60
 HISTORY_CACHE_TTL_SECONDS = 12 * 60 * 60
 FX_CACHE_TTL_SECONDS = 24 * 60 * 60
 DATA_GO_CACHE_TTL_SECONDS = 30 * 60
@@ -45,31 +44,9 @@ COINGECKO_TICKER_MAP = {
     "ETH-USD": "ethereum",
 }
 
-# FRED(미국 세인트루이스 연준)는 무료·키 기반으로 지수 일별 관측치를 제공한다.
-# 나스닥 카드는 FRED를 1차로 사용한다(Stooq 무료 CSV가 2026-06-10에 막혔다). 키는 settings.FRED_API_KEY.
-FRED_OBSERVATIONS_URL = "https://api.stlouisfed.org/fred/series/observations"
-# 캐노니컬 티커 -> FRED series_id. ^IXIC = NASDAQ Composite(나스닥 종합지수).
-FRED_INDEX_SYMBOLS = {"^IXIC": "NASDAQCOM"}
-
 FMP_SYMBOL_CANDIDATES = {
-    "^GSPC": ["^GSPC"],
     "XAU": ["GCUSD", "XAUUSD"],
     "GC=F": ["GCUSD", "XAUUSD"],
-    "XAG": ["SIUSD", "XAGUSD"],
-    "SI=F": ["SIUSD", "XAGUSD"],
-}
-
-US_STOCK_SYMBOLS = {
-    "AAPL",
-    "MSFT",
-    "NVDA",
-    "GOOGL",
-    "AMZN",
-    "META",
-    "BRK-B",
-    "LLY",
-    "AVGO",
-    "TSLA",
 }
 
 # data.go.kr getStockMarketIndex matches idxNm by the Korean index name; the
@@ -83,7 +60,6 @@ KR_INDEX_NAMES = {
 _provider_semaphores: dict[str, Any] = {}
 _failed_call_cache: dict[str, float] = {}
 _snapshot_cache: dict[str, tuple[float, dict[str, Any]]] = {}
-_profile_cache: dict[str, tuple[float, float]] = {}
 _history_cache: dict[str, tuple[float, dict[str, Any]]] = {}
 _fmp_daily_call_date: str | None = None
 _fmp_daily_call_count: int = 0
@@ -238,7 +214,7 @@ def _is_crypto(ticker: str) -> bool:
 
 
 def _is_commodity(ticker: str) -> bool:
-    return ticker.upper() in {"XAU", "XAG", "GC=F", "SI=F"}
+    return ticker.upper() in {"XAU", "GC=F"}
 
 
 def _finnhub_token() -> str:
@@ -253,8 +229,6 @@ def _data_go_key() -> str:
     return unquote(settings.DATA_GO_KR_API_KEY or "")
 
 
-def _fred_key() -> str:
-    return settings.FRED_API_KEY or ""
 
 
 def _fmp_key() -> str:
@@ -454,29 +428,6 @@ async def fetch_fmp_history(ticker: str, period: str = "1y") -> dict[str, Any]:
     )
 
 
-async def _fetch_fmp_profile_market_cap(symbol: str) -> float:
-    normalized = symbol.upper()
-    cache_key = f"fmp_profile:{normalized}"
-    cached = _cache_get(_profile_cache, cache_key, PROFILE_CACHE_TTL_SECONDS)
-    if cached is not None:
-        return float(cached)
-    if not _fmp_key():
-        return 0.0
-
-    try:
-        payload = await _fetch_fmp_json(
-            "profile",
-            {"symbol": _fmp_symbol_candidates(normalized)[0]},
-        )
-    except Exception as exc:
-        logger.warning(
-            "FMP profile unavailable (ticker=%s): %s",
-            normalized,
-            redact_secrets(repr(exc)),
-        )
-        return 0.0
-    market_cap = _safe_float(_first_payload_item(payload).get("marketCap"))
-    return _cache_set(_profile_cache, cache_key, market_cap)
 
 
 async def _fetch_fmp_quote_snapshot(ticker: str) -> dict[str, Any]:
@@ -553,112 +504,8 @@ async def _fetch_fmp_snapshot(ticker: str) -> dict[str, Any]:
     return _cache_set(_snapshot_cache, cache_key, payload)
 
 
-async def _fetch_finnhub_profile_market_cap(symbol: str) -> float:
-    cache_key = f"finnhub_profile:{symbol}"
-    cached = _cache_get(_profile_cache, cache_key, PROFILE_CACHE_TTL_SECONDS)
-    if cached is not None:
-        return float(cached)
-
-    token = _finnhub_token()
-    if not token:
-        return 0.0
-
-    payload = await _get_json(
-        "finnhub",
-        f"{FINNHUB_BASE_URL}/stock/profile2",
-        params={"symbol": symbol, "token": token},
-    )
-    market_cap_millions = _safe_float((payload or {}).get("marketCapitalization"))
-    market_cap = market_cap_millions * 1_000_000 if market_cap_millions else 0.0
-    return _cache_set(_profile_cache, cache_key, market_cap)
 
 
-async def _fetch_finnhub_stock_snapshot(symbol: str) -> dict[str, Any]:
-    token = _finnhub_token()
-    current_price = 0.0
-    change_percent = 0.0
-    # Finnhub /quote는 primary 현재가 소스다. 502 등 단일 provider 장애가
-    # 스냅샷 전체를 0으로 만들지 않도록 예외를 삼키고 FMP 폴백으로 넘어간다.
-    if token:
-        try:
-            payload = await _get_json(
-                "finnhub",
-                f"{FINNHUB_BASE_URL}/quote",
-                params={"symbol": symbol, "token": token},
-            )
-            current_price = _safe_float((payload or {}).get("c"))
-            prev_close = _safe_float((payload or {}).get("pc"), default=current_price)
-            change_percent = _safe_float((payload or {}).get("dp"))
-            if change_percent == 0.0 and prev_close:
-                change_percent = ((current_price - prev_close) / prev_close) * 100
-        except Exception as exc:
-            logger.warning(
-                "Finnhub quote unavailable (ticker=%s): %s",
-                symbol,
-                redact_secrets(repr(exc)),
-            )
-
-    # 현재가 폴백 1: Finnhub quote 실패/빈값이면 FMP quote로 현재가·등락률 보강.
-    fmp_quote: dict[str, Any] | None = None
-    if not current_price:
-        try:
-            fmp_quote = await _fetch_fmp_quote_snapshot(symbol)
-        except Exception as exc:
-            logger.warning(
-                "FMP quote fallback failed for stock snapshot (ticker=%s): %s",
-                symbol,
-                redact_secrets(repr(exc)),
-            )
-            fmp_quote = None
-        if fmp_quote and _safe_float(fmp_quote.get("currentPrice")):
-            current_price = _safe_float(fmp_quote.get("currentPrice"))
-            change_percent = _safe_float(fmp_quote.get("changePercent"))
-
-    try:
-        market_cap = await _fetch_finnhub_profile_market_cap(symbol)
-    except Exception as exc:
-        logger.warning(
-            "Finnhub profile fallback used (ticker=%s): %s",
-            symbol,
-            redact_secrets(repr(exc)),
-        )
-        market_cap = 0.0
-    if not market_cap:
-        try:
-            market_cap = await _fetch_fmp_profile_market_cap(symbol)
-        except Exception as exc:
-            logger.warning(
-                "FMP profile fallback used (ticker=%s): %s",
-                symbol,
-                redact_secrets(repr(exc)),
-            )
-            market_cap = 0.0
-    if not market_cap and fmp_quote:
-        market_cap = _safe_float(fmp_quote.get("marketCap"))
-    try:
-        history = await fetch_fmp_history(symbol, "1mo")
-    except Exception as exc:
-        logger.warning(
-            "FMP history fallback used for stock snapshot (ticker=%s): %s",
-            symbol,
-            redact_secrets(repr(exc)),
-        )
-        history = _history_payload(symbol, [])
-    history_prices = [point["value"] for point in history.get("points", [])]
-    # 현재가 폴백 2: quote 계열이 모두 비면 history(FMP 종가)의 마지막 값으로 채운다.
-    if not current_price and history_prices:
-        current_price = _safe_float(history_prices[-1])
-        if len(history_prices) >= 2:
-            prev_price = _safe_float(history_prices[-2])
-            change_percent = 0.0 if not prev_price else ((current_price - prev_price) / prev_price) * 100
-    if not history_prices and current_price:
-        history_prices = [current_price]
-    return {
-        "currentPrice": round(current_price, 6),
-        "changePercent": round(change_percent, 6),
-        "history_prices": history_prices,
-        "marketCap": market_cap,
-    }
 
 
 async def _fetch_coingecko_snapshot(ticker: str) -> dict[str, Any]:
@@ -726,119 +573,8 @@ async def _fetch_fx_snapshot(ticker: str) -> dict[str, Any]:
     return _cache_set(_snapshot_cache, f"fx:{ticker}", result)
 
 
-async def fetch_fred_history(ticker: str, period: str = "1y") -> dict[str, Any]:
-    """FRED 일별 관측치를 history payload로 반환한다(나스닥 Composite 등 지수용).
-
-    Stooq 무료 CSV가 막혀 나스닥을 FRED로 이전한 경로. 결측치('.')는 직전 유효값을
-    carry-forward하고, desc로 받아 오래된→최신 순으로 정렬한다. 12h 캐시와 실패 쿨다운,
-    stale 유지(직전 유효값)는 다른 provider와 동일하게 적용한다. 키는 응답에 노출하지 않는다.
-    """
-    normalized = (ticker or "").strip().upper()
-    series_id = FRED_INDEX_SYMBOLS.get(normalized)
-    key = _fred_key()
-    cache_key = f"fred:{normalized}:{period}"
-
-    cached = _cache_get(_history_cache, cache_key, HISTORY_CACHE_TTL_SECONDS)
-    if cached is not None:
-        return cached
-
-    if not series_id or not key:
-        return _history_payload(normalized, [])
-
-    if _should_skip_failed_call(cache_key):
-        stale = _cache_get_stale(_history_cache, cache_key)
-        if stale is not None and stale.get("points"):
-            return stale
-        return _history_payload(normalized, [])
-
-    params = {
-        "series_id": series_id,
-        "api_key": key,
-        "file_type": "json",
-        "sort_order": "desc",
-        "limit": max(2, _period_to_days(period)),
-    }
-    provider_meta = {
-        "provider": "fred",
-        "series_id": series_id,
-        "freshness": "provider_observation",
-        "license_scope": "fred_public",
-    }
-
-    try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
-            response = await client.get(FRED_OBSERVATIONS_URL, params=params)
-            response.raise_for_status()
-            payload_json = response.json()
-    except Exception as exc:
-        _mark_failed_call(cache_key)
-        stale = _cache_get_stale(_history_cache, cache_key)
-        if stale is not None and stale.get("points"):
-            logger.warning(
-                "FRED stale history fallback used (ticker=%s, period=%s): %s",
-                normalized,
-                period,
-                redact_secrets(repr(exc)),
-            )
-            return stale
-        logger.warning(
-            "FRED history unavailable (ticker=%s, period=%s): %s",
-            normalized,
-            period,
-            redact_secrets(repr(exc)),
-        )
-        return _history_payload(normalized, [], provider_meta=provider_meta)
-
-    observations = payload_json.get("observations", [])
-    points_desc: list[dict[str, Any]] = []
-    last_valid: float | None = None
-    for item in observations:
-        raw_date = str(item.get("date") or "").strip()
-        raw_val = item.get("value")
-        if not raw_date:
-            continue
-        if raw_val in (None, "."):
-            if last_valid is not None:
-                points_desc.append({"date": raw_date, "value": last_valid})
-            continue
-        try:
-            value = float(raw_val)
-        except (TypeError, ValueError):
-            continue
-        last_valid = value
-        points_desc.append({"date": raw_date, "value": value})
-
-    points = list(reversed(points_desc))
-    if not points:
-        _mark_failed_call(cache_key)
-        stale = _cache_get_stale(_history_cache, cache_key)
-        if stale is not None and stale.get("points"):
-            logger.warning(
-                "FRED empty observations; reusing last good history (ticker=%s, period=%s)",
-                normalized,
-                period,
-            )
-            return stale
-        logger.warning("Empty FRED observations (ticker=%s, series=%s)", normalized, series_id)
-        return _history_payload(normalized, [], provider_meta=provider_meta)
-
-    # FRED가 제공한 가장 최신 관측일을 기준일로 노출한다(EOD·지연 반영).
-    provider_meta["as_of"] = points[-1]["date"]
-    payload = _history_payload(normalized, points, provider_meta=provider_meta)
-    return _cache_set(_history_cache, cache_key, payload)
 
 
-async def _fetch_fred_snapshot(ticker: str) -> dict[str, Any]:
-    # 등락은 FRED 최신 관측일(points[-1]) vs 직전 관측일(points[-2]) day-over-day.
-    history = await fetch_fred_history(ticker, "1mo")
-    points = history.get("points", [])
-    payload = _normalize_history_values([point["value"] for point in points])
-    if payload.get("currentPrice"):
-        provider_meta = dict(history.get("provider_meta") or {})
-        provider_meta.setdefault("provider", "fred")
-        provider_meta.setdefault("change_source", "fred_observation")
-        payload["provider_meta"] = provider_meta
-    return payload
 
 
 def _extract_data_go_items(payload: dict[str, Any]) -> list[dict[str, Any]]:
@@ -1068,9 +804,7 @@ async def fetch_market_snapshot(ticker: str, category: str | None = None) -> dic
         return cached
 
     try:
-        if category == "STOCK_US" or normalized in US_STOCK_SYMBOLS:
-            payload = await _fetch_finnhub_stock_snapshot(normalized)
-        elif category == "CRYPTO" or _is_crypto(normalized):
+        if category == "CRYPTO" or _is_crypto(normalized):
             payload = await _fetch_coingecko_snapshot(normalized)
         elif category == "FX" or normalized == "KRW=X":
             payload = await _fetch_fx_snapshot(normalized)
@@ -1078,11 +812,6 @@ async def fetch_market_snapshot(ticker: str, category: str | None = None) -> dic
             payload = await _fetch_data_go_snapshot(normalized)
         elif category == "INDEX" and normalized in KR_INDEX_NAMES:
             payload = await _fetch_data_go_snapshot(normalized)
-        elif category == "INDEX" and normalized in FRED_INDEX_SYMBOLS:
-            # 나스닥 Composite(^IXIC)는 FRED NASDAQCOM에서 가져온다(Stooq 대체).
-            payload = await _fetch_fred_snapshot(normalized)
-        elif category == "INDEX":
-            payload = await _fetch_fmp_snapshot(normalized)
         elif category == "COMMODITY" or _is_commodity(normalized):
             payload = await _fetch_fmp_snapshot(normalized)
         else:
@@ -1117,10 +846,7 @@ async def fetch_market_history(ticker: str, period: str = "1y") -> dict[str, Any
         return cached
 
     try:
-        if normalized in FRED_INDEX_SYMBOLS:
-            # 나스닥 Composite(^IXIC)는 FRED NASDAQCOM에서 가져온다(Stooq 대체).
-            payload = await fetch_fred_history(normalized, period)
-        elif normalized in US_STOCK_SYMBOLS or normalized == "^GSPC" or _is_commodity(normalized):
+        if _is_commodity(normalized):
             payload = await fetch_fmp_history(normalized, period)
         elif _is_crypto(normalized):
             payload = await fetch_coingecko_history(normalized, period)
@@ -1186,23 +912,6 @@ def _parse_finnhub_news(items: Any, limit: int) -> list[dict[str, Any]]:
     return parsed
 
 
-async def _fetch_finnhub_company_news(symbol: str, limit: int = 5) -> list[dict[str, Any]]:
-    token = _finnhub_token()
-    if not token:
-        return []
-    today = datetime.now(UTC).date()
-    week_ago = today - timedelta(days=7)
-    payload = await _get_json(
-        "finnhub",
-        f"{FINNHUB_BASE_URL}/company-news",
-        params={
-            "symbol": symbol,
-            "from": week_ago.isoformat(),
-            "to": today.isoformat(),
-            "token": token,
-        },
-    )
-    return _parse_finnhub_news(payload, limit)
 
 
 async def _fetch_finnhub_category_news(category: str, limit: int = 5) -> list[dict[str, Any]]:
@@ -1260,9 +969,7 @@ async def fetch_market_news_items(ticker: str, limit: int = 5) -> list[dict[str,
         return cached
 
     try:
-        if normalized in US_STOCK_SYMBOLS:
-            items = await _fetch_finnhub_company_news(normalized, limit)
-        elif _is_kr_stock(normalized):
+        if _is_kr_stock(normalized):
             items = await _fetch_naver_finance_news(normalized, limit)
         elif _is_crypto(normalized):
             items = await _fetch_finnhub_category_news("crypto", limit)
@@ -1276,52 +983,9 @@ async def fetch_market_news_items(ticker: str, limit: int = 5) -> list[dict[str,
     return _cache_set(_snapshot_cache, cache_key, items)
 
 
-async def fetch_finnhub_earnings_events(symbol: str, limit: int = 8) -> list[dict[str, Any]]:
-    token = _finnhub_token()
-    if not token or symbol.upper() not in US_STOCK_SYMBOLS:
-        return []
-    today = datetime.now(UTC).date()
-    month_ago = today - timedelta(days=30)
-    payload = await _get_json(
-        "finnhub",
-        f"{FINNHUB_BASE_URL}/calendar/earnings",
-        params={
-            "from": month_ago.isoformat(),
-            "to": today.isoformat(),
-            "symbol": symbol.upper(),
-            "token": token,
-        },
-    )
-    rows = (payload or {}).get("earningsCalendar", [])
-    events: list[dict[str, Any]] = []
-    if not isinstance(rows, list):
-        return events
-    for row in rows[:limit]:
-        if not isinstance(row, dict):
-            continue
-        title = f"{row.get('symbol', symbol.upper())} earnings"
-        value_parts = [
-            f"date={row.get('date')}" if row.get("date") else "",
-            f"epsActual={row.get('epsActual')}" if row.get("epsActual") not in (None, "") else "",
-            f"epsEstimate={row.get('epsEstimate')}" if row.get("epsEstimate") not in (None, "") else "",
-        ]
-        events.append(
-            {
-                "title": title,
-                "value": ", ".join(part for part in value_parts if part),
-                "source": "Finnhub earnings calendar",
-                "type": "event",
-            }
-        )
-    return events
 
 
 async def fetch_latest_provider_context(ticker: str, limit: int = 8) -> dict[str, Any]:
     normalized = (ticker or "").strip().upper()
     news_items = await fetch_market_news_items(normalized, limit=limit)
-    try:
-        events = await fetch_finnhub_earnings_events(normalized, limit=limit)
-    except Exception as exc:
-        logger.warning("Market events provider failed (ticker=%s): %s", normalized, redact_secrets(repr(exc)))
-        events = []
-    return {"news": news_items[:limit], "events": events[:limit]}
+    return {"news": news_items[:limit], "events": []}

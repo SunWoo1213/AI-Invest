@@ -15,22 +15,14 @@ import BillingSuccess from "./pages/BillingSuccess";
 import BillingCancel from "./pages/BillingCancel";
 import TossBillingAuth from "./pages/TossBillingAuth";
 import useAuthStore from "./store/authStore";
+import useCatalogStore from "./store/catalogStore";
 import useFavoriteStore from "./store/favoriteStore";
 import useSubscriptionStore from "./store/subscriptionStore";
 import { apiClient, authHeader } from "./utils/apiClient";
 
 function CategoryWrapper() {
   const { type } = useParams();
-  const map = {
-    us_top10: "US TOP 10",
-    kr_top10: "KR TOP 10",
-    macro: "주요 지표/환율",
-    bonds: "Bonds",
-    commodities: "Commodities",
-    cryptos: "Cryptos",
-  };
-
-  return <CategoryView key={type} categoryKey={type} title={map[type] || "Assets"} />;
+  return <CategoryView key={type} categoryKey={type} />;
 }
 
 function App() {
@@ -40,6 +32,11 @@ function App() {
   const clearSubscription = useSubscriptionStore((state) => state.clear);
   const canUseChatbot = useSubscriptionStore((state) => state.entitlements.can_use_chatbot);
   const syncFavorites = useFavoriteStore((state) => state.syncWithServer);
+  const loadCatalog = useCatalogStore((state) => state.load);
+
+  useEffect(() => {
+    loadCatalog();
+  }, [loadCatalog]);
 
   useEffect(() => {
     if (token) {

@@ -1,0 +1,284 @@
+# 칸의 뜻과 규칙: docs/study/code/services-asset_catalog.md
+
+[[groups]]
+key = "macro"
+label = "주요 지수·환율"
+keywords = ["주요지수", "주요 지수", "지수", "환율", "달러", "원달러", "원/달러", "macro"]
+title = "주요 지표/환율"
+
+[[groups]]
+key = "kr_top10"
+label = "한국 주식 TOP10"
+keywords = ["한국주식", "한국 주식", "국장", "코스피 종목", "한국 top"]
+menu = "한국 주식"
+title = "KR TOP 10"
+
+[[groups]]
+key = "bonds"
+label = "채권"
+keywords = ["채권", "국채", "금리", "국고채", "treasury", "bond"]
+menu = "채권"
+title = "Bonds"
+
+[[groups]]
+key = "commodities"
+label = "원자재"
+keywords = ["원자재", "금", "commodity", "commodities"]
+menu = "원자재"
+title = "Commodities"
+
+[[groups]]
+key = "cryptos"
+label = "암호화폐"
+keywords = ["암호화폐", "가상화폐", "코인", "crypto", "cryptos"]
+menu = "암호화폐"
+title = "Cryptos"
+
+# ---- macro ----
+
+[[assets]]
+ticker = "^KS11"
+label = "KOSPI"
+name = "KOSPI"
+kind = "INDEX"
+price_category = "INDEX"
+group = "macro"
+listed = true
+home = 1
+news = true
+aliases = ["kospi", "코스피"]
+snapshot = { group = "kr_top10", title = "한국 주식 대쉬보드", description = "KOSPI와 함께 국내 대표 종목 흐름을 확인합니다." }
+
+[[assets]]
+ticker = "^KQ11"
+label = "KOSDAQ"
+name = "KOSDAQ"
+kind = "INDEX"
+price_category = "INDEX"
+group = "macro"
+listed = true
+home = 2
+news = true
+aliases = ["kosdaq", "코스닥"]
+snapshot = { group = "kr_top10", title = "한국 주식 대쉬보드", description = "KOSDAQ과 함께 국내 대표 종목 흐름을 확인합니다." }
+
+[[assets]]
+ticker = "KRW=X"
+label = "USDKRW"
+name = "원/달러 환율"
+kind = "INDEX"
+price_category = "FX"
+group = "macro"
+listed = true
+home = 3
+aliases = ["환율", "달러", "원달러", "원/달러", "usdk rw", "usdkrw"]
+display_name = "USD/KRW"
+snapshot = { group = "macro", title = "주요 지수·환율 대쉬보드", description = "원/달러 환율과 국내 지수 흐름을 함께 봅니다." }
+
+# ---- kr_top10 ----
+
+[[assets]]
+ticker = "005930.KS"
+label = "Samsung Electronics"
+name = "삼성전자"
+kind = "STOCK_KR"
+price_category = "STOCK_KR"
+group = "kr_top10"
+listed = true
+news = true
+aliases = ["삼성전자", "삼성", "005930"]
+
+[[assets]]
+ticker = "000660.KS"
+label = "SK Hynix"
+name = "SK하이닉스"
+kind = "STOCK_KR"
+price_category = "STOCK_KR"
+group = "kr_top10"
+listed = true
+news = true
+aliases = ["sk하이닉스", "에스케이하이닉스", "하이닉스", "000660"]
+
+[[assets]]
+ticker = "373220.KS"
+label = "LG Energy Solution"
+name = "LG에너지솔루션"
+kind = "STOCK_KR"
+price_category = "STOCK_KR"
+group = "kr_top10"
+listed = true
+news = true
+aliases = ["lg에너지솔루션", "엘지에너지솔루션", "엘지엔솔", "lg엔솔", "373220"]
+
+[[assets]]
+ticker = "207940.KS"
+label = "Samsung Biologics"
+name = "삼성바이오로직스"
+kind = "STOCK_KR"
+price_category = "STOCK_KR"
+group = "kr_top10"
+listed = true
+news = true
+aliases = ["삼성바이오로직스", "삼바", "207940"]
+
+[[assets]]
+ticker = "005380.KS"
+label = "Hyundai Motor"
+name = "현대차"
+kind = "STOCK_KR"
+price_category = "STOCK_KR"
+group = "kr_top10"
+listed = true
+news = true
+aliases = ["현대차", "현대자동차", "005380"]
+
+[[assets]]
+ticker = "000270.KS"
+label = "Kia"
+name = "기아"
+kind = "STOCK_KR"
+price_category = "STOCK_KR"
+group = "kr_top10"
+listed = true
+news = true
+aliases = ["기아", "기아차", "000270"]
+
+[[assets]]
+ticker = "068270.KS"
+label = "Celltrion"
+name = "셀트리온"
+kind = "STOCK_KR"
+price_category = "STOCK_KR"
+group = "kr_top10"
+listed = true
+news = true
+aliases = ["셀트리온", "068270"]
+
+[[assets]]
+ticker = "005490.KS"
+label = "POSCO Holdings"
+name = "POSCO홀딩스"
+kind = "STOCK_KR"
+price_category = "STOCK_KR"
+group = "kr_top10"
+listed = true
+news = true
+aliases = ["posco", "포스코", "포스코홀딩스", "005490"]
+
+[[assets]]
+ticker = "035420.KS"
+label = "NAVER"
+name = "NAVER"
+kind = "STOCK_KR"
+price_category = "STOCK_KR"
+group = "kr_top10"
+listed = true
+news = true
+aliases = ["naver", "네이버", "035420"]
+
+[[assets]]
+ticker = "105560.KS"
+label = "KB Financial Group"
+name = "KB금융"
+kind = "STOCK_KR"
+price_category = "STOCK_KR"
+group = "kr_top10"
+listed = true
+news = true
+aliases = ["kb금융", "케이비금융", "국민은행", "105560"]
+
+# ---- bonds ----
+
+[[assets]]
+ticker = "DGS3MO"
+label = "US 3M Treasury"
+name = "미국 3개월물 국채"
+kind = "BOND_US"
+price_category = "US_BOND"
+group = "bonds"
+listed = true
+aliases = ["미국3개월물", "미국 3개월물", "us 3m", "dgs3mo"]
+display_name = "US 3M Treasury Yield"
+
+[[assets]]
+ticker = "DGS10"
+label = "US 10Y Treasury"
+name = "미국 10년물 국채"
+kind = "BOND_US"
+price_category = "US_BOND"
+group = "bonds"
+listed = true
+aliases = ["미국10년물", "미국 10년물", "미국 국채", "us 10y", "dgs10"]
+display_name = "US 10Y Treasury Yield"
+
+[[assets]]
+ticker = "KTB_1Y"
+label = "KR 1Y Treasury"
+name = "한국 1년물 국고채"
+kind = "BOND_KR"
+price_category = "KR_BOND"
+group = "bonds"
+listed = true
+aliases = ["한국1년물", "한국 1년물", "ktb_1y"]
+display_name = "Korea 1Y Treasury Yield"
+
+[[assets]]
+ticker = "KTB_10Y"
+label = "KR 10Y Treasury"
+name = "한국 10년물 국고채"
+kind = "BOND_KR"
+price_category = "KR_BOND"
+group = "bonds"
+listed = true
+home = 4
+aliases = ["한국10년물", "한국 10년물", "한국 국채", "국고채", "ktb_10y"]
+display_name = "Korea 10Y Treasury Yield"
+snapshot = { group = "bonds", title = "채권 대쉬보드", description = "국고채와 미국 국채 금리 흐름을 함께 봅니다." }
+
+[[assets]]
+ticker = "KTB_30Y"
+label = "KR 30Y Treasury"
+name = "한국 30년물 국고채"
+kind = "BOND_KR"
+price_category = "KR_BOND"
+group = "bonds"
+listed = true
+display_name = "Korea 30Y Treasury Yield"
+
+# ---- commodities ----
+
+[[assets]]
+ticker = "XAU"
+label = "Gold"
+name = "금"
+kind = "COMMODITY"
+price_category = "COMMODITY"
+group = "commodities"
+listed = false
+news = true
+news_symbol = "GC=F"
+aliases = ["gold", "금"]
+
+# ---- cryptos ----
+
+[[assets]]
+ticker = "BTC-USD"
+label = "Bitcoin"
+name = "비트코인"
+kind = "CRYPTO"
+price_category = "CRYPTO"
+group = "cryptos"
+listed = true
+news = true
+aliases = ["bitcoin", "btc", "비트코인", "비트"]
+
+[[assets]]
+ticker = "ETH-USD"
+label = "Ethereum"
+name = "이더리움"
+kind = "CRYPTO"
+price_category = "CRYPTO"
+group = "cryptos"
+listed = true
+news = true
+aliases = ["ethereum", "eth", "이더리움", "이더"]

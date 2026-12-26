@@ -27,7 +27,7 @@ async def test_chat_service_routes_samsung_detail():
 @pytest.mark.asyncio
 async def test_chat_service_guides_unauthenticated_report_to_login():
     response = await handle_chat_message(
-        ChatMessageRequest(message="테슬라 보고서"),
+        ChatMessageRequest(message="SK하이닉스 보고서"),
         current_user=None,
         db=UnusedDb(),
     )
@@ -35,7 +35,38 @@ async def test_chat_service_guides_unauthenticated_report_to_login():
     assert response.intent == "report_help"
     assert response.requires_auth is True
     assert any(action.url == "/login" for action in response.actions)
-    assert any(action.url == "/detail/TSLA" for action in response.actions)
+    assert any(action.url == "/detail/000660.KS" for action in response.actions)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("retired", "unknown"),
+    [
+        ("테슬라 리포트", "가나다라 리포트"),
+        ("엔비디아 상세 보여줘", "가나다라 상세 보여줘"),
+        ("나스닥 오늘 흐름", "가나다라 오늘 흐름"),
+        ("TSLA 주가", "ZZZZ 주가"),
+        ("금 시세", "가나다라 시세"),
+    ],
+)
+async def test_a_retired_or_hidden_name_is_answered_like_any_unknown_name(retired, unknown):
+    async def ask(message):
+        response = await handle_chat_message(ChatMessageRequest(message=message), current_user=None, db=UnusedDb())
+        return response.model_dump()
+
+    assert await ask(retired) == await ask(unknown)
+
+
+@pytest.mark.asyncio
+async def test_chat_service_suggests_only_provided_categories_when_the_request_is_vague():
+    response = await handle_chat_message(
+        ChatMessageRequest(message="주식 좀"),
+        current_user=None,
+        db=UnusedDb(),
+    )
+
+    assert [action.url for action in response.actions] == ["/category/kr_top10", "/category/cryptos", "/category/macro"]
+    assert "테슬라" not in response.answer
 
 
 @pytest.mark.asyncio
@@ -44,8 +75,8 @@ async def test_chat_service_guides_unauthenticated_report_to_login():
     [
         ("네이버 주가 보여줘", "/detail/035420.KS"),
         ("엘지엔솔 어때", "/detail/373220.KS"),
-        ("브로드컴 상세", "/detail/AVGO"),
-        ("일라이릴리 보여줘", "/detail/LLY"),
+        ("삼바 상세", "/detail/207940.KS"),
+        ("케이비금융 보여줘", "/detail/105560.KS"),
         ("포스코홀딩스 보여줘", "/detail/005490.KS"),
     ],
 )
@@ -61,15 +92,15 @@ async def test_chat_service_resolves_expanded_aliases(message, ticker):
 
 
 @pytest.mark.asyncio
-async def test_chat_service_routes_nasdaq_market_snapshot():
+async def test_chat_service_routes_kosdaq_market_snapshot():
     response = await handle_chat_message(
-        ChatMessageRequest(message="나스닥 오늘 흐름"),
+        ChatMessageRequest(message="코스닥 오늘 흐름"),
         current_user=None,
         db=UnusedDb(),
     )
 
     assert response.intent == "market_snapshot_navigation"
-    assert response.actions[0].url == "/market/%5EIXIC"
+    assert response.actions[0].url == "/market/%5EKQ11"
 
 
 @pytest.mark.asyncio
@@ -89,8 +120,8 @@ async def test_chat_service_community_help_uses_current_detail_context():
     response = await handle_chat_message(
         ChatMessageRequest(
             message="댓글 쓰고 싶어",
-            current_path="/detail/TSLA",
-            context=ChatContext(ticker="TSLA", authenticated=False),
+            current_path="/detail/000660.KS",
+            context=ChatContext(ticker="000660.KS", authenticated=False),
         ),
         current_user=None,
         db=UnusedDb(),
@@ -99,7 +130,7 @@ async def test_chat_service_community_help_uses_current_detail_context():
     assert response.intent == "community_help"
     assert response.requires_auth is True
     assert any(action.url == "/login" for action in response.actions)
-    assert any(action.url == "/detail/TSLA" for action in response.actions)
+    assert any(action.url == "/detail/000660.KS" for action in response.actions)
 
 
 @pytest.mark.asyncio

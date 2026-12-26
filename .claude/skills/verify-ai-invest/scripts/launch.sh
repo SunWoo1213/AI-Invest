@@ -77,7 +77,7 @@ wait_for() {  # name, pid, seconds, command...
 backend_ready() {
   curl -fsS "$BACKEND_URL/health" | grep -q "\"project\":\"$PROJECT_NAME\"" &&
     curl -fsS "$BACKEND_URL/db-check" >/dev/null &&
-    curl -fsS "$BACKEND_URL/api/market/prices" | grep -q '"NVDA"'
+    curl -fsS "$BACKEND_URL/api/market/prices" | grep -q '"005930.KS"'
 }
 frontend_ready() {
   curl -fsS "$FRONTEND_URL/" | grep -q 'id="root"' &&

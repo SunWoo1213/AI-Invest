@@ -8,6 +8,7 @@ from typing import Any
 from ..core.cache import market_cache
 from ..core.config import settings
 from ..core.log_sanitizer import error_label, redact_secrets
+from .asset_catalog import CATALOG
 
 try:
     from app.services.demo_market_data import (
@@ -29,69 +30,6 @@ except ModuleNotFoundError:
 
 logger = logging.getLogger(__name__)
 
-INDICES = {
-    "S&P 500": "^GSPC",
-    "Nasdaq100": "^IXIC",
-    "KOSPI": "^KS11",
-    "KOSDAQ": "^KQ11",
-}
-
-BONDS = {
-    "US 3M Treasury": "DGS3MO",
-    "US 10Y Treasury": "DGS10",
-}
-
-KR_BONDS = {
-    "KR 1Y Treasury": "KTB_1Y",
-    "KR 10Y Treasury": "KTB_10Y",
-    "KR 30Y Treasury": "KTB_30Y",
-}
-
-COMMODITIES = {
-    "Gold": "XAU",
-    "Silver": "XAG",
-}
-
-COMMODITIES_NEWS_SYMBOLS = {
-    # Use commodity tickers as labels so report lookup by ticker works (XAU/XAG).
-    "XAU": "GC=F",
-    "XAG": "SI=F",
-}
-
-FX = {
-    "USDKRW": "KRW=X",
-}
-
-CRYPTOS = {
-    "Bitcoin": "BTC-USD",
-    "Ethereum": "ETH-USD",
-}
-
-US_TOP10 = {
-    "AAPL": "AAPL",
-    "MSFT": "MSFT",
-    "NVDA": "NVDA",
-    "GOOGL": "GOOGL",
-    "AMZN": "AMZN",
-    "META": "META",
-    "BRK-B": "BRK-B",
-    "LLY": "LLY",
-    "AVGO": "AVGO",
-    "TSLA": "TSLA",
-}
-
-KR_TOP10 = {
-    "Samsung Electronics": "005930.KS",
-    "SK Hynix": "000660.KS",
-    "LG Energy Solution": "373220.KS",
-    "Samsung Biologics": "207940.KS",
-    "Hyundai Motor": "005380.KS",
-    "Kia": "000270.KS",
-    "Celltrion": "068270.KS",
-    "POSCO Holdings": "005490.KS",
-    "NAVER": "035420.KS",
-    "KB Financial Group": "105560.KS",
-}
 
 def _coerce_normalized_payload(payload: dict[str, Any] | None) -> dict[str, Any]:
     payload = payload or {}
@@ -146,23 +84,6 @@ async def fetch_asset_data(ticker: str, category: str) -> dict[str, Any]:
     return _coerce_normalized_payload(raw)
 
 
-def _build_asset_group(raw: dict[str, str], category: str) -> dict[str, dict[str, str]]:
-    return {label: {"ticker": ticker, "category": category} for label, ticker in raw.items()}
-
-
-MACRO_ASSETS = {
-    **_build_asset_group(INDICES, "INDEX"),
-    **_build_asset_group(FX, "FX"),
-}
-US_TOP10_ASSETS = _build_asset_group(US_TOP10, "STOCK_US")
-KR_TOP10_ASSETS = _build_asset_group(KR_TOP10, "STOCK_KR")
-BOND_ASSETS = {
-    **_build_asset_group(BONDS, "US_BOND"),
-    **_build_asset_group(KR_BONDS, "KR_BOND"),
-}
-COMMODITY_ASSETS = _build_asset_group(COMMODITIES, "COMMODITY")
-CRYPTO_ASSETS = _build_asset_group(CRYPTOS, "CRYPTO")
-
 def _latest_context_ttl_seconds() -> int:
     # Configurable via MARKET_LATEST_CONTEXT_TTL_MINUTES; read at call time so
     # the cadence reflects the current environment without code changes.
@@ -196,7 +117,7 @@ async def fetch_latest_asset_context(ticker: str, *, force_refresh: bool = False
     if _fetched_within(cached, now, window):
         return cached
 
-    symbol = COMMODITIES_NEWS_SYMBOLS.get(asset_ticker.upper(), asset_ticker)
+    symbol = NEWS_SYMBOLS.get(asset_ticker.upper(), asset_ticker)
     if not is_live_market_ticker(asset_ticker):
         # mock은 티커만으로 결정되므로 캐시하지 않는다. 임의 문자열 요청으로 캐시가 커지지 않게 한다.
         return mock_latest_context(asset_ticker, symbol)
@@ -226,14 +147,25 @@ async def fetch_latest_asset_context(ticker: str, *, force_refresh: bool = False
     return payload
 
 
-PRICE_CACHE_ASSET_GROUPS = {
-    "macro": MACRO_ASSETS,
-    "us_top10": US_TOP10_ASSETS,
-    "kr_top10": KR_TOP10_ASSETS,
-    "bonds": BOND_ASSETS,
-    "commodities": COMMODITY_ASSETS,
-    "cryptos": CRYPTO_ASSETS,
-}
+def _price_groups() -> dict[str, dict[str, dict[str, str]]]:
+    groups: dict[str, dict[str, dict[str, str]]] = {group.key: {} for group in CATALOG.provided_groups()}
+    for asset in CATALOG.provided:
+        groups[asset.group][asset.label] = {"ticker": asset.ticker, "category": asset.price_category}
+    return groups
+
+
+def _news_groups() -> dict[str, dict[str, str]]:
+    groups: dict[str, dict[str, str]] = {group.key: {} for group in CATALOG.provided_groups()}
+    for asset in CATALOG.provided:
+        if asset.news:
+            key = asset.ticker if asset.news_symbol else asset.label
+            groups[asset.group][key] = asset.news_symbol or asset.ticker
+    return {group_name: tickers for group_name, tickers in groups.items() if tickers}
+
+
+PRICE_CACHE_ASSET_GROUPS = _price_groups()
+NEWS_ASSET_GROUPS = _news_groups()
+NEWS_SYMBOLS = {asset.ticker: asset.news_symbol for asset in CATALOG.provided if asset.news_symbol}
 
 
 async def ensure_price_cache_for_ticker(ticker: str) -> dict[str, Any] | None:
@@ -340,12 +272,7 @@ async def _collect_news_group(group_name: str, tickers: dict[str, str]) -> tuple
 
 async def update_prices_task() -> None:
     grouped = await asyncio.gather(
-        _collect_prices_group("macro", MACRO_ASSETS),
-        _collect_prices_group("us_top10", US_TOP10_ASSETS),
-        _collect_prices_group("kr_top10", KR_TOP10_ASSETS),
-        _collect_prices_group("bonds", BOND_ASSETS),
-        _collect_prices_group("commodities", COMMODITY_ASSETS),
-        _collect_prices_group("cryptos", CRYPTO_ASSETS),
+        *(_collect_prices_group(group_name, assets) for group_name, assets in PRICE_CACHE_ASSET_GROUPS.items())
     )
     market_cache["prices"] = {group_name: data for group_name, data in grouped}
     market_cache["last_updated"]["prices"] = datetime.now(UTC).isoformat()
@@ -354,11 +281,7 @@ async def update_prices_task() -> None:
 
 async def update_news_task() -> None:
     grouped = await asyncio.gather(
-        _collect_news_group("macro", INDICES),
-        _collect_news_group("us_top10", US_TOP10),
-        _collect_news_group("kr_top10", KR_TOP10),
-        _collect_news_group("cryptos", CRYPTOS),
-        _collect_news_group("commodities", COMMODITIES_NEWS_SYMBOLS),
+        *(_collect_news_group(group_name, tickers) for group_name, tickers in NEWS_ASSET_GROUPS.items())
     )
     market_cache["news"] = {group_name: data for group_name, data in grouped}
     market_cache["last_updated"]["news"] = datetime.now(UTC).isoformat()

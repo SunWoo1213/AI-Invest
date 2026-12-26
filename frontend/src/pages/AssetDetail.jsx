@@ -5,12 +5,13 @@ import { CalendarDays, ExternalLink, Flag, Heart, Newspaper, RefreshCw, Send, St
 import Paywall from "../components/Paywall";
 import ReportCard from "../components/ReportCard";
 import useAuthStore from "../store/authStore";
+import useCatalogStore from "../store/catalogStore";
 import useFavoriteStore from "../store/favoriteStore";
 import useSubscriptionStore from "../store/subscriptionStore";
 import { apiClient, authHeader } from "../utils/apiClient";
 import { getUiCategory } from "../utils/assetCategories";
 import { formatChangeBadge, formatMarketCap, formatPrice, formatTicker } from "../utils/formatters";
-import { resolveAssetName } from "../utils/constants";
+import { pricesByTicker } from "../utils/constants";
 
 const REPORT_REASONS = ["스팸/홍보", "욕설/비방", "부적절한 정보"];
 
@@ -24,6 +25,8 @@ export default function AssetDetail() {
     isLoading: isSubscriptionLoading,
   } = useSubscriptionStore();
   const { isFavorite, toggleFavorite } = useFavoriteStore();
+  const catalogStatus = useCatalogStore((state) => state.status);
+  const asset = useCatalogStore((state) => state.byTicker[assetTicker]);
   const authToken = token;
   const canViewReports = Boolean(entitlements?.can_view_reports);
 
@@ -32,7 +35,6 @@ export default function AssetDetail() {
   const [comments, setComments] = useState([]);
   const [newComment, setNewComment] = useState("");
   const [isLoading, setIsLoading] = useState(true);
-  const [assetGroup, setAssetGroup] = useState("us_top10");
   const [latestContext, setLatestContext] = useState(null);
   const [isLatestContextLoading, setIsLatestContextLoading] = useState(false);
   const [editingCommentId, setEditingCommentId] = useState(null);
@@ -63,9 +65,11 @@ export default function AssetDetail() {
     }
   }, [assetTicker]);
 
+  const isProvided = Boolean(asset);
+
   const fetchLatestContext = useCallback(
     async (forceRefresh = false) => {
-      if (!assetTicker) return;
+      if (!assetTicker || !isProvided) return;
 
       setIsLatestContextLoading(true);
       try {
@@ -82,7 +86,7 @@ export default function AssetDetail() {
         setIsLatestContextLoading(false);
       }
     },
-    [assetTicker]
+    [assetTicker, isProvided]
   );
 
   useEffect(() => {
@@ -90,23 +94,12 @@ export default function AssetDetail() {
   }, [fetchLatestContext]);
 
   useEffect(() => {
+    if (!isProvided) return;
+
     const fetchData = async () => {
       try {
         const priceRes = await apiClient.get("/api/market/prices");
-        let matched = null;
-
-        for (const [groupName, group] of Object.entries(priceRes.data)) {
-          for (const info of Object.values(group)) {
-            if (info.symbol === assetTicker) {
-              matched = info;
-              setAssetGroup(groupName);
-              break;
-            }
-          }
-          if (matched) break;
-        }
-
-        setMarketInfo(matched);
+        setMarketInfo(pricesByTicker(priceRes.data)[assetTicker] ?? null);
 
         if (authToken && !isSubscriptionLoading && canViewReports) {
           setReportAccessDenied(false);
@@ -162,6 +155,7 @@ export default function AssetDetail() {
     authToken,
     canViewReports,
     fetchComments,
+    isProvided,
     isSubscriptionLoading,
     subscriptionTier,
   ]);
@@ -275,6 +269,18 @@ export default function AssetDetail() {
     }
   };
 
+  if (catalogStatus === "loading") {
+    return <div className="py-20 text-center">데이터를 불러오는 중입니다...</div>;
+  }
+
+  if (!asset) {
+    return (
+      <div className="py-20 text-center">
+        {catalogStatus === "failed" ? "해당 티커의 시세 데이터가 없습니다." : "제공하지 않는 자산입니다."}
+      </div>
+    );
+  }
+
   if (isLoading) {
     return <div className="py-20 text-center">데이터를 불러오는 중입니다...</div>;
   }
@@ -288,10 +294,10 @@ export default function AssetDetail() {
   // USD/KRW(환율)은 전일 대비 등락을 표시하지 않는다(2026-06-10).
   const showChangeBadge = assetTicker !== "KRW=X";
   const formattedTicker = formatTicker(assetTicker);
-  const displayName = resolveAssetName(assetTicker, formattedTicker);
+  const displayName = asset.displayName;
   const favorited = isFavorite(assetTicker);
 
-  const uiCategory = getUiCategory(assetGroup, assetTicker);
+  const uiCategory = getUiCategory(asset.group, assetTicker);
 
   const marketCap = Number(marketInfo.marketCap ?? 0);
   const isMacro =
@@ -354,7 +360,7 @@ export default function AssetDetail() {
               toggleFavorite({
                 symbol: assetTicker,
                 name: displayName,
-                categoryKey: assetGroup,
+                categoryKey: asset.group,
               })
             }
             className={`inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors ${

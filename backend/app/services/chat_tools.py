@@ -5,16 +5,7 @@ from dataclasses import dataclass
 from urllib.parse import quote
 
 from ..core.cache import market_cache
-from .market_service import (
-    BONDS,
-    COMMODITIES,
-    CRYPTOS,
-    FX,
-    INDICES,
-    KR_BONDS,
-    KR_TOP10,
-    US_TOP10,
-)
+from .asset_catalog import CATALOG
 
 
 @dataclass(frozen=True)
@@ -32,36 +23,8 @@ class AssetCandidate:
 
 
 CATEGORY_ROUTES = {
-    "macro": {
-        "label": "주요 지수·환율",
-        "route": "/category/macro",
-        "keywords": ["주요지수", "주요 지수", "지수", "환율", "달러", "원달러", "원/달러", "macro"],
-    },
-    "us_top10": {
-        "label": "미국 주식 TOP10",
-        "route": "/category/us_top10",
-        "keywords": ["미국주식", "미국 주식", "미장", "나스닥 종목", "us top", "미국 top"],
-    },
-    "kr_top10": {
-        "label": "한국 주식 TOP10",
-        "route": "/category/kr_top10",
-        "keywords": ["한국주식", "한국 주식", "국장", "코스피 종목", "한국 top"],
-    },
-    "bonds": {
-        "label": "채권",
-        "route": "/category/bonds",
-        "keywords": ["채권", "국채", "금리", "국고채", "treasury", "bond"],
-    },
-    "commodities": {
-        "label": "원자재",
-        "route": "/category/commodities",
-        "keywords": ["원자재", "금", "은", "commodity", "commodities"],
-    },
-    "cryptos": {
-        "label": "암호화폐",
-        "route": "/category/cryptos",
-        "keywords": ["암호화폐", "가상화폐", "코인", "crypto", "cryptos"],
-    },
+    group.key: {"label": group.label, "route": f"/category/{group.key}", "keywords": list(group.keywords)}
+    for group in CATALOG.provided_groups()
 }
 
 FEATURE_KEYWORDS = {
@@ -99,11 +62,7 @@ FINANCIAL_KEYWORDS = [
     "토론",
     "즐겨찾기",
     "삼성",
-    "테슬라",
-    "나스닥",
     "코스피",
-    "s&p",
-    "nasdaq",
     "kospi",
     "usd",
     "krw",
@@ -151,7 +110,7 @@ def is_financial_query(query: str) -> bool:
             return True
     # Keep the financial gate aligned with entity resolution: any known asset
     # alias/name or category keyword counts as financial, so newly added
-    # aliases (e.g. 네이버, 엘지엔솔, 브로드컴) are not rejected as off-topic.
+    # aliases (e.g. 네이버, 엘지엔솔) are not rejected as off-topic.
     compact = normalized.replace(" ", "")
     for _candidate, aliases in _asset_aliases():
         for alias in aliases:
@@ -224,8 +183,8 @@ def card_for_asset(candidate: AssetCandidate) -> dict:
 
 def ambiguous_bond_candidates() -> list[AssetCandidate]:
     return [
-        AssetCandidate("DGS10", "미국 10년물 국채", "bonds", score=0.64),
-        AssetCandidate("KTB_10Y", "한국 10년물 국고채", "bonds", score=0.61),
+        AssetCandidate("DGS10", display_name_for_ticker("DGS10"), "bonds", score=0.64),
+        AssetCandidate("KTB_10Y", display_name_for_ticker("KTB_10Y"), "bonds", score=0.61),
     ]
 
 
@@ -261,81 +220,19 @@ def find_asset_candidates(query: str, limit: int = 5) -> list[AssetCandidate]:
         if label_norm in normalized or ticker_norm in normalized:
             candidates.setdefault(candidate.ticker, candidate)
 
-    ticker_like = _extract_ticker_like(query)
-    if ticker_like and ticker_like not in candidates:
-        candidates[ticker_like] = AssetCandidate(ticker_like, ticker_like, "unknown", score=0.58)
-
     return sorted(candidates.values(), key=lambda item: item.score, reverse=True)[:limit]
-
-
-def _extract_ticker_like(query: str) -> str | None:
-    raw = (query or "").strip()
-    upper = raw.upper()
-    stock_code_match = re.search(r"\b(\d{6})(\.KS|\.KQ)?\b", upper)
-    if stock_code_match:
-        code, suffix = stock_code_match.groups()
-        return f"{code}{suffix or '.KS'}"
-
-    match = re.search(r"\b[A-Z]{1,5}(-USD)?\b", upper)
-    if match:
-        token = match.group(0)
-        if token in {"AI", "USD", "KRW"}:
-            return None
-        return token
-    return None
 
 
 def _static_assets() -> list[AssetCandidate]:
     return [
-        *[AssetCandidate(ticker, name, "macro", "market") for name, ticker in INDICES.items()],
-        *[AssetCandidate(ticker, "원/달러 환율", "macro", "market") for _name, ticker in FX.items()],
-        *[AssetCandidate(ticker, name, "us_top10") for name, ticker in US_TOP10.items()],
-        *[AssetCandidate(ticker, _kr_name(name), "kr_top10") for name, ticker in KR_TOP10.items()],
-        *[AssetCandidate(ticker, _bond_name(name), "bonds") for name, ticker in BONDS.items()],
-        *[AssetCandidate(ticker, _bond_name(name), "bonds") for name, ticker in KR_BONDS.items()],
-        *[AssetCandidate(ticker, _commodity_name(name), "commodities") for name, ticker in COMMODITIES.items()],
-        *[AssetCandidate(ticker, _crypto_name(name), "cryptos") for name, ticker in CRYPTOS.items()],
+        AssetCandidate(asset.ticker, asset.name, asset.group, "market" if asset.group == "macro" else "detail")
+        for asset in CATALOG.in_group_order()
     ]
 
 
 def _asset_aliases() -> list[tuple[AssetCandidate, list[str]]]:
-    aliases = {
-        "^GSPC": ["s&p", "s&p500", "sp500", "에스앤피", "에스앤피500"],
-        "^IXIC": ["nasdaq", "nasdaq composite", "나스닥", "나스닥종합", "나스닥 종합", "컴포지트", "나스닥100", "nasdaq100"],
-        "^KS11": ["kospi", "코스피"],
-        "^KQ11": ["kosdaq", "코스닥"],
-        "KRW=X": ["환율", "달러", "원달러", "원/달러", "usdk rw", "usdkrw"],
-        "TSLA": ["tesla", "테슬라", "테스라"],
-        "AAPL": ["apple", "애플"],
-        "MSFT": ["microsoft", "마이크로소프트", "ms"],
-        "NVDA": ["nvidia", "엔비디아", "엔비"],
-        "GOOGL": ["google", "alphabet", "구글", "알파벳"],
-        "AMZN": ["amazon", "아마존"],
-        "META": ["meta", "메타", "페이스북", "facebook"],
-        "BRK-B": ["berkshire", "버크셔", "버크셔해서웨이"],
-        "LLY": ["eli lilly", "lilly", "일라이릴리", "릴리"],
-        "AVGO": ["broadcom", "브로드컴"],
-        "005930.KS": ["삼성전자", "삼성", "005930"],
-        "000660.KS": ["sk하이닉스", "에스케이하이닉스", "하이닉스", "000660"],
-        "373220.KS": ["lg에너지솔루션", "엘지에너지솔루션", "엘지엔솔", "lg엔솔", "373220"],
-        "207940.KS": ["삼성바이오로직스", "삼바", "207940"],
-        "005380.KS": ["현대차", "현대자동차", "005380"],
-        "000270.KS": ["기아", "기아차", "000270"],
-        "068270.KS": ["셀트리온", "068270"],
-        "005490.KS": ["posco", "포스코", "포스코홀딩스", "005490"],
-        "035420.KS": ["naver", "네이버", "035420"],
-        "105560.KS": ["kb금융", "케이비금융", "국민은행", "105560"],
-        "BTC-USD": ["bitcoin", "btc", "비트코인", "비트"],
-        "ETH-USD": ["ethereum", "eth", "이더리움", "이더"],
-        "XAU": ["gold", "금"],
-        "XAG": ["silver", "은"],
-        "DGS10": ["미국10년물", "미국 10년물", "미국 국채", "us 10y", "dgs10"],
-        "DGS3MO": ["미국3개월물", "미국 3개월물", "us 3m", "dgs3mo"],
-        "KTB_10Y": ["한국10년물", "한국 10년물", "한국 국채", "국고채", "ktb_10y"],
-        "KTB_1Y": ["한국1년물", "한국 1년물", "ktb_1y"],
-    }
-    by_ticker = {candidate.ticker: candidate for candidate in _static_assets()}
-    return [(candidate, [candidate.name, candidate.ticker, *aliases.get(candidate.ticker, [])]) for candidate in by_ticker.values()]
+    aliases = {asset.ticker: list(asset.aliases) for asset in CATALOG.provided}
+    return [(candidate, [candidate.name, candidate.ticker, *aliases[candidate.ticker]]) for candidate in _static_assets()]
 
 
 def _cached_assets() -> list[AssetCandidate]:
@@ -344,7 +241,7 @@ def _cached_assets() -> list[AssetCandidate]:
         if not isinstance(group, dict):
             continue
         for label, payload in group.items():
-            if not isinstance(payload, dict) or not payload.get("symbol"):
+            if not isinstance(payload, dict) or CATALOG.get(str(payload.get("symbol"))) is None:
                 continue
             route_type = "market" if group_name == "macro" else "detail"
             candidates.append(
@@ -357,38 +254,3 @@ def _cached_assets() -> list[AssetCandidate]:
                 )
             )
     return candidates
-
-
-def _kr_name(name: str) -> str:
-    names = {
-        "Samsung Electronics": "삼성전자",
-        "SK Hynix": "SK하이닉스",
-        "LG Energy Solution": "LG에너지솔루션",
-        "Samsung Biologics": "삼성바이오로직스",
-        "Hyundai Motor": "현대차",
-        "Kia": "기아",
-        "Celltrion": "셀트리온",
-        "POSCO Holdings": "POSCO홀딩스",
-        "NAVER": "NAVER",
-        "KB Financial Group": "KB금융",
-    }
-    return names.get(name, name)
-
-
-def _bond_name(name: str) -> str:
-    names = {
-        "US 3M Treasury": "미국 3개월물 국채",
-        "US 10Y Treasury": "미국 10년물 국채",
-        "KR 1Y Treasury": "한국 1년물 국고채",
-        "KR 10Y Treasury": "한국 10년물 국고채",
-        "KR 30Y Treasury": "한국 30년물 국고채",
-    }
-    return names.get(name, name)
-
-
-def _commodity_name(name: str) -> str:
-    return {"Gold": "금", "Silver": "은"}.get(name, name)
-
-
-def _crypto_name(name: str) -> str:
-    return {"Bitcoin": "비트코인", "Ethereum": "이더리움"}.get(name, name)

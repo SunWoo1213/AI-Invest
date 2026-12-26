@@ -11,7 +11,9 @@ from ..core.config import settings
 from ..models import AIReport, Asset, User
 from ..schemas import ChatContext, ChatMessageRequest, ChatResponse
 from . import chat_grounding, chat_llm
+from .asset_catalog import CATALOG
 from .chat_tools import (
+    CATEGORY_ROUTES,
     action_for_asset,
     ambiguous_bond_candidates,
     card_for_asset,
@@ -147,14 +149,10 @@ async def handle_chat_message(
         )
 
     return ChatResponse(
-        answer="어떤 자산이나 기능을 찾는지 조금 더 구체적으로 알려주세요. 예: 테슬라 리포트, 코인 목록, 나스닥 흐름",
+        answer="어떤 자산이나 기능을 찾는지 조금 더 구체적으로 알려주세요. 예: 삼성전자 리포트, 코인 목록, 코스피 흐름",
         intent="unknown",
         confidence=0.36,
-        actions=[
-            category_action({"label": "미국 주식 TOP10", "route": "/category/us_top10"}, confidence=0.5),
-            category_action({"label": "암호화폐", "route": "/category/cryptos"}, confidence=0.5),
-            category_action({"label": "주요 지수·환율", "route": "/category/macro"}, confidence=0.5),
-        ],
+        actions=_category_actions("kr_top10", "cryptos", "macro", confidence=0.5),
         disclaimer=DISCLAIMER,
     )
 
@@ -283,13 +281,10 @@ async def _report_help_response(
 
     if not ticker:
         return ChatResponse(
-            answer="어떤 자산의 AI 리포트를 보고 싶은지 알려주세요. 예: 테슬라 리포트, 삼성전자 보고서",
+            answer="어떤 자산의 AI 리포트를 보고 싶은지 알려주세요. 예: 삼성전자 리포트, SK하이닉스 보고서",
             intent="report_help",
             confidence=0.58,
-            actions=[
-                category_action({"label": "미국 주식 TOP10", "route": "/category/us_top10"}, confidence=0.54),
-                category_action({"label": "한국 주식 TOP10", "route": "/category/kr_top10"}, confidence=0.54),
-            ],
+            actions=_category_actions("kr_top10", "cryptos", confidence=0.54),
             requires_auth=not authenticated,
             disclaimer=DISCLAIMER,
         )
@@ -358,13 +353,7 @@ def _community_help_response(candidates: list, current_ticker: str | None, authe
         cards.append({"type": "asset", "ticker": ticker, "name": name, "route": f"/detail/{_quote_path(ticker)}"})
         answer = f"{name} 상세 페이지 아래 종목 토론방에서 댓글을 읽을 수 있습니다. 작성, 수정, 삭제, 좋아요, 신고는 로그인이 필요합니다."
     else:
-        actions.extend(
-            [
-                category_action({"label": "미국 주식 TOP10", "route": "/category/us_top10"}, confidence=0.6),
-                category_action({"label": "한국 주식 TOP10", "route": "/category/kr_top10"}, confidence=0.6),
-                category_action({"label": "암호화폐", "route": "/category/cryptos"}, confidence=0.6),
-            ]
-        )
+        actions.extend(_category_actions("kr_top10", "cryptos", confidence=0.6))
         answer = "댓글을 남기려면 먼저 자산 상세 페이지를 열어야 합니다. 댓글 작성과 상호작용은 로그인이 필요합니다."
     return ChatResponse(
         answer=answer,
@@ -396,7 +385,7 @@ def _favorite_help_response(candidates: list, current_ticker: str | None) -> Cha
         )
         cards.append({"type": "asset", "ticker": ticker, "name": name, "route": f"/detail/{_quote_path(ticker)}"})
     else:
-        actions.append(category_action({"label": "미국 주식 TOP10", "route": "/category/us_top10"}, confidence=0.62))
+        actions.extend(_category_actions("kr_top10", confidence=0.62))
     return ChatResponse(
         answer="즐겨찾기는 브라우저에 저장됩니다. 카테고리 목록이나 자산 상세 화면의 별 버튼으로 추가하고 해제할 수 있습니다.",
         intent="favorite_help",
@@ -432,7 +421,7 @@ def _current_page_response(current_path: str, current_ticker: str | None, authen
         actions = []
     else:
         answer = "현재 화면은 홈입니다. 주요 지수와 환율, 글로벌 뉴스, 자산군 목록으로 이동할 수 있습니다."
-        actions = [category_action({"label": "주요 지수·환율", "route": "/category/macro"}, confidence=0.65)]
+        actions = _category_actions("macro", confidence=0.65)
     return ChatResponse(
         answer=answer,
         intent="current_page_help",
@@ -489,7 +478,7 @@ async def _market_summary_response(candidates: list, current_ticker: str | None)
         intent="market_summary",
         confidence=0.72,
         actions=[
-            category_action({"label": "주요 지수·환율", "route": "/category/macro"}, confidence=0.78),
+            *_category_actions("macro", confidence=0.78),
             {
                 "type": "navigate",
                 "label": "홈에서 시장 카드 보기",
@@ -556,13 +545,17 @@ def _clean_text(value: str, limit: int) -> str:
 
 
 def _context_ticker(current_path: str, context: ChatContext) -> str | None:
-    if context.ticker:
-        return context.ticker
+    ticker = context.ticker
     path = current_path or ""
     for prefix in ("/detail/", "/market/"):
-        if path.startswith(prefix):
-            return unquote(path.removeprefix(prefix)).strip() or None
-    return None
+        if not ticker and path.startswith(prefix):
+            ticker = unquote(path.removeprefix(prefix)).strip()
+    entry = CATALOG.get(ticker or "")
+    return entry.ticker if entry else None
+
+
+def _category_actions(*keys: str, confidence: float) -> list[dict]:
+    return [category_action(CATEGORY_ROUTES[key], confidence=confidence) for key in keys if key in CATEGORY_ROUTES]
 
 
 def _looks_like_category_request(message: str) -> bool:

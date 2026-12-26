@@ -153,7 +153,7 @@ jobs:
           "$V" launch
           "$V" doctor
           OUT="$("$V" evidence asset-report)"
-          "$V" browse --as pro --out "$OUT/paid" 'goto /detail/NVDA' 'expect-api GET /api/reports/NVDA 200' 'expect text="VERIFY-SEED NVDA stored report body."' 'shot report'
+          "$V" browse --as pro --out "$OUT/paid" 'goto /detail/005930.KS' 'expect-api GET /api/reports/005930.KS 200' 'expect text="VERIFY-SEED 005930.KS stored report body."' 'shot report'
       - name: Cleanup
         if: always()
         run: VERIFY_ROOT="$RUNNER_TEMP/verify" "$V" cleanup

@@ -31,6 +31,7 @@ from ..models import (
     NotificationPreference,
     UserFavoriteAsset,
 )
+from .asset_catalog import CATALOG
 from .subscription_service import build_entitlements, get_user_subscription
 
 logger = logging.getLogger(__name__)
@@ -730,6 +731,8 @@ async def create_scheduled_digest_notifications(
     )
     favorites_by_user: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for favorite in result.scalars().all():
+        if CATALOG.get(favorite.ticker) is None:
+            continue
         favorites_by_user[favorite.user_id].append(
             {
                 "user_id": favorite.user_id,
@@ -784,7 +787,7 @@ async def create_scheduled_digest_notifications(
 
 async def evaluate_notifications(db: AsyncSession) -> int:
     result = await db.execute(select(UserFavoriteAsset).order_by(UserFavoriteAsset.user_id.asc()))
-    favorites = list(result.scalars().all())
+    favorites = [favorite for favorite in result.scalars().all() if CATALOG.get(favorite.ticker)]
     created = 0
 
     for favorite in favorites:

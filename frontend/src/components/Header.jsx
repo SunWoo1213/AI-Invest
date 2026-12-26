@@ -1,6 +1,7 @@
 import { Link, NavLink } from "react-router-dom";
 
 import useAuthStore from "../store/authStore";
+import useCatalogStore from "../store/catalogStore";
 import useSubscriptionStore from "../store/subscriptionStore";
 import PlanBadge from "./PlanBadge";
 
@@ -8,13 +9,11 @@ export default function Header() {
   const { token, user, logout } = useAuthStore();
   const { tier, isLoading } = useSubscriptionStore();
 
+  const groups = useCatalogStore((state) => state.groups);
+
   const navItems = [
     { name: "홈", path: "/" },
-    { name: "미국 주식", path: "/category/us_top10" },
-    { name: "한국 주식", path: "/category/kr_top10" },
-    { name: "채권", path: "/category/bonds" },
-    { name: "원자재", path: "/category/commodities" },
-    { name: "암호화폐", path: "/category/cryptos" },
+    ...groups.filter((group) => group.menu).map((group) => ({ name: group.menu, path: `/category/${group.key}` })),
     { name: "요금제", path: "/pricing" },
   ];
 

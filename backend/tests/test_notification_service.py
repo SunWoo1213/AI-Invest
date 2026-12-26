@@ -57,9 +57,9 @@ async def test_scheduled_digest_creates_one_message_per_active_delivery_channel(
     original_prices = market_cache.get("prices")
     monkeypatch.setattr(notification_service.settings, "FRONTEND_BASE_URL", "https://finance.example.com")
     market_cache["prices"] = {
-        "us_top10": {
-            "NVIDIA": {
-                "symbol": "NVDA",
+        "cryptos": {
+            "Ethereum": {
+                "symbol": "ETH-USD",
                 "currentPrice": 1024.5,
                 "source": "test-cache",
             }
@@ -103,9 +103,9 @@ async def test_scheduled_digest_creates_one_message_per_active_delivery_channel(
             await upsert_user_favorite(
                 db,
                 user_id=user.id,
-                ticker="NVDA",
-                display_name="NVIDIA",
-                category_key="stock_us",
+                ticker="ETH-USD",
+                display_name="Ethereum",
+                category_key="crypto",
             )
             await upsert_user_favorite(
                 db,
@@ -131,9 +131,9 @@ async def test_scheduled_digest_creates_one_message_per_active_delivery_channel(
         assert all(event.dedupe_key.startswith("digest:1:") for event in events)
         assert {event.dedupe_key.rsplit(":", 1)[-1] for event in events} == {"0900"}
         assert "오늘 09:00 기준 즐겨찾기 자산 요약입니다." in events[0].body
-        assert "NVIDIA(NVDA): $1,024.50" in events[0].body
+        assert "Ethereum(ETH-USD): $1,024.50" in events[0].body
         assert "Bitcoin(BTC-USD): $65,000.25" in events[0].body
-        assert "https://finance.example.com/detail/NVDA" in events[0].body
+        assert "https://finance.example.com/detail/ETH-USD" in events[0].body
         assert "English" in events[0].body
         assert events[0].payload_json["asset_count"] == 2
         assert events[0].payload_json["shown_asset_count"] == 2
@@ -147,9 +147,9 @@ async def test_evaluate_notifications_uses_market_cache_and_dedupes_price_events
     engine, Session = await create_test_sessionmaker()
     original_prices = market_cache.get("prices")
     market_cache["prices"] = {
-        "us_top10": {
-            "NVIDIA": {
-                "symbol": "NVDA",
+        "cryptos": {
+            "Ethereum": {
+                "symbol": "ETH-USD",
                 "currentPrice": 1000,
                 "changePercent": 4.2,
                 "history_prices": [960, 1000],
@@ -166,9 +166,9 @@ async def test_evaluate_notifications_uses_market_cache_and_dedupes_price_events
             await upsert_user_favorite(
                 db,
                 user_id=user.id,
-                ticker="NVDA",
-                display_name="NVIDIA",
-                category_key="us_top10",
+                ticker="ETH-USD",
+                display_name="Ethereum",
+                category_key="cryptos",
             )
 
         async with Session() as db:
@@ -194,9 +194,9 @@ async def test_report_notification_uses_detail_link_price_and_omits_report_body(
     original_prices = market_cache.get("prices")
     monkeypatch.setattr(notification_service.settings, "FRONTEND_BASE_URL", "https://finance.example.com")
     market_cache["prices"] = {
-        "us_top10": {
-            "NVIDIA": {
-                "symbol": "NVDA",
+        "cryptos": {
+            "Ethereum": {
+                "symbol": "ETH-USD",
                 "currentPrice": 1024.5,
                 "source": "test-cache",
             }
@@ -206,15 +206,15 @@ async def test_report_notification_uses_detail_link_price_and_omits_report_body(
     try:
         async with Session() as db:
             user = User(email="service@example.com", nickname="service")
-            asset = Asset(ticker="NVDA", name="NVIDIA", category=AssetCategory.STOCK_US)
+            asset = Asset(ticker="ETH-USD", name="Ethereum", category=AssetCategory.CRYPTO)
             db.add_all([user, asset])
             await db.flush()
             await upsert_user_favorite(
                 db,
                 user_id=user.id,
-                ticker="NVDA",
-                display_name="NVIDIA",
-                category_key="stock_us",
+                ticker="ETH-USD",
+                display_name="Ethereum",
+                category_key="crypto",
             )
             db.add(AIReport(asset_id=asset.id, final_content="old stored report"))
             await db.commit()
@@ -223,7 +223,7 @@ async def test_report_notification_uses_detail_link_price_and_omits_report_body(
             assert await evaluate_notifications(db) == 0
 
         async with Session() as db:
-            asset = (await db.execute(select(Asset).where(Asset.ticker == "NVDA"))).scalar_one()
+            asset = (await db.execute(select(Asset).where(Asset.ticker == "ETH-USD"))).scalar_one()
             db.add(AIReport(asset_id=asset.id, final_content="new report body should stay private"))
             await db.commit()
 
@@ -235,12 +235,12 @@ async def test_report_notification_uses_detail_link_price_and_omits_report_body(
         event = history[0]
         assert event.event_type == "report"
         assert event.title == "즐겨찾기한 자산에 대한 보고서 발신입니다."
-        assert "https://finance.example.com/detail/NVDA" in event.body
+        assert "https://finance.example.com/detail/ETH-USD" in event.body
         assert "현재 가격: $1,024.50" in event.body
         assert "English" in event.body
-        assert "Asset detail page: https://finance.example.com/detail/NVDA" in event.body
+        assert "Asset detail page: https://finance.example.com/detail/ETH-USD" in event.body
         assert "new report body should stay private" not in event.body
-        assert event.payload_json["detail_url"] == "https://finance.example.com/detail/NVDA"
+        assert event.payload_json["detail_url"] == "https://finance.example.com/detail/ETH-USD"
         assert event.payload_json["current_price"] == 1024.5
         assert event.payload_json["current_price_text"] == "$1,024.50"
         assert event.payload_json["price_source"] == "test-cache"
@@ -360,7 +360,7 @@ async def test_news_notification_uses_detail_link_instead_of_external_news_link(
     try:
         market_cache["prices"] = {}
         market_cache["latest_context"] = {
-            "NVDA": {
+            "ETH-USD": {
                 "news": [
                     {
                         "title": "Old headline",
@@ -378,9 +378,9 @@ async def test_news_notification_uses_detail_link_instead_of_external_news_link(
             await upsert_user_favorite(
                 db,
                 user_id=user.id,
-                ticker="NVDA",
-                display_name="NVIDIA",
-                category_key="us_top10",
+                ticker="ETH-USD",
+                display_name="Ethereum",
+                category_key="cryptos",
             )
             await db.commit()
 
@@ -388,7 +388,7 @@ async def test_news_notification_uses_detail_link_instead_of_external_news_link(
             assert await evaluate_notifications(db) == 0
 
         market_cache["latest_context"] = {
-            "NVDA": {
+            "ETH-USD": {
                 "news": [
                     {
                         "title": "Fresh headline",
@@ -407,10 +407,10 @@ async def test_news_notification_uses_detail_link_instead_of_external_news_link(
         event = history[0]
         assert event.event_type == "news"
         assert "Fresh headline" in event.body
-        assert "https://finance.example.com/detail/NVDA" in event.body
+        assert "https://finance.example.com/detail/ETH-USD" in event.body
         assert "https://external.example/fresh" not in event.body
         assert "English" in event.body
-        assert event.payload_json["detail_url"] == "https://finance.example.com/detail/NVDA"
+        assert event.payload_json["detail_url"] == "https://finance.example.com/detail/ETH-USD"
     finally:
         market_cache["latest_context"] = original_latest_context
         market_cache["prices"] = original_prices
@@ -473,7 +473,7 @@ async def test_send_pending_email_event_marks_sent_when_gmail_adapter_succeeds(m
             await create_notification_events(
                 db,
                 user_id=user.id,
-                ticker="NVDA",
+                ticker="ETH-USD",
                 event_type="test",
                 title="테스트 알림",
                 body="본문",
@@ -520,7 +520,7 @@ async def test_send_pending_email_event_keeps_retry_state_when_gmail_adapter_fai
             await create_notification_events(
                 db,
                 user_id=user.id,
-                ticker="NVDA",
+                ticker="ETH-USD",
                 event_type="test",
                 title="테스트 알림",
                 body="본문",
@@ -627,7 +627,7 @@ async def test_send_pending_telegram_event_marks_failed_after_retry_limit(monkey
             await create_notification_events(
                 db,
                 user_id=user.id,
-                ticker="NVDA",
+                ticker="ETH-USD",
                 event_type="test",
                 title="Telegram test",
                 body="body",
@@ -736,12 +736,12 @@ async def test_active_channels_includes_external_for_paid_user():
 def test_normalize_app_links_rewrites_localhost_app_links(monkeypatch):
     monkeypatch.setattr(notification_service.settings, "FRONTEND_BASE_URL", "https://finance.example.com")
     body = (
-        "NVIDIA(NVDA)\n"
-        "  상세 페이지: http://localhost:5173/detail/NVDA\n"
-        "  Detail page: http://127.0.0.1:5173/detail/NVDA"
+        "Ethereum(ETH-USD)\n"
+        "  상세 페이지: http://localhost:5173/detail/ETH-USD\n"
+        "  Detail page: http://127.0.0.1:5173/detail/ETH-USD"
     )
     normalized = notification_service._normalize_app_links(body)
-    assert "https://finance.example.com/detail/NVDA" in normalized
+    assert "https://finance.example.com/detail/ETH-USD" in normalized
     assert "localhost:5173" not in normalized
     assert "127.0.0.1:5173" not in normalized
 
@@ -754,7 +754,7 @@ def test_normalize_app_links_keeps_external_news_links(monkeypatch):
 
 def test_normalize_app_links_noop_in_localhost_environment(monkeypatch):
     monkeypatch.setattr(notification_service.settings, "FRONTEND_BASE_URL", "http://localhost:5173")
-    body = "  상세 페이지: http://localhost:5173/detail/NVDA"
+    body = "  상세 페이지: http://localhost:5173/detail/ETH-USD"
     # 개발 환경에서는 localhost를 그대로 유지한다.
     assert notification_service._normalize_app_links(body) == body
 
@@ -763,6 +763,6 @@ def test_build_asset_detail_url_warns_on_localhost_in_production(monkeypatch, ca
     monkeypatch.setattr(notification_service.settings, "FRONTEND_BASE_URL", "http://localhost:5173")
     monkeypatch.setattr(notification_service.settings, "ENVIRONMENT", "production")
     with caplog.at_level("WARNING"):
-        url = notification_service._build_asset_detail_url("NVDA")
-    assert url == "http://localhost:5173/detail/NVDA"
+        url = notification_service._build_asset_detail_url("ETH-USD")
+    assert url == "http://localhost:5173/detail/ETH-USD"
     assert any("FRONTEND_BASE_URL" in record.message for record in caplog.records)

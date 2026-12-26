@@ -8,7 +8,6 @@ from app.services import demo_market_data, market_service, price_providers
 def setup_function():
     price_providers._failed_call_cache.clear()
     price_providers._snapshot_cache.clear()
-    price_providers._profile_cache.clear()
     price_providers._history_cache.clear()
     price_providers._fmp_daily_call_date = None
     price_providers._fmp_daily_call_count = 0
@@ -22,12 +21,12 @@ def test_demo_default_live_tickers_include_dashboard_only_not_all(monkeypatch):
 
     monkeypatch.setattr(demo_market_data.settings, "MARKET_LIVE_TICKERS", configured_default)
 
-    for ticker in ("^GSPC", "^IXIC", "KRW=X", "^KS11"):
+    for ticker in ("^KS11", "^KQ11", "KRW=X", "KTB_10Y"):
         assert demo_market_data.is_live_market_ticker(ticker)
 
-    assert demo_market_data.is_live_market_ticker("NVDA")
-    assert not demo_market_data.is_live_market_ticker("AAPL")
-    assert not demo_market_data.is_live_market_ticker("^KQ11")
+    assert demo_market_data.is_live_market_ticker("005930.KS")
+    assert not demo_market_data.is_live_market_ticker("000660.KS")
+    assert not demo_market_data.is_live_market_ticker("KTB_30Y")
 
 
 def test_parse_fmp_history_preserves_provider_dates():
@@ -181,7 +180,7 @@ async def test_coingecko_history_requires_demo_key(monkeypatch):
 async def test_fmp_history_requires_key_and_degrades(monkeypatch):
     monkeypatch.setattr(price_providers.settings, "FMP_API_KEY", None)
 
-    payload = await price_providers.fetch_fmp_history("^GSPC", "1mo")
+    payload = await price_providers.fetch_fmp_history("XAU", "1mo")
 
     assert payload["points"] == []
     assert payload["legacy"] == []
@@ -210,11 +209,11 @@ async def test_fmp_history_success_normalization(monkeypatch):
 
     monkeypatch.setattr(price_providers, "_get_json", fake_get_json)
 
-    payload = await price_providers.fetch_fmp_history("^GSPC", "1mo")
+    payload = await price_providers.fetch_fmp_history("XAU", "1mo")
 
     assert captured["provider"] == "fmp"
     assert captured["url"].endswith("/historical-price-eod/full")
-    assert captured["params"]["symbol"] == "^GSPC"
+    assert captured["params"]["symbol"] == "GCUSD"
     assert captured["params"]["apikey"] == "test-key"
     assert captured["timeout"] == 10.0
     assert price_providers._fmp_daily_call_count == 1
@@ -226,108 +225,73 @@ async def test_fmp_history_success_normalization(monkeypatch):
     assert payload["provider_meta"]["freshness"] == "eod_or_delayed"
 
 
-def _fake_fred_client(observations, captured=None):
-    # FRED observations(JSON)를 돌려주는 httpx.AsyncClient 대역.
-    class _Resp:
-        def raise_for_status(self):
-            return None
+def _fake_data_go_rows(rows, captured=None):
+    async def fake_rows(url, params):
+        if captured is not None:
+            captured.append((url, params))
+        return rows
 
-        def json(self):
-            return {"observations": observations}
-
-    class _Client:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        async def __aenter__(self):
-            return self
-
-        async def __aexit__(self, *args):
-            return False
-
-        async def get(self, url, params=None):
-            if captured is not None:
-                captured["url"] = url
-                captured["params"] = params
-            return _Resp()
-
-    return _Client
+    return fake_rows
 
 
 @pytest.mark.asyncio
-async def test_ixic_history_uses_fred(monkeypatch):
-    # 나스닥 Composite(^IXIC)는 Stooq가 아니라 FRED NASDAQCOM에서 가져온다.
-    monkeypatch.setattr(price_providers.settings, "FRED_API_KEY", "test-fred-key")
-    captured = {}
-    # FRED는 sort_order=desc(최신 먼저)로 응답한다.
-    observations = [
-        {"date": "2026-06-08", "value": "25500"},
-        {"date": "2026-06-05", "value": "25000"},
+async def test_kosdaq_history_uses_data_go_index_with_korean_name(monkeypatch):
+    captured = []
+    rows = [
+        {"basDt": "20260608", "clpr": "850.5"},
+        {"basDt": "20260605", "clpr": "840.0"},
     ]
-    monkeypatch.setattr(price_providers.httpx, "AsyncClient", _fake_fred_client(observations, captured))
+    monkeypatch.setattr(price_providers, "_fetch_data_go_rows", _fake_data_go_rows(rows, captured))
 
-    payload = await price_providers.fetch_market_history("^IXIC", "1mo")
+    payload = await price_providers.fetch_market_history("^KQ11", "1mo")
 
-    assert captured["params"]["series_id"] == "NASDAQCOM"
-    assert captured["params"]["api_key"] == "test-fred-key"
-    # 오래된→최신 순으로 정렬되어야 한다.
+    assert captured[0][0] == price_providers.DATA_GO_INDEX_URL
+    assert captured[0][1]["idxNm"] == "코스닥"
     assert payload["points"] == [
-        {"date": "2026-06-05", "value": 25000.0},
-        {"date": "2026-06-08", "value": 25500.0},
+        {"date": "2026-06-05", "value": 840.0},
+        {"date": "2026-06-08", "value": 850.5},
     ]
-    assert payload["provider_meta"]["provider"] == "fred"
-    assert payload["provider_meta"]["series_id"] == "NASDAQCOM"
-    assert payload["provider_meta"]["as_of"] == "2026-06-08"
+    assert payload["provider_meta"]["provider"] == "data_go_kr"
 
 
 @pytest.mark.asyncio
-async def test_ixic_snapshot_change_is_latest_vs_prev(monkeypatch):
-    # 등락은 FRED 최신 관측일 vs 직전 관측일 day-over-day.
-    monkeypatch.setattr(price_providers.settings, "FRED_API_KEY", "test-fred-key")
-    observations = [
-        {"date": "2026-06-08", "value": "25500"},
-        {"date": "2026-06-05", "value": "25000"},
-    ]
-    monkeypatch.setattr(price_providers.httpx, "AsyncClient", _fake_fred_client(observations))
+async def test_kosdaq_snapshot_takes_price_and_change_from_the_latest_row(monkeypatch):
+    rows = [{"basDt": "20260608", "clpr": "850.5", "fltRt": "1.25"}]
+    monkeypatch.setattr(price_providers, "_fetch_data_go_rows", _fake_data_go_rows(rows))
 
-    payload = await price_providers.fetch_market_snapshot("^IXIC", "INDEX")
+    payload = await price_providers.fetch_market_snapshot("^KQ11", "INDEX")
 
-    assert payload["currentPrice"] == 25500.0
-    assert round(payload["changePercent"], 2) == 2.0  # (25500-25000)/25000*100
-    assert payload["provider_meta"]["provider"] == "fred"
+    assert payload["currentPrice"] == 850.5
+    assert payload["changePercent"] == 1.25
 
 
 @pytest.mark.asyncio
-async def test_ixic_carries_forward_missing_value(monkeypatch):
-    # FRED 결측치('.')는 더 최신의 유효값을 carry-forward한다(desc 응답 기준).
-    monkeypatch.setattr(price_providers.settings, "FRED_API_KEY", "test-fred-key")
-    observations = [
-        {"date": "2026-06-08", "value": "25500"},
-        {"date": "2026-06-05", "value": "."},
-        {"date": "2026-06-04", "value": "25000"},
+async def test_kosdaq_history_skips_a_row_without_a_close(monkeypatch):
+    rows = [
+        {"basDt": "20260608", "clpr": "850.5"},
+        {"basDt": "20260605", "clpr": ""},
+        {"basDt": "20260604", "clpr": "840.0"},
     ]
-    monkeypatch.setattr(price_providers.httpx, "AsyncClient", _fake_fred_client(observations))
+    monkeypatch.setattr(price_providers, "_fetch_data_go_rows", _fake_data_go_rows(rows))
 
-    payload = await price_providers.fetch_market_history("^IXIC", "1mo")
+    payload = await price_providers.fetch_market_history("^KQ11", "1mo")
 
     assert payload["points"] == [
-        {"date": "2026-06-04", "value": 25000.0},
-        {"date": "2026-06-05", "value": 25500.0},
-        {"date": "2026-06-08", "value": 25500.0},
+        {"date": "2026-06-04", "value": 840.0},
+        {"date": "2026-06-08", "value": 850.5},
     ]
 
 
 @pytest.mark.asyncio
-async def test_ixic_history_requires_fred_key(monkeypatch):
-    # 키가 없으면 FRED를 호출하지 않고 빈 history로 degrade한다.
-    monkeypatch.setattr(price_providers.settings, "FRED_API_KEY", None)
+async def test_kosdaq_history_requires_data_go_key(monkeypatch):
+    monkeypatch.setattr(price_providers.settings, "DATA_GO_KR_API_KEY", None)
 
-    def fail_client(*args, **kwargs):
-        raise AssertionError("FRED should not be called without a key")
+    async def fail_get_json(*args, **kwargs):
+        raise AssertionError("data.go.kr should not be called without a key")
 
-    monkeypatch.setattr(price_providers.httpx, "AsyncClient", fail_client)
+    monkeypatch.setattr(price_providers, "_get_json", fail_get_json)
 
-    payload = await price_providers.fetch_fred_history("^IXIC", "1mo")
+    payload = await price_providers.fetch_market_history("^KQ11", "1mo")
 
     assert payload["points"] == []
 
@@ -362,7 +326,7 @@ async def test_fmp_daily_budget_exceeded_skips_provider_call(monkeypatch):
 
     monkeypatch.setattr(price_providers, "_get_json", fail_get_json)
 
-    payload = await price_providers.fetch_fmp_history("AAPL", "1mo")
+    payload = await price_providers.fetch_fmp_history("XAU", "1mo")
 
     assert payload["points"] == []
     assert payload["provider_meta"]["freshness"] == "unavailable"
@@ -381,33 +345,35 @@ async def test_fmp_empty_history_uses_failed_call_cooldown(monkeypatch):
 
     monkeypatch.setattr(price_providers, "_get_json", fake_get_json)
 
-    first = await price_providers.fetch_fmp_history("AAPL", "1mo")
-    second = await price_providers.fetch_fmp_history("AAPL", "1mo")
+    first = await price_providers.fetch_fmp_history("XAU", "1mo")
+    calls_after_first = calls["count"]
+    second = await price_providers.fetch_fmp_history("XAU", "1mo")
 
     assert first["points"] == []
     assert second["points"] == []
     assert second["provider_meta"]["freshness"] == "cooldown"
-    assert calls["count"] == 1
+    assert calls_after_first == len(price_providers.FMP_SYMBOL_CANDIDATES["XAU"])
+    assert calls["count"] == calls_after_first
 
 
 @pytest.mark.asyncio
 async def test_market_history_uses_ticker_period_cache(monkeypatch):
     calls = {"count": 0}
 
-    async def fake_fmp_history(ticker, period):
+    async def fake_index_history(ticker, period):
         calls["count"] += 1
         return {
             "ticker": ticker,
             "series_type": "price",
-            "unit": "USD",
-            "points": [{"date": "2026-06-02", "value": 100.0}],
-            "legacy": [{"date": "2026-06-02", "close": 100.0, "value": 100.0}],
+            "unit": "KRW",
+            "points": [{"date": "2026-06-02", "value": 850.0}],
+            "legacy": [{"date": "2026-06-02", "close": 850.0, "value": 850.0}],
         }
 
-    monkeypatch.setattr(price_providers, "fetch_fmp_history", fake_fmp_history)
+    monkeypatch.setattr(price_providers, "fetch_data_go_index_history", fake_index_history)
 
-    first = await price_providers.fetch_market_history("AAPL", "1mo")
-    second = await price_providers.fetch_market_history("AAPL", "1mo")
+    first = await price_providers.fetch_market_history("^KQ11", "1mo")
+    second = await price_providers.fetch_market_history("^KQ11", "1mo")
 
     assert first == second
     assert calls["count"] == 1
@@ -458,108 +424,9 @@ async def test_fx_history_fallback_normalizes_open_er_api_rfc_date(monkeypatch):
 @pytest.mark.asyncio
 @pytest.mark.asyncio
 @pytest.mark.asyncio
-async def test_finnhub_stock_snapshot_keeps_quote_when_optional_sources_fail(monkeypatch):
-    async def fake_get_json(provider, url, **kwargs):
-        assert provider == "finnhub"
-        return {"c": 125.5, "pc": 120.0, "dp": 4.58}
-
-    async def failing_market_cap(symbol):
-        raise TimeoutError("profile timeout")
-
-    async def failing_history(ticker, period):
-        raise TimeoutError("history timeout")
-
-    monkeypatch.setattr(price_providers.settings, "FINNHUB_API_KEY", "test-key")
-    monkeypatch.setattr(price_providers, "_get_json", fake_get_json)
-    monkeypatch.setattr(price_providers, "_fetch_finnhub_profile_market_cap", failing_market_cap)
-    monkeypatch.setattr(price_providers, "_fetch_fmp_profile_market_cap", failing_market_cap)
-    monkeypatch.setattr(price_providers, "fetch_fmp_history", failing_history)
-
-    snapshot = await price_providers._fetch_finnhub_stock_snapshot("NVDA")
-
-    assert snapshot["currentPrice"] == 125.5
-    assert snapshot["changePercent"] == 4.58
-    assert snapshot["marketCap"] == 0.0
-    assert snapshot["history_prices"] == [125.5]
-
-
-@pytest.mark.asyncio
-async def test_finnhub_stock_snapshot_falls_back_to_fmp_quote_when_finnhub_502(monkeypatch):
-    # Finnhub /quote가 502로 실패해도 FMP quote로 현재가를 채워야 한다(가격 0 회피).
-    async def failing_get_json(provider, url, **kwargs):
-        assert provider == "finnhub"
-        raise RuntimeError("502 Bad Gateway")
-
-    async def fake_fmp_quote(symbol):
-        assert symbol == "NVDA"
-        return {
-            "currentPrice": 130.0,
-            "changePercent": 2.5,
-            "history_prices": [130.0],
-            "marketCap": 3.0e12,
-        }
-
-    async def failing_market_cap(symbol):
-        raise TimeoutError("profile timeout")
-
-    async def failing_history(ticker, period):
-        raise TimeoutError("history timeout")
-
-    monkeypatch.setattr(price_providers.settings, "FINNHUB_API_KEY", "test-key")
-    monkeypatch.setattr(price_providers, "_get_json", failing_get_json)
-    monkeypatch.setattr(price_providers, "_fetch_fmp_quote_snapshot", fake_fmp_quote)
-    monkeypatch.setattr(price_providers, "_fetch_finnhub_profile_market_cap", failing_market_cap)
-    monkeypatch.setattr(price_providers, "_fetch_fmp_profile_market_cap", failing_market_cap)
-    monkeypatch.setattr(price_providers, "fetch_fmp_history", failing_history)
-
-    snapshot = await price_providers._fetch_finnhub_stock_snapshot("NVDA")
-
-    assert snapshot["currentPrice"] == 130.0
-    assert snapshot["changePercent"] == 2.5
-    # finnhub/FMP profile이 모두 실패하면 FMP quote의 marketCap을 tertiary로 사용한다.
-    assert snapshot["marketCap"] == 3.0e12
-    assert snapshot["history_prices"] == [130.0]
-
-
-@pytest.mark.asyncio
-async def test_finnhub_stock_snapshot_falls_back_to_history_last_close(monkeypatch):
-    # quote 계열(Finnhub·FMP)이 모두 비면 history의 마지막 종가로 현재가를 채운다.
-    async def failing_get_json(provider, url, **kwargs):
-        raise RuntimeError("502 Bad Gateway")
-
-    async def empty_fmp_quote(symbol):
-        return dict(price_providers.DEFAULT_RESPONSE)
-
-    async def failing_market_cap(symbol):
-        raise TimeoutError("profile timeout")
-
-    async def fake_history(ticker, period):
-        return price_providers._history_payload(
-            "NVDA",
-            [
-                {"date": "2026-06-06", "value": 118.0},
-                {"date": "2026-06-07", "value": 120.0},
-            ],
-        )
-
-    monkeypatch.setattr(price_providers.settings, "FINNHUB_API_KEY", "test-key")
-    monkeypatch.setattr(price_providers, "_get_json", failing_get_json)
-    monkeypatch.setattr(price_providers, "_fetch_fmp_quote_snapshot", empty_fmp_quote)
-    monkeypatch.setattr(price_providers, "_fetch_finnhub_profile_market_cap", failing_market_cap)
-    monkeypatch.setattr(price_providers, "_fetch_fmp_profile_market_cap", failing_market_cap)
-    monkeypatch.setattr(price_providers, "fetch_fmp_history", fake_history)
-
-    snapshot = await price_providers._fetch_finnhub_stock_snapshot("NVDA")
-
-    assert snapshot["currentPrice"] == 120.0
-    assert snapshot["changePercent"] == round(((120.0 - 118.0) / 118.0) * 100, 6)
-    assert snapshot["history_prices"] == [118.0, 120.0]
-
-
-@pytest.mark.asyncio
 async def test_market_snapshot_keeps_stale_when_live_returns_no_price(monkeypatch):
     # 전 provider 실패로 현재가가 0이면 직전 유효 스냅샷(stale)을 유지해야 한다.
-    cache_key = "snapshot:STOCK_US:NVDA"
+    cache_key = "snapshot:STOCK_KR:005930.KS"
     good = {
         "currentPrice": 121.0,
         "changePercent": 1.0,
@@ -575,9 +442,9 @@ async def test_market_snapshot_keeps_stale_when_live_returns_no_price(monkeypatc
     async def zero_snapshot(symbol):
         return dict(price_providers.DEFAULT_RESPONSE)
 
-    monkeypatch.setattr(price_providers, "_fetch_finnhub_stock_snapshot", zero_snapshot)
+    monkeypatch.setattr(price_providers, "_fetch_data_go_snapshot", zero_snapshot)
 
-    snapshot = await price_providers.fetch_market_snapshot("NVDA", "STOCK_US")
+    snapshot = await price_providers.fetch_market_snapshot("005930.KS", "STOCK_KR")
 
     assert snapshot == good
     # stale 경로는 last-good 값을 다시 캐시에 적어 다음 TTL 윈도까지 제공한다.
@@ -590,12 +457,12 @@ async def test_market_snapshot_does_not_cache_zero_price_without_stale(monkeypat
     async def zero_snapshot(symbol):
         return dict(price_providers.DEFAULT_RESPONSE)
 
-    monkeypatch.setattr(price_providers, "_fetch_finnhub_stock_snapshot", zero_snapshot)
+    monkeypatch.setattr(price_providers, "_fetch_data_go_snapshot", zero_snapshot)
 
-    snapshot = await price_providers.fetch_market_snapshot("NVDA", "STOCK_US")
+    snapshot = await price_providers.fetch_market_snapshot("005930.KS", "STOCK_KR")
 
     assert snapshot["currentPrice"] == 0.0
-    assert "snapshot:STOCK_US:NVDA" not in price_providers._snapshot_cache
+    assert "snapshot:STOCK_KR:005930.KS" not in price_providers._snapshot_cache
 
 
 @pytest.mark.asyncio
