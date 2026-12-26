@@ -38,7 +38,8 @@ PR 단위로 일한다. 흐름과 용어는 [`docs/process/PR_GUIDE.md`](docs/pr
 
 | 알고 싶은 것 | 파일 |
 |---|---|
-| 단계 순서와 PR별 계획 | `docs/harness/records/project/issue-remediation-plan-2026-12-19.md`, 개정안 `improvement-roadmap-2026-12-21.md` |
+| 리포트 파이프라인의 단계 순서 | `docs/harness/records/project/report-pipeline-rebuild-plan-2026-12-22.md` 8절. 단계마다 설계서를 따로 쓴다(단계 1은 `stage1-foundation-design-2026-12-22.md`) |
+| 리포트 밖의 PR 순서와 계획 | `docs/harness/records/project/issue-remediation-plan-2026-12-19.md`, 개정안 `improvement-roadmap-2026-12-21.md`. 리포트와 시세 수집에 대해서는 위 계획이 앞선다(두 문서 첫머리의 2026-12-22 개정 표) |
 | 구조와 데이터 흐름 | `docs/architecture/CODE_UNDERSTANDING.md` |
 | 아키텍처 결정 (배포는 AWS) | `docs/architecture/ARCHITECTURE_DECISION_2026-12-19.md` |
 | 지난 오류 사례 | `docs/harness/error-casebook-2026-06-03.md` |

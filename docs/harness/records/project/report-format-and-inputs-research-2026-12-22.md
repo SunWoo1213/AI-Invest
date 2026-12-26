@@ -10,6 +10,18 @@
 
 이전 조사: `report-format-research-2026-12-21.md`(양식), `data-sources-research-2026-12-21.md`(출처), `pr-daily-collection-design-2026-12-21.md`(수집 설계와 검토).
 
+## 바로잡음 (2026-12-22)
+
+이 문서의 본문은 그대로 두었다. 아래 표의 문장은 뒤의 조사에서 틀렸거나 모자랐다고 확인됐다. 본문과 표가 어긋나면 표를 따른다. 근거 칸의 `evidence/`는 이 폴더의 `evidence/`다.
+
+| 틀린 문장의 자리 | 바른 문장 | 근거 |
+|---|---|---|
+| 6.2 표의 "BLS, CFTC, 정책브리핑, 금융위" 줄의 "CFTC RSS 중단" | CFTC의 RSS는 중단이 아니라 일시 중지다. 페이지에 "temporarily disabled"와 "will be re-enabled at a later date"가 있다 | `evidence/review-2026-12-22/sources-quotes.md` CFTC RSS 항목, `pipeline-editor-sources-review-2026-12-22.md` 3.2 표의 "사라졌거나 막힘"과 3.4 |
+| 6.3 표의 "네이버 검색 API" 줄의 "신규 가입 중단(2026-07-30)" | 개발자센터의 신규 신청이 2026-07-31에 멈추고 NAVER API HUB로 옮겨졌다. 날짜와 경로 모두 검색 결과에서 왔고 원문은 가져오지 못했다 | `evidence/review-2026-12-22/sources-quotes.md` Naver 항목, `evidence/review-2026-12-22/sources.md` Naver search API 줄, `pipeline-editor-sources-review-2026-12-22.md` 3.4 |
+| 3부 C3(미국 10년 금리) 표의 "CPI·고용 발표 일정" 줄(BLS `bls.ics`에 403), "확인하지 못한 것 (1~4부)"의 "BLS `.ics`(일반 User-Agent에 403)", 6.2 표의 "BLS 403" | BLS의 RSS와 `bls.ics`는 다른 User-Agent에 200을 주었다(`bls.ics`는 2026년 말까지의 일정). 앞의 403과 뒤의 200이 갈린 원인은 모르고, 매일 받아지는지는 확인하지 못했다. BLS의 글은 public domain이고 출처를 밝힌다 | `evidence/rebuild-plan-2026-12-22/global-news.md` BLS 항목, US BLS 줄, BLS news release schedule 줄, "BLS earlier 403 vs today's 200" 항목. public domain은 `report-pipeline-rebuild-plan-2026-12-22.md` 13절(검토자가 원문으로 확인), 출처 표시는 같은 문서 3.2 표 |
+| 6.2 표의 "한국은행 보도 RSS" 줄, 8.1 표의 "연준·한국은행·ECB의 발표" 줄(한국은행의 조건을 "출처, 가공했으면 그 사실"로 적음) | 한국은행 보도자료는 제목과 링크만 쓴다. 전체 약관 2항은 공공데이터 목록 밖의 정보를 직접 링크나 심층 링크로만 쓰게 하고, 3항은 그 밖의 이용에 사전 승인을 요구한다 | `evidence/rebuild-plan-2026-12-22/global-news.md` 한국은행 항목, `report-pipeline-rebuild-plan-2026-12-22.md` 3.2 표의 한국은행 보도자료 줄과 12절 표 |
+| 8.1 끝의 "돈을 내야 하는 것"의 Twelve Data Venture | Venture의 요금표는 공개 표시를 허용하지만, 약관(2026-11-28 개정) 2.2(e)는 외부 표시에 "Redistribution Rights Add-On"을 요구한다. 둘이 어긋나므로 Venture만으로 표시 권리가 있다고 볼 수 없다 | `evidence/review-2026-12-22/sources-quotes.md` Twelve Data business와 Twelve Data terms 항목, `pipeline-editor-sources-review-2026-12-22.md` 3.1 |
+
 # 1부. 지금 리포트의 모양 (2026-12-22, 코드 읽기 + LLM·공급자 호출 없는 실행)
 
 경로는 저장소 루트 기준.

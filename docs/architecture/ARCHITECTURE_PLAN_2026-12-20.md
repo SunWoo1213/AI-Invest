@@ -5,6 +5,15 @@
 - 독자: Python을 알고 Java를 수업 수준으로 아는 주니어 개발자. 낯선 용어는 9절에 풀었다.
 - 상태: **계획 문서. 코드는 바꾸지 않았다.** 이미 내린 결정은 다시 열지 않고 설명만 한다.
 
+**2026-12-22 개정.** 아래 표의 절은 뒤의 결정으로 바뀌었다. 바뀐 문장 끝에 "2026-12-22 개정"을 달았다. 원래 문장은 지우지 않았다. 리포트와 시세 수집에 대해서는 오른쪽 칸의 결정이 이 문서보다 앞선다. 약칭: 재구축 계획 = [report-pipeline-rebuild-plan-2026-12-22.md](../harness/records/project/report-pipeline-rebuild-plan-2026-12-22.md), 수집 설계 = [pr-daily-collection-design-2026-12-21.md](../harness/records/project/pr-daily-collection-design-2026-12-21.md), 단계 1 설계서 = [stage1-foundation-design-2026-12-22.md](../harness/records/project/stage1-foundation-design-2026-12-22.md), 점검 기록 = [pipeline-editor-sources-review-2026-12-22.md](../harness/records/project/pipeline-editor-sources-review-2026-12-22.md).
+
+| 이 문서의 절 | 바뀐 것 | 바꾼 결정의 자리 |
+|---|---|---|
+| 0.2, 3.1, 3.3 | 리포트는 서버에서 만든다. 워커가 리포트 생성도 맡는다 | 재구축 계획 1절 8번, 8절 "이 순서의 이유"의 마지막 항목. 점검 기록 0절 |
+| 0.2, 0.3, 1.5, 1.6, 1.7, 3.1, 3.3, 3.4의 (3), 4(b), 4(f), 5절, 6.4, 7.1, 7.7, 8절 1번, 10절 | 로컬 리포트 생성기, yfinance, 리포트 ingest API를 쓰지 않는다. 리포트의 입력은 공식 출처에서 하루 한 번 받아 저장한 값이다 | 재구축 계획 1절 3·8·16번, 3.2, 8절 단계 2(수집기 목록에 yfinance가 없다) |
+| 4(a)의 목표 단계 4·5번과 데이터 모양 | 가짜 값(`demo_mock`)으로 채우지 않는다. 값이 없으면 "자료 없음"이다 | 단계 1 설계서 3.4의 셋째 방향, 수집 설계 12절 |
+| 3.3, 3.4의 (1), 4(a), 4(d), 6.8, 7.2 | 시세의 표는 `market_quotes`가 아니라 `market_observations`이고, 수집 기록은 `collection_runs`다. `market_news` 대신 발표와 공시를 저장하고 그 표의 이름은 단계 2의 설계서에서 정한다 | 수집 설계 10.6과 11.4의 D1, 재구축 계획 3.2와 5절 |
+
 ## 읽는 법
 
 ### 입력 문서
@@ -50,7 +59,7 @@
 
 - **API 프로세스**는 요청만 처리한다. 리포트를 만들지 않는다.
 - **워커 프로세스**는 시세·뉴스 수집, 알림 규칙 평가, 다이제스트, 발송을 한다.
-- **로컬 리포트 생성기**는 개발자 노트북에서 yfinance + OpenAI로 리포트를 만든다 [결정].
+- **로컬 리포트 생성기**는 개발자 노트북에서 yfinance + OpenAI로 리포트를 만든다 [결정]. (**2026-12-22 개정:** 로컬 리포트 생성기와 yfinance는 쓰지 않는다. 리포트는 서버에서 공식 출처의 저장된 값으로 만든다. 근거: 재구축 계획 1절 3·8·16번, 3.2, 8절 단계 2(수집기 목록에 yfinance가 없다).)
 - 세 프로세스의 접점은 **Postgres 하나**다 [결정].
 - 배포는 서울 리전 EC2 한 대. Postgres는 같은 EC2의 컨테이너이고 매일 S3에 백업한다. 프론트는 같은 EC2의 Caddy가 구매한 도메인으로 서빙한다 [결정].
 - A가 돌아간 뒤 API만 Spring Boot로 바꾸는 B로 갈지 다시 정한다 [결정].
@@ -168,6 +177,8 @@ flowchart LR
 
 ### 1.5 왜 리포트는 로컬 yfinance로 만드나
 
+(**2026-12-22 개정:** 이 절의 선택은 바뀌었다. 리포트는 서버에서 공식 출처의 저장된 값으로 만든다. 근거: 재구축 계획 1절 8번, 8절 "이 순서의 이유"의 마지막 항목. 점검 기록 0절. 재구축 계획 1절 3·8·16번, 3.2, 8절 단계 2(수집기 목록에 yfinance가 없다).)
+
 **문제.**
 - 배포 환경에서 유료·쿼터 API(FMP 하루 180회 등)를 리포트 생성에 쓰면 비용과 쿼터가 문제다 [출처: 해결 계획 4-1, 결정서 1.1 W4].
 - 미국 주식이 아닌 자산은 provider 구조화 값이 비어 있다. 그래서 숫자 게이트를 엄격하게(R-03) 하면 거시 숫자가 모두 "근거 없음"이 된다 [출처: 해결 계획 PR-4 단계 3].
@@ -183,7 +194,7 @@ flowchart LR
 
 **선택과 이유.** 로컬 생성 [결정: 해결 계획 4-1].
 - 시세 데이터 비용이 0이 된다. LLM(OpenAI) 비용은 그대로 남는다 [출처: 해결 계획 4-1].
-- yfinance는 지수(`^GSPC`, `^KS11`), 금리(`^TNX`), 원자재(`GC=F`), 환율(`KRW=X`), 코인(`BTC-USD`), 국내 주식(`005930.KS`)을 한 인터페이스로 준다. 이것으로 결정적 `report_facts`를 채우면 R-03(LLM 출력을 근거에서 빼기)을 해도 숫자 근거가 남는다 [출처: 해결 계획 4-1].
+- yfinance는 지수(`^GSPC`, `^KS11`), 금리(`^TNX`), 원자재(`GC=F`), 환율(`KRW=X`), 코인(`BTC-USD`), 국내 주식(`005930.KS`)을 한 인터페이스로 준다. 이것으로 결정적 `report_facts`를 채우면 R-03(LLM 출력을 근거에서 빼기)을 해도 숫자 근거가 남는다 [출처: 해결 계획 4-1]. (**2026-12-22 개정:** 미국 지수는 뺐고 yfinance를 쓰지 않는다. 가격은 공식 출처에서 받는다. 근거: 재구축 계획 1절 2·3·16번.)
 - 배포 서버에 LangGraph와 LLM 키가 없어도 된다(R3) [출처: 결정서 1.2]. 서버 메모리 예산에서 리포트 생성기(최대 RSS 122 MiB [측정])가 빠진다 [출처: 결정서 3.2].
 - 사용자가 리포트 생성을 일으키는 경로는 지금도 없고 앞으로도 없다 [결정, 출처: 가이드 7.4].
 
@@ -321,7 +332,7 @@ flowchart TB
 ```
 
 - 근거: 결정서 2.14(권장 조합), 해결 계획 4-1·4-3, 결정서 7절 결정 3·4·6.
-- 워커는 리포트를 만들지 않는다(R3) [출처: 결정서 2.3].
+- 워커는 리포트를 만들지 않는다(R3) [출처: 결정서 2.3]. (**2026-12-22 개정:** 워커가 리포트를 만든다. 위 그림의 `개발자 노트북` 묶음(`GEN`), `YF`, ingest 적재 선은 쓰이지 않는다. 근거: 재구축 계획 1절 8번, 8절 "이 순서의 이유"의 마지막 항목. 점검 기록 0절.)
 - 챗봇 LLM 호출은 API에 남는다. 요청 1회에 LLM 1회이고 일일 상한이 있다 [출처: 결정서 1.1 W8].
 
 ### 3.2 B의 차이
@@ -347,7 +358,7 @@ API: FastAPI (Python)               API: Spring Boot (Java)
 |---|---|---|---|---|---|
 | API | EC2 컨테이너 | `users`, `refresh_tokens`[제안: PR-11], `user_favorite_assets`, `comments`, `comment_likes`, `comment_reports`, `notification_preferences`, `notification_channel_connections`, `subscriptions`, `billing_events`, `chat_usage_daily`, `notification_events`(welcome·test 이벤트 생성과 `read_at`) | 전부 | 없음 (`ENABLE_SCHEDULER=false`) | Google ID 토큰 검증, OpenAI(챗봇), Toss(결제) |
 | 워커 | EC2 컨테이너 | `market_quotes`, `market_news`[출처: 결정서 2.5], `asset_notification_snapshots`, `notification_events`(digest·price·news 생성, 상태 전이), `worker_heartbeats`[출처: 결정서 2.12] | `user_favorite_assets`, `notification_preferences`, `notification_channel_connections`, `subscriptions`, `ai_reports` | 시세 5분, 뉴스 60분, 알림 평가 10분, 다이제스트 cron, 발송 1분 | 시세·뉴스 공급자, Telegram, Gmail |
-| 로컬 생성기 | 노트북 | `ai_reports`, `assets`(대상 자산 행) | 직전 리포트 | 없음 (사람이 실행) | Yahoo(yfinance), OpenAI |
+| 로컬 생성기 | 노트북 | `ai_reports`, `assets`(대상 자산 행) | 직전 리포트 | 없음 (사람이 실행) | Yahoo(yfinance), OpenAI (**2026-12-22 개정:** 로컬 리포트 생성기와 yfinance는 쓰지 않는다. 리포트는 서버에서 공식 출처의 저장된 값으로 만든다. 근거: 재구축 계획 1절 3·8·16번, 3.2, 8절 단계 2(수집기 목록에 yfinance가 없다).) |
 | Postgres | EC2 컨테이너 | — | — | — | — |
 | Caddy | EC2 컨테이너 | — | — | — | Let's Encrypt 인증서 발급 [추정: Caddy 자동 TLS, 출처: 결정서 6절 "가정"] |
 
@@ -381,6 +392,8 @@ stateDiagram-v2
 - attempts 상한은 지금 코드가 3이고 계획이 5다. 8절 열린 결정 5를 본다.
 
 #### (3) 리포트 적재 경로 — **결정(2026-12-20): 인증된 멱등 ingest API**
+
+(**2026-12-22 개정:** 리포트를 서버에서 만들므로 로컬 생성기도 이 적재 경로도 쓰이지 않는다. 근거: 재구축 계획 1절 8번.)
 
 로컬 생성기가 배포 DB에 리포트를 넣는 방법이다. 결정서 7절 질문 2는 보류 상태다. 사용자가 두 방식의 원리 설명을 요청했다 [출처: 결정서 7절]. 그래서 여기서는 둘을 나란히 놓는다.
 
@@ -449,8 +462,8 @@ APScheduler (웹 프로세스)
 | 1 | 공급자 호출 | 워커 | PR-12에서 워커로 이동 |
 | 2 | 값 판정: `currentPrice`가 0이거나 비면 직전 값 유지 | 워커 | PR-1 (판정 위치를 `_collect_prices_group` 한 곳으로) |
 | 3 | 저장: `market_quotes`·`market_news` upsert | 워커 | PR-12 |
-| 4 | 읽기: API가 테이블을 읽고, live 밖 티커는 `demo_market_data`로 채우며 `source="demo_mock"`을 붙인다 | API | PR-5a(필드), PR-12(테이블) |
-| 5 | 표시: `demo_mock`이면 "예시 데이터" 배지, `as_of`는 "기준 시각" | 프론트 | PR-5a |
+| 4 | 읽기: API가 테이블을 읽고, live 밖 티커는 `demo_market_data`로 채우며 `source="demo_mock"`을 붙인다 | API | PR-5a(필드), PR-12(테이블) (**2026-12-22 개정:** 가짜 값(`demo_mock`)으로 채우지 않는다. 값이 없으면 "자료 없음"이다. 근거: 단계 1 설계서 3.4의 셋째 방향, 수집 설계 12절.) |
+| 5 | 표시: `demo_mock`이면 "예시 데이터" 배지, `as_of`는 "기준 시각" | 프론트 | PR-5a (**2026-12-22 개정:** 가짜 값(`demo_mock`)으로 채우지 않는다. 값이 없으면 "자료 없음"이다. 근거: 단계 1 설계서 3.4의 셋째 방향, 수집 설계 12절.) |
 
 - 캐시 규칙 "0·빈 결과는 저장하지 않고 쿨다운만"은 스냅숏·history 캐시에만 둔다. `_cache_set` 공통 규칙으로 두지 않는다. market_cap처럼 정상값이 0일 수 있는 캐시가 오작동하기 때문이다 [출처: 해결 계획 PR-1].
 - 공급자별 갱신 주기 표(`data_sources`)는 계획상 B 항목이다 [출처: 해결 계획 5절]. M-06(FRED 과호출)은 이 표로 푼다.
@@ -532,6 +545,8 @@ flowchart LR
 ```
 
 #### ① 수집: 로컬 yfinance → 결정적 `report_facts`
+
+(**2026-12-22 개정:** 로컬 리포트 생성기와 yfinance는 쓰지 않는다. 리포트는 서버에서 공식 출처의 저장된 값으로 만든다. 근거: 재구축 계획 1절 3·8·16번, 3.2, 8절 단계 2(수집기 목록에 yfinance가 없다).)
 
 | | 지금 | 목표 |
 |---|---|---|
