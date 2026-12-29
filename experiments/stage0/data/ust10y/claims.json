@@ -1,0 +1,14 @@
+{
+  "claims": [
+    {"id": "C1", "text": "미국 10년 국채 금리는 전 영업일 {F2}에서 {F3} 올라 {F1}으로 마쳤다", "evidence": ["F1", "F2", "F3"], "kind": "fact", "certainty": "confirmed", "weight": "core", "direction": "caution"},
+    {"id": "C2", "text": "최근 20거래일 가운데 금리가 오른 날은 {F4}로 내린 날 {F10}보다 많았다", "evidence": ["F4", "F10"], "kind": "fact", "certainty": "confirmed", "weight": "core", "direction": "neutral"},
+    {"id": "C3", "text": "금리는 52주 최고 {F5}보다 {F11} 낮고 52주 최저 {F6}보다 {F12} 높다", "evidence": ["F1", "F5", "F6", "F11", "F12"], "kind": "fact", "certainty": "confirmed", "weight": "detail", "direction": "neutral"},
+    {"id": "C4", "text": "금리가 오르면 이미 나와 있는 채권의 값은 내리므로, 채권을 가진 사람에게는 조심할 이유가 될 수 있는 것으로 보인다", "evidence": ["F3"], "kind": "interpretation", "certainty": "likely", "weight": "core", "direction": "caution"},
+    {"id": "C5", "text": "오른 날이 더 많았지만 이것만으로 금리가 오르는 흐름에 들어섰다고 보기는 어려운 것으로 보인다", "evidence": ["F4", "F10"], "kind": "interpretation", "certainty": "likely", "weight": "detail", "direction": "neutral"},
+    {"id": "C6", "text": "같은 날 장이 열리기 전인 {F9}에 {F7}가 있었다", "evidence": ["F7", "F9"], "kind": "fact", "certainty": "confirmed", "weight": "core", "direction": "neutral"},
+    {"id": "C7", "text": "발표의 내용은 이 자료에 없어서, 발표가 금리의 움직임과 관련이 있는지는 알 수 없다", "evidence": ["F3", "F7"], "kind": "interpretation", "certainty": "unknown", "weight": "core", "direction": "neutral"},
+    {"id": "C8", "text": "{F8}에 연방공개시장위원회 회의가 열린다", "evidence": ["F8"], "kind": "fact", "certainty": "confirmed", "weight": "detail", "direction": "neutral"},
+    {"id": "C9", "text": "연방준비제도 기준금리 목표 범위의 위쪽 끝은 {F13}이고, 10년 금리는 그보다 {F14} 높다", "evidence": ["F13", "F14"], "kind": "fact", "certainty": "confirmed", "weight": "detail", "direction": "neutral"},
+    {"id": "C10", "text": "이 회의에서 기준금리가 어떻게 정해질지는 알 수 없다", "evidence": ["F8"], "kind": "interpretation", "certainty": "unknown", "weight": "detail", "direction": "neutral"}
+  ]
+}

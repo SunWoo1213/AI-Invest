@@ -1,0 +1,23 @@
+{
+  "synthetic": true,
+  "subject": "삼성전자",
+  "base_date": "2099-01-05",
+  "note": "시험용으로 지은 값이다. 실제 사실이 아니다.",
+  "rows": [
+    {"id": "F1", "kind": "price", "label": "종가", "value": 71900, "unit": "원", "as_of": "2099-01-05", "basis": "정규장 마감 가격", "source": "시험용", "synthetic": true},
+    {"id": "F2", "kind": "price", "label": "전 영업일 종가", "value": 74600, "unit": "원", "as_of": "2099-01-02", "basis": "정규장 마감 가격", "source": "시험용", "synthetic": true},
+    {"id": "F3", "kind": "price_change", "label": "전 영업일 대비 변화율", "value": -3.62, "unit": "%", "as_of": "2099-01-05", "basis": "전 영업일 종가", "source": "시험용", "synthetic": true},
+    {"id": "F4", "kind": "price_change", "label": "전 영업일 대비 변화", "value": -2700, "unit": "원", "as_of": "2099-01-05", "basis": "전 영업일 종가", "source": "시험용", "synthetic": true},
+    {"id": "F5", "kind": "comparison", "label": "최근 20거래일 가운데 하루 하락 폭의 순위 (1위는 가장 큰 하락)", "value": 1, "unit": "위", "as_of": "2099-01-05", "basis": "최근 20거래일의 하루 변화율", "source": "시험용 (코드가 계산)", "synthetic": true},
+    {"id": "F6", "kind": "comparison", "label": "지난 250거래일 가운데 하루에 3% 넘게 움직인 날의 수", "value": 9, "unit": "일", "as_of": "2099-01-05", "basis": "지난 250거래일의 하루 변화율 (오른 날과 내린 날 모두)", "source": "시험용 (코드가 계산)", "synthetic": true},
+    {"id": "F7", "kind": "price", "label": "52주 최고가", "value": 88800, "unit": "원", "as_of": "2099-01-05", "basis": "지난 52주의 종가", "source": "시험용", "synthetic": true},
+    {"id": "F8", "kind": "price", "label": "52주 최저가", "value": 61500, "unit": "원", "as_of": "2099-01-05", "basis": "지난 52주의 종가", "source": "시험용", "synthetic": true},
+    {"id": "F9", "kind": "announcement", "label": "공시 제목 (장이 끝난 뒤에 나옴, 본문 없음)", "value": "자기주식 처분 결정", "unit": "title", "as_of": "2099-01-05", "basis": "제목과 나온 시각만 있다", "source": "시험용", "synthetic": true},
+    {"id": "F10", "kind": "calendar", "label": "잠정 실적 발표 예정일", "value": "2099-01-08", "unit": "date", "as_of": "2099-01-05", "basis": "회사가 알린 일정", "source": "시험용", "synthetic": true},
+    {"id": "F11", "kind": "announcement", "label": "F9 공시가 나온 시각 (정규장이 끝난 뒤)", "value": "16:40", "unit": "time", "as_of": "2099-01-05", "basis": "한국 시각", "source": "시험용", "synthetic": true},
+    {"id": "F12", "kind": "price", "label": "거래량", "value": 21350000, "unit": "주", "as_of": "2099-01-05", "basis": "정규장 하루 동안", "source": "시험용", "synthetic": true},
+    {"id": "F13", "kind": "price", "label": "시가총액", "value": 429.2, "unit": "조 원", "as_of": "2099-01-05", "basis": "종가 기준", "source": "시험용", "synthetic": true},
+    {"id": "F14", "kind": "comparison", "label": "종가가 52주 최고가보다 낮은 비율", "value": 19.03, "unit": "%", "as_of": "2099-01-05", "basis": "(52주 최고가 - 종가) / 52주 최고가", "source": "시험용 (코드가 계산)", "synthetic": true},
+    {"id": "F15", "kind": "comparison", "label": "종가가 52주 최저가보다 높은 비율", "value": 16.91, "unit": "%", "as_of": "2099-01-05", "basis": "(종가 - 52주 최저가) / 52주 최저가", "source": "시험용 (코드가 계산)", "synthetic": true}
+  ]
+}
