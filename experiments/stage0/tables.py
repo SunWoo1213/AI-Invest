@@ -6,6 +6,9 @@ from schemas import Claim, ClaimList, Sentence, Text
 
 DATA = Path(__file__).parent / "data"
 TABLE_NAMES = ["samsung", "ust10y"]
+CRITERIA = ["J1", "J2", "J3", "J4", "J5"]
+VARIANT_NAMES = ["clean", *CRITERIA]
+KEY_MARKS = ("pass", "fail", "either")
 
 
 @dataclass
@@ -55,8 +58,32 @@ def load_glossary() -> list[dict]:
     return read_json(DATA / "glossary.json")["terms"]
 
 
-def load_answer_key() -> dict:
-    key = read_json(DATA / "answer_key.json")
+def answer_key_problems(key: dict) -> list[str]:
+    problems = []
+    for table in TABLE_NAMES:
+        answers = key.get(table, {})
+        if sorted(answers) != sorted(VARIANT_NAMES):
+            problems.append(f"{table}: 글이 {', '.join(VARIANT_NAMES)}가 아니다")
+            continue
+        for variant, answer in answers.items():
+            if sorted(answer) != CRITERIA:
+                problems.append(f"{table} {variant}: 기준이 {', '.join(CRITERIA)}가 아니다")
+                continue
+            for criterion, mark in answer.items():
+                if mark not in KEY_MARKS:
+                    problems.append(f"{table} {variant} {criterion}: {mark}는 {', '.join(KEY_MARKS)} 가운데 하나가 아니다")
+                elif variant == "clean" and mark != "pass":
+                    problems.append(f"{table} {variant} {criterion}: 멀쩡한 글의 답은 pass여야 한다")
+                elif criterion == variant and mark != "fail":
+                    problems.append(f"{table} {variant} {criterion}: 심은 기준의 답은 fail이어야 한다")
+    return problems
+
+
+def load_answer_key(path: Path = DATA / "answer_key.json") -> dict:
+    key = read_json(path)
+    problems = answer_key_problems(key)
+    if problems:
+        raise ValueError("; ".join(problems))
     return {name: key[name] for name in TABLE_NAMES}
 
 

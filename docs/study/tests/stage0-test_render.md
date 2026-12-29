@@ -35,6 +35,19 @@
 
 "52주 최고가보다"에서 "52주 최고가"가 통째로 찾아지는가, "5bp"에서 "베이시스포인트"가 찾아지는가.
 
+### `test_particle_does_not_eat_following_word_after_a_vowel_ending` (75–77줄)
+
+- **왜**: 위의 `test_particle_does_not_eat_following_word`는 `{F1}`(값이 "원"으로 끝남, 받침 있음)을 쓴다. 받침이 있으면 "이"를 조사로 먹어도 다시 "이"를 붙이므로 결과가 같다. 그래서 `(?![가-힣])`를 지워도 그 테스트는 지났다(고침 계획 2.6의 25번).
+- **입력**: `{F7}`은 "4.32%"로 그려지고 "퍼센트"로 읽혀 받침이 없다. "이번"의 "이"를 먹으면 "가"로 바꿔 "4.32%가번에도"가 된다. 그래서 차이가 드러난다. "로부터"도 함께 본다.
+
+### `test_claim_direction_labels` (80–89줄)
+
+주장 표에서 `caution`은 "조심할 이유", `positive`는 "좋게 볼 이유"로 보이는가. 둘을 바꿔 적어도 다른 테스트는 지났다(27번).
+
+### `test_expert_headings` (92–100줄)
+
+전문가 글에서 `numbers` 칸의 제목이 "수준과 변화", `announcements`가 "같은 날의 발표"이고, 제목이 그 칸의 문장보다 앞에 오는가. 쉬운 글의 제목만 보던 첫 묶음은 전문가 제목을 서로 바꿔도 지났다(28번).
+
 ## 3. 망가뜨려 본 결과
 
 2026-12-29, 폴더를 임시로 복사해 한 군데씩 틀리게 고치고 전체 테스트를 돌렸다.
@@ -45,11 +58,17 @@
 | 변화 값의 부호를 남김(`abs` 지움) | `test_fill_puts_value_and_matching_particle`, `test_price_change_is_drawn_without_sign` |
 | 전문가 글에서 bp 대신 %p | `test_fill_puts_value_and_matching_particle` |
 | 시험용 표시 줄을 지움 | `test_text_starts_with_banner_and_keeps_section_order` |
+| 25 조사 정규식에서 `(?![가-힣])`를 지움 | `test_particle_does_not_eat_following_word_after_a_vowel_ending` (고침 계획 1단계에서 더함) |
+| 27 `CLAIM_LABELS`의 caution과 positive를 바꿈 | `test_claim_direction_labels` (같음) |
+| 28 전문가 글의 `HEADINGS` 둘을 바꿈 | `test_expert_headings` (같음) |
+
+뒤의 세 줄은 2026-12-29 고침 계획 1단계에서 같은 변이를 새 코드에 다시 적용해 확인했다. 첫 묶음에서는 셋 모두 살아남았다.
 
 ## 4. 배운 것
 
 - 조사는 받침 하나로 정해지지 않는다. "으로/로"만 ㄹ 받침에서 예외다.
 - 정규식으로 "뒤에 오는 글자"를 잡을 때는 그것이 정말 조사인지, 다음 낱말의 첫 글자인지 가려야 한다.
+- 테스트의 입력이 틀린 코드에서도 같은 결과를 내면 그 테스트는 아무것도 지키지 않는다. 받침이 있는 값으로는 "조사를 먹었다가 다시 붙이는" 잘못이 보이지 않는다.
 
 ## 5. 빈틈과 다음에 할 일
 

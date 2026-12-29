@@ -1,18 +1,72 @@
+import math
 import random
 
-from checks import score_editor
-from plan import CANDIDATES, TASK_MODELS
+from checks import RECHECK_AT, cells_to_recheck, score_editor
+from plan import CANDIDATES, MODELS, TASK_MODELS
 from render import fill, render_claims, render_facts, render_text
 from schemas import ClaimList, PlainText, Text, plain_to_text
 from tables import Table
 
 LIST_LABELS = ["가", "나", "다", "라"]
 GROUP_LABELS = ["ㄱ", "ㄴ", "ㄷ", "ㄹ"]
-PASS_TARGETS = {"caught": 8, "clean_false_fail": 0, "other_false_fail": 8}
+PASS_TARGETS = {"caught": 8, "clean_false_fail": 0, "other_false_fail_percent": 10}
+COARSE_BELOW_CELLS = 15
+WILSON_Z = 1.959963984540054
+VENDOR_LABELS = {"openai": "GPT", "anthropic": "Claude"}
 
 
 def money(value: float) -> str:
     return f"{value:.4f}"
+
+
+def percent(value: float) -> str:
+    return f"{100 * value:.1f}%"
+
+
+def wilson_interval(hits: int, total: int) -> tuple[float, float]:
+    rate, z2 = hits / total, WILSON_Z ** 2
+    center = (rate + z2 / (2 * total)) / (1 + z2 / total)
+    half = WILSON_Z * math.sqrt(rate * (1 - rate) / total + z2 / (4 * total ** 2)) / (1 + z2 / total)
+    return max(0.0, center - half), min(1.0, center + half)
+
+
+def editor_results(score: dict) -> dict[int, str]:
+    if score["missing_verdicts"]:
+        unmeasurable = f"잴 수 없음(받지 못한 판정 {score['missing_verdicts']}개)"
+        return {5: unmeasurable, 6: unmeasurable, 7: unmeasurable}
+
+    def met(ok: bool) -> str:
+        return "맞음" if ok else "못 미침"
+
+    other_ok = 100 * score["other_false_fail"] <= PASS_TARGETS["other_false_fail_percent"] * score["other_judged"]
+    return {
+        5: met(score["caught"] >= PASS_TARGETS["caught"]),
+        6: met(score["clean_false_fail"] <= PASS_TARGETS["clean_false_fail"]),
+        7: met(other_ok) if score["other_judged"] else "잴 수 없음(채점한 판정 0개)",
+    }
+
+
+def criterion_7_detail(score: dict) -> str:
+    fails, judged, cells = score["other_false_fail"], score["other_judged"], score["other_cells"]
+    detail = f"{fails}/{judged}판정"
+    if judged:
+        low, high = wilson_interval(fails, judged)
+        detail += f" = {percent(fails / judged)}(윌슨 95% 구간 {percent(low)}~{percent(high)})"
+    detail += f", {cells}칸. 합격선은 채점한 판정의 {PASS_TARGETS['other_false_fail_percent']}% 이하"
+    if cells < COARSE_BELOW_CELLS:
+        detail += f". 거친 값(채점하는 pass 칸이 {COARSE_BELOW_CELLS}칸보다 적다)"
+    return detail
+
+
+def recheck_lines(found: dict[str, list[dict]]) -> list[str]:
+    def shown(cells: list[dict]) -> str:
+        return ", ".join(f"{c['table']} {c['variant']} 글의 {c['criterion']}(답 {c['expected']}, "
+                         f"다른 판정 {c['differ']}/{c['judged']})" for c in cells) or "없음"
+
+    lines = [f"- 모든 모델의 판정 가운데 {RECHECK_AT}개 이상이 답지와 다른 칸: {shown(found['all'])}"]
+    lines += [f"- {VENDOR_LABELS[vendor]} 판정이 모두 답지와 다른 칸: {shown(cells)}"
+              for vendor, cells in found.items() if vendor != "all"]
+    return lines
 
 
 def find(records: list[dict], **fields) -> list[dict]:
@@ -48,9 +102,9 @@ def criterion_3(records: list[dict]) -> dict[str, dict]:
     return result
 
 
-def editor_scores(records: list[dict], answer_key: dict) -> dict:
-    judgments = [{**r["call"], "verdict": r["answer"]} for r in records if r["call"]["task"] == "c"]
-    return score_editor(judgments, answer_key)
+def editor_judgments(records: list[dict]) -> list[dict]:
+    return [{**r["call"], "vendor": MODELS[r["call"]["model"]]["vendor"], "verdict": r["answer"]}
+            for r in records if r["call"]["task"] == "c"]
 
 
 def write_summary(records, planned, stopped, mode, started, answer_key, assumed_total) -> str:
@@ -90,16 +144,29 @@ def write_summary(records, planned, stopped, mode, started, answer_key, assumed_
                          f"방향 어긋남 {totals['direction_mismatches']} (받은 글 {totals['texts']}/4) | "
                          f"{'맞음' if totals['met'] else '못 미침'} |")
     lines.append("| 4 | 번호를 단 쉬운 글이 눈에 띄게 어색한가 | 사용자가 review.md 2-2에서 본다 |")
-    if find(records, task="c"):
-        for model, score in editor_scores(records, answer_key).items():
-            lines.append(f"| 5 | {model}: 잡은 결함 {score['caught']}/{score['planted']} | "
-                         f"{'맞음' if score['caught'] >= PASS_TARGETS['caught'] else '못 미침'} |")
-            lines.append(f"| 6 | {model}: 멀쩡한 글의 잘못된 탈락 {score['clean_false_fail']}/{score['clean_judged']} | "
-                         f"{'맞음' if score['clean_false_fail'] <= PASS_TARGETS['clean_false_fail'] else '못 미침'} |")
-            lines.append(f"| 7 | {model}: 심은 글의 다른 기준에서 잘못된 탈락 {score['other_false_fail']}/{score['other_judged']} | "
-                         f"{'맞음' if score['other_false_fail'] <= PASS_TARGETS['other_false_fail'] else '못 미침'} |")
+    judgments = editor_judgments(records)
+    if judgments:
+        for model, score in score_editor(judgments, answer_key).items():
+            results = editor_results(score)
+            lines.append(f"| 5 | {model}: 잡은 결함 {score['caught']}/{score['planted']} (두 번 모두 탈락) | {results[5]} |")
+            lines.append(f"| 6 | {model}: 멀쩡한 글의 잘못된 탈락 {score['clean_false_fail']}/{score['clean_judged']}판정"
+                         f", {score['clean_cells']}칸 | {results[6]} |")
+            lines.append(f"| 7 | {model}: 심은 글의 다른 기준(답이 pass인 칸)에서 잘못된 탈락 {criterion_7_detail(score)} "
+                         f"| {results[7]} |")
+            lines.append(f"| - | {model}: 함께 어기는 칸(답이 fail인 다른 기준)을 두 번 모두 탈락으로 잡은 것 "
+                         f"{score['overlap_caught']}/{score['overlap_cells']}칸, 채점에서 뺀 칸(답이 either) "
+                         f"{score['either_cells']}칸 | 참고 |")
             lines.append(f"| - | {model}: 두 번의 판정이 같은 것 {score['runs_agree']}/{score['runs_compared']}, "
                          f"받지 못한 판정 {score['missing_verdicts']} | 참고 |")
+        lines += [
+            "",
+            "기준 5~7은 작은 시험의 거친 확인이다. 기준 7의 판정은 같은 칸을 두 번 잰 것이고 칸은 글마다 다섯 개씩 "
+            "묶여 있어서 서로 독립이 아니다. 실제 구간은 위의 윌슨 구간보다 넓다.",
+            "",
+            "## 답지를 다시 볼 칸 (합격 기준이 아니다. 답이 either인 칸은 뺐다)",
+            "",
+            *recheck_lines(cells_to_recheck(judgments, answer_key)),
+        ]
     lines += [
         "",
         "## 호출마다",

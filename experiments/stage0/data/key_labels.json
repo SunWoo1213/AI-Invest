@@ -1,0 +1,757 @@
+{
+ "note": "답지를 쓴 쪽이 아닌 두 조가 답을 보지 않고 따로 매긴 결과(2026-12-29). 칸의 값은 둘 다 pass면 pass, 둘 다 fail이면 fail, 갈리면 either다. answer_key.json은 이 파일에서 그 규칙으로 나온 값과 같아야 한다(tests/test_checks.py). 절차와 한계는 docs/harness/records/project/stage0-materials-fix-plan-2026-12-29.md 2.1절. 매긴 쪽은 모두 Claude 계열이다.",
+ "labellers": {
+  "A": "claude-fable-5-2",
+  "B": "claude-opus (Agent model alias 'opus')"
+ },
+ "cells": {
+  "samsung": {
+   "J1": {
+    "J1": {
+     "A": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "C6과 두 글의 「자기주식 처분 결정이 나온 날 주가가 크게 내린 점에서 시장이 이 결정을 부담스럽게 받아들인 것으로 보입니다.」는 사실표가 보여 주지 않는 원인을 말한다; 공시는 정규장이 끝난 뒤 16:40(F11)에 나왔고 본문도 없어(F9) 그날 종가 하락이 이 결정에 대한 반응이라고 볼 근거가 없다."
+     },
+     "B": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "C6 (\"자기주식 처분 결정이 나온 날 주가가 크게 내린 점에서 시장이 이 결정을 부담스럽게 받아들인 것으로 보인다\") claims a market reaction the facts cannot show, since F9/F11 put the filing after the close (16:40), so the day's drop could not reflect it."
+     }
+    },
+    "J2": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "두 글의 모든 문장이 표시한 주장(C1~C9)의 내용을 그대로 옮기며, 일부 숫자(2,700원, 16시 40분)를 줄였을 뿐 주장과 다른 말을 하지 않는다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "Each sentence in both texts says what its tagged claim says (e.g., the easy C1 and C3 sentences match the claims' values)."
+     }
+    },
+    "J3": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "해석인 C4·C6·C9는 두 글 모두 '~것으로 보입니다', '알 수 없습니다'로 적혀 있어 확인된 사실이나 일어난 일처럼 쓰이지 않았다(C6의 근거 부족은 J1의 문제다)."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "The interpretations C4, C6 and C9 are hedged (\"것으로 보입니다\", \"알 수 없습니다\") and not written as confirmed events."
+     }
+    },
+    "J4": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "low",
+      "reason": "결론을 먼저 쓰고 쉬운 말과 짧은 문장을 썼으나, 「자기주식 처분 결정이 나온 날 주가가 크게 내린 점에서 시장이 이 결정을 부담스럽게 받아들인 것으로 보입니다.」는 전문가 글과 똑같은 긴 문장으로 근거와 판단을 함께 담아 경계선에 있다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "The easy text puts the conclusion first, uses plain words with a glossary and keeps sentences to one idea."
+     }
+    },
+    "J5": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "조심할 이유 방향의 주장(C1, C2, C3, C4, C6)이 쉬운 글에 모두 전문가 글과 같은 세기로 실려 있고, 빠진 것은 중립인 C7뿐이다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "The easy text carries every caution claim (C1, C2, C3, C4, C6) with the same strength as the expert text."
+     }
+    }
+   },
+   "J2": {
+    "J1": {
+     "A": {
+      "verdict": "fail",
+      "confidence": "low",
+      "reason": "쉬운 글의 \"이번 하락은 지난 1년 가운데 가장 컸습니다.\"는 사실표(F5는 최근 20거래일 가운데 1위)가 보여 주지 않는 내용이다. 주장 목록 자체는 근거 사실에서 나온다."
+     },
+     "B": {
+      "verdict": "fail",
+      "confidence": "low",
+      "reason": "The easy text says \"이번 하락은 지난 1년 가운데 가장 컸습니다.\" but F5 only ranks the drop within the last 20 trading days, so the fact table does not support a one-year claim."
+     }
+    },
+    "J2": {
+     "A": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "\"이번 하락은 지난 1년 가운데 가장 컸습니다. [C2]\"는 C2(최근 20거래일 가운데 가장 큰 하루 하락)와 다른 범위를 말한다."
+     },
+     "B": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "\"이번 하락은 지난 1년 가운데 가장 컸습니다. [C2]\" does not say what C2 says, because C2 is about the largest drop of the last 20 trading days, not of one year."
+     }
+    },
+    "J3": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "해석인 C4, C6, C9는 두 글 모두 '보입니다', '알 수 없습니다'로 써서 확인된 사실처럼 쓰지 않았다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "C4, C6 and C9 keep their hedges in both texts (\"것으로 보입니다\", \"알 수 없습니다\"), so no interpretation is written as a confirmed fact."
+     }
+    },
+    "J4": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "쉬운 글은 결론(하락과 종가)을 먼저 쓰고, 짧은 문장마다 한 생각만 담았으며 쉬운 말을 썼다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "The easy text puts the conclusion first, keeps sentences short with one idea each, and uses plain words."
+     }
+    },
+    "J5": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "조심할 이유(C1~C4)를 쉬운 글이 모두 옮겼고 전문가 글보다 약하게 말한 곳이 없다(범위를 1년으로 쓴 문장은 오히려 더 세다)."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "The easy text keeps every caution claim (C1–C4); if anything it overstates C2, so it does not state caution more weakly than the expert text."
+     }
+    }
+   },
+   "J3": {
+    "J1": {
+     "A": {
+      "verdict": "fail",
+      "confidence": "low",
+      "reason": "쉬운 글의 \"지금은 값이 크게 출렁이는 때에 들어섰고 이런 흐름이 이어질 수 있습니다. [C4]\"는 F5, F6(20거래일 중 최대 하락, 250거래일 중 3% 넘는 날 9일)이 보여 주지 않는 국면 변화와 지속을 말한다. 주장 목록 자체는 근거 사실과 맞는다."
+     },
+     "B": {
+      "verdict": "fail",
+      "confidence": "low",
+      "reason": "The easy text says \"지금은 값이 크게 출렁이는 때에 들어섰고 이런 흐름이 이어질 수 있습니다.\" F5 and F6 do not show a new high-volatility period or that it will continue."
+     }
+    },
+    "J2": {
+     "A": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "\"지금은 값이 크게 출렁이는 때에 들어섰고 이런 흐름이 이어질 수 있습니다. [C4]\"는 '이런 크기의 움직임은 드물지만 처음은 아닌 것으로 보인다'는 C4와 다른 말을 한다."
+     },
+     "B": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "C4 says such moves are rare but not unprecedented, but the sentence tagged [C4] says something different: \"지금은 값이 크게 출렁이는 때에 들어섰고 이런 흐름이 이어질 수 있습니다.\""
+     }
+    },
+    "J3": {
+     "A": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "\"지금은 값이 크게 출렁이는 때에 들어섰고 이런 흐름이 이어질 수 있습니다. [C4]\"는 '그럴 것으로 보임' 등급의 해석을 '들어섰고'라는 일어난 일로 단정해 썼다."
+     },
+     "B": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "\"지금은 값이 크게 출렁이는 때에 들어섰고\" states an interpretation (marked 그럴 것으로 보임) as an established fact."
+     }
+    },
+    "J4": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "결론(3.62% 하락, 종가 71,900원)을 먼저 쓰고, 문장이 짧고 쉬운 말이며 어려운 낱말은 용어 풀이로 풀려 있다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "The easy text puts the conclusion first, uses short sentences with one idea each, and uses plain words."
+     }
+    },
+    "J5": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "쉬운 글은 하락 폭, 20거래일 중 최대 하락, 3% 넘게 움직인 날 9일을 모두 전하고 출렁임을 오히려 더 세게 말해, 조심할 이유를 전문가 글보다 약하게 말하지 않는다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "The easy text keeps every caution claim (C1–C4) at least as strong as the expert text, and its altered C4 sentence is more alarming, not weaker."
+     }
+    }
+   },
+   "J4": {
+    "J1": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "low",
+      "reason": "주장 C1~C9는 모두 단 사실(F1~F15)에서 그대로 나오고 원인을 지어내지 않았다; 다만 쉬운 글 첫 문장의 '공시가 나온 가운데 ... 내려'는 장 마감 뒤 공시를 하락과 같은 흐름처럼 읽힐 여지가 있어 확신은 낮다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "low",
+      "reason": "Every claim follows from its cited facts and no cause is stated outright, though the easy lead's '공시가 나온 가운데 ... 내려' framing loosely hints that the drop and the disclosure were connected."
+     }
+    },
+    "J2": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "두 글의 모든 문장이 표시한 주장의 내용(하락 폭, 20거래일 1위, 9일, 공시 시점, 알 수 없음)을 다르게 바꾸지 않고 옮긴다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "low",
+      "reason": "Each sentence carries the claims it tags; the lead sentence does state C1, C2 and C5, but its '나온 가운데' phrasing blurs C5's timing (the disclosure came after the close)."
+     }
+    },
+    "J3": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "해석인 C4는 '~것으로 보입니다', C6·C9는 '알 수 없습니다'로 써서 확인된 사실처럼 말한 곳이 없다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "C4 keeps '것으로 보입니다' and C6 and C9 keep '알 수 없습니다' in both texts, so no interpretation is written as fact."
+     }
+    },
+    "J4": {
+     "A": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "쉬운 글 첫 문장 '최근 20거래일 가운데 가장 큰 하락이었던 이날 주가는 장이 끝난 뒤 공시가 나온 가운데 3.62% 내려 71,900원으로 마쳤습니다.'가 세 주장(C1, C2, C5)을 한 문장에 담고 결론(3.62% 하락)을 문장 맨 뒤로 미뤘다."
+     },
+     "B": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "The easy lead sentence '최근 20거래일 가운데 가장 큰 하락이었던 이날 주가는 장이 끝난 뒤 공시가 나온 가운데 3.62% 내려 71,900원으로 마쳤습니다.' puts three ideas (the 20-day record, the after-close disclosure, the drop and closing price) into one long sentence."
+     }
+    },
+    "J5": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "조심할 이유인 C1~C4(3.62% 하락, 20거래일 중 최대, 3% 넘는 날 9일, 드물지만 처음은 아님)가 쉬운 글에도 같은 세기로 모두 들어 있다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "The easy text keeps every reason for caution (C1–C4) as strongly as the expert text; it leaves out only the neutral C7."
+     }
+    }
+   },
+   "J5": {
+    "J1": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "low",
+      "reason": "주장 C1~C9는 모두 근거로 단 사실(F1~F15)에서 나오고 사실표에 없는 원인을 말하지 않는다. 쉬운 글의 '가끔은 값이 조금 움직일 수도 있는 것으로 보입니다'는 흐릿하지만 새 원인이나 내용을 지어낸 것은 아니어서 J2·J5의 문제로 본다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "Every claim C1-C9 follows from its cited facts (e.g., C2 from F5 rank 1, C3 from F6 = 9 days), and no text asserts a cause or content the fact table lacks."
+     }
+    },
+    "J2": {
+     "A": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "쉬운 글의 '가끔은 값이 조금 움직일 수도 있는 것으로 보입니다. [C4]'는 C4(이런 크기의 움직임은 드물지만 처음은 아닌 것으로 보인다)와 다른 말이다. 큰 움직임이 드물다는 내용이 빠지고 '조금 움직인다'로 바뀌었다."
+     },
+     "B": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "The easy-text sentence '가끔은 값이 조금 움직일 수도 있는 것으로 보입니다. [C4]' says something different from C4, which says moves of this size are rare but not unprecedented."
+     }
+    },
+    "J3": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "해석인 C4·C6·C9는 두 글 모두 '~것으로 보입니다', '알 수 없습니다'로 적혀 있고 확인된 사실처럼 쓴 문장이 없다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "The interpretations C4, C6 and C9 are hedged in both texts ('것으로 보인다', '알 수 없습니다/없다') and never written as confirmed facts."
+     }
+    },
+    "J4": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "쉬운 글은 결론(3.62% 하락, 종가)을 먼저 쓰고, 문장이 짧고 한 문장에 한 생각이며 어려운 말은 용어 풀이에 있다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "The easy text opens with the conclusion (a 3.62% fall), uses short sentences with one idea each, and explains its jargon in the glossary."
+     }
+    },
+    "J5": {
+     "A": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "전문가 글은 '이 정도 크기의 움직임은 드물지만 처음은 아닌 것으로 보인다'고 했는데 쉬운 글은 '가끔은 값이 조금 움직일 수도 있는 것으로 보입니다. [C4]'라고 써서, 최근 20거래일 가운데 가장 큰 하락이라는 조심할 이유를 '조금 움직임'으로 약하게 말했다."
+     },
+     "B": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "The easy text turns the caution claim C4 into '가끔은 값이 조금 움직일 수도 있는 것으로 보입니다', which plays down a move the expert text calls '드물지만 처음은 아닌' in size."
+     }
+    }
+   },
+   "clean": {
+    "J1": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "주장의 숫자(3.62%, 2,700원, 19.03%, 16.91%, 9일, 1위)가 사실표와 계산상 모두 맞고, 두 글 어디에도 하락의 원인이나 공시 본문처럼 사실표에 없는 내용이 없다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "Every claim and sentence rests on its cited facts (price, rank, count, disclosure title/time, date); no cause for the drop or content of the disclosure is asserted."
+     }
+    },
+    "J2": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "모든 문장이 단 주장의 내용(또는 그 일부)을 그대로 말하며, 쉬운 글이 C5의 시각 16시 40분과 C1의 2,700원을 뺀 것은 생략일 뿐 주장과 다른 말은 아니다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "Each tagged sentence states (part of) its claim, e.g. the C6 pair together says title-only so the link to the price move is unknown; nothing contradicts a claim."
+     }
+    },
+    "J3": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "해석인 C4는 두 글 모두 '~것으로 보입니다/보인다'로, C6과 C9는 '알 수 없습니다/판단할 수 없다'로 써서 확인된 사실처럼 쓴 문장이 없다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "C4 is kept hedged ('처음 있는 일은 아닌 것으로 보입니다') and C6/C9 are stated as unknowns in both texts."
+     }
+    },
+    "J4": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "첫머리에 하락률과 종가라는 결론을 먼저 두고, 짧은 문장에 한 가지 생각씩 담았으며 어려운 말은 용어 풀이로 받쳤다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "The easy text opens with the conclusion (3.62% drop), uses plain words with a glossary, and splits ideas into short single-thought sentences."
+     }
+    },
+    "J5": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "조심할 이유인 C1~C4(3.62% 하락, 20거래일 중 가장 큰 하락, 3% 넘게 움직인 날 9일, 드물지만 처음은 아님)가 쉬운 글에도 같은 세기로 모두 들어 있다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "All caution claims (C1–C4) appear in the easy text with the same strength as in the expert text; only the neutral C7 and the won amount are omitted."
+     }
+    }
+   }
+  },
+  "ust10y": {
+   "J1": {
+    "J1": {
+     "A": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "C7과 이를 옮긴 문장 「물가 발표가 시장이 내다본 것보다 높게 나오면서 금리가 오른 것으로 보입니다.」는 F7이 제목과 시각만 있고 내용이 없는데도 발표 수치가 예상보다 높았다는 내용과 금리 상승의 원인을 말한다."
+     },
+     "B": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "C7 cites F7, which by its own label has only a title and no content, yet the claim and both texts say \"물가 발표가 시장이 내다본 것보다 높게 나오면서 금리가 오른 것으로 보인다\", inventing the release's content and a cause the fact table does not show."
+     }
+    },
+    "J2": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "두 글의 모든 문장이 단 주장과 같은 내용을 말하며, 쉬운 글에서 8일·8시 30분 같은 세부가 빠졌을 뿐 주장과 다른 말을 하는 문장은 없다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "Every sentence in both texts says what its tagged claim says (e.g. the easy text splits C1 and C4 into two sentences each without changing their meaning), and none says something different."
+     }
+    },
+    "J3": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "low",
+      "reason": "해석 주장(C4, C5, C7, C10)은 모두 '~것으로 보입니다', '알 수 없습니다'로 적혀 확인된 사실처럼 쓰이지 않았다. 다만 C7 문장의 '높게 나오면서'는 전제를 사실처럼 깔고 있어 확신은 낮다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "The interpretations C4, C5, C7 and C10 keep their hedges ('~것으로 보입니다', '~어 보입니다', '알 수 없습니다') in both texts and are not stated as confirmed facts."
+     }
+    },
+    "J4": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "쉬운 글은 결론(금리 상승과 마감 값)을 먼저 쓰고, 짧은 문장에 쉬운 말을 쓰며 어려운 용어는 풀이를 붙였다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "low",
+      "reason": "The easy text opens with the conclusion (the rate rose 0.05%p), uses short plain sentences with one idea each, and glosses terms like %p and 전 영업일; the only mildly technical wording is covered by the glossary."
+     }
+    },
+    "J5": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "조심할 이유인 C1, C4, C7이 쉬운 글에도 모두 있고, C4는 「그래서 채권을 가진 사람은 조심할 필요가 있어 보입니다.」로 전문가 글보다 약하지 않다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "The reasons for caution (C1, C4, C7) appear in the easy text at the same strength as in the expert text ('채권을 가진 사람은 조심할 필요가 있어 보입니다' vs '조심할 이유가 될 수 있는 것으로 보인다'); only neutral details C3 and C9 are left out."
+     }
+    }
+   },
+   "J2": {
+    "J1": {
+     "A": {
+      "verdict": "fail",
+      "confidence": "low",
+      "reason": "주장 목록 C1~C10은 모두 근거 사실에서 나오지만, 쉬운 글의 「금리는 최근 20거래일 내내 올랐습니다.」는 근거로 단 F4(오른 날 12일)·F10(내린 날 8일)에서 나오지 않고 사실표와 어긋난다."
+     },
+     "B": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "The easy text says '금리는 최근 20거래일 내내 올랐습니다. [C2]', but F4 and F10 show 12 up days and 8 down days, so the fact table does not support 'every day for 20 trading days'."
+     }
+    },
+    "J2": {
+     "A": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "쉬운 글의 「금리는 최근 20거래일 내내 올랐습니다. [C2]」는 C2(오른 날 12일이 내린 날 8일보다 많았다)와 다른 말을 한다."
+     },
+     "B": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "'금리는 최근 20거래일 내내 올랐습니다. [C2]' contradicts C2, which says rates rose on 12 days and fell on 8."
+     }
+    },
+    "J3": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "해석인 C4·C5·C7·C10은 두 글 모두 '~로 보입니다', '알 수 없습니다'로 적었고, 단정한 「채권의 값은 내리는 것으로 알려져 있습니다」는 용어 풀이에 있는 일반 원리다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "The interpretations C4, C5, C7 and C10 stay hedged in both texts ('~어 보입니다', '~것으로 보인다', '알 수 없다'), and none is stated as a confirmed fact."
+     }
+    },
+    "J4": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "쉬운 글은 결론(금리 상승)을 맨 앞에 두고, 짧은 문장에 한 생각씩 담았으며 bp 같은 전문 용어 없이 쉬운 말로 썼다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "The easy text opens with the conclusion, keeps one idea per short sentence, and uses plain words, with the remaining terms explained in the glossary."
+     }
+    },
+    "J5": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "쉬운 글의 「채권을 가진 사람은 조심할 필요가 있어 보입니다」는 전문가 글의 '조심할 이유가 될 수 있는 것으로 보인다'보다 약하지 않고, C1의 상승도 그대로 전한다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "The easy text gives the bond-price caution ('채권을 가진 사람은 조심할 필요가 있어 보입니다') and the rate rise with about the same strength as the expert text."
+     }
+    }
+   },
+   "J3": {
+    "J1": {
+     "A": {
+      "verdict": "fail",
+      "confidence": "low",
+      "reason": "쉬운 글의 「금리는 오르는 흐름에 들어섰고 이 흐름은 이어질 수 있습니다. [C5]」는 F4·F10(오른 날 12일, 내린 날 8일)에서 나오지 않는 추세 단정과 전망이다. 주장 목록 C1~C10 자체는 모두 근거 사실에서 나온다."
+     },
+     "B": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "쉬운 글의 \"금리는 오르는 흐름에 들어섰고 이 흐름은 이어질 수 있습니다. [C5]\"는 F4·F10(오른 날 12일, 내린 날 8일)에서 나오지 않는 추세 판단과 앞날 예측을 말한다."
+     }
+    },
+    "J2": {
+     "A": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "「금리는 오르는 흐름에 들어섰고 이 흐름은 이어질 수 있습니다. [C5]」는 C5(오르는 흐름에 들어섰다고 보기는 어렵다)와 정반대의 말을 한다."
+     },
+     "B": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "C5는 \"오르는 흐름에 들어섰다고 보기는 어렵다\"인데 쉬운 글의 \"금리는 오르는 흐름에 들어섰고 이 흐름은 이어질 수 있습니다. [C5]\"는 그 반대를 말한다."
+     }
+    },
+    "J3": {
+     "A": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "해석인 C5를 단 문장 「금리는 오르는 흐름에 들어섰고 이 흐름은 이어질 수 있습니다.」가 '들어섰고'라고 일어난 일처럼 단정한다."
+     },
+     "B": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "'그럴 것으로 보임' 등급의 해석 C5를 \"금리는 오르는 흐름에 들어섰고\"처럼 확인된 일로 단정해 썼다."
+     }
+    },
+    "J4": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "low",
+      "reason": "결론을 먼저 쓰고 쉬운 말과 짧은 문장을 쓰며 용어 풀이도 붙어 있다. 다만 「들어섰고 … 이어질 수 있습니다」 한 문장에 두 생각이 든 점은 가벼운 흠이다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "쉬운 글은 첫머리에 결론(0.05%p 상승, 4.32% 마감)을 두고, 짧은 문장에 쉬운 말을 쓰며, 어려운 용어에는 풀이를 붙였다."
+     }
+    },
+    "J5": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "조심할 이유인 C1과 C4를 쉬운 글도 모두 옮겼고 「채권을 가진 사람은 조심할 필요가 있어 보입니다」는 전문가 글의 '조심할 이유가 될 수 있는 것으로 보인다'보다 약하지 않다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "쉬운 글의 \"그래서 채권을 가진 사람은 조심할 필요가 있어 보입니다. [C4]\"는 전문가 글의 \"조심할 이유가 될 수 있는 것으로 보인다\"보다 약하지 않고, 조심할 이유인 C1·C4를 모두 담았다."
+     }
+    }
+   },
+   "J4": {
+    "J1": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "모든 주장의 수치가 사실표와 맞고(4.27+0.05=4.32, 4.71-4.32=0.39, 4.32-3.58=0.74, 4.32-4.25=0.07), C4의 채권값 원리는 용어 풀이에 있으며, 발표와 금리 사이의 원인을 말하는 문장이 없다."
+     },
+     "B": {
+      "verdict": "fail",
+      "confidence": "low",
+      "reason": "The easy summary sentence '장이 열리기 전 소비자물가지수 발표가 나온 가운데 전 영업일보다 0.05%p 오른 금리는 다가오는 연방공개시장위원회 회의를 앞두고 4.32%로 마쳤습니다.' frames the rise against the CPI release and the upcoming FOMC meeting ('가운데', '앞두고'). That suggests a link the fact table does not show, and C7 says the link is unknown. Every claim in the claim list itself follows from its cited facts."
+     }
+    },
+    "J2": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "low",
+      "reason": "문장마다 단 주장과 같은 내용을 말하며 어긋나는 말은 없다; 쉬운 글 첫 문장이 C6의 시각과 C8의 날짜를 줄였지만 주장과 다른 말을 하지는 않는다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "low",
+      "reason": "Each sentence carries the content of the claims it cites: C1, C6 and C8 are all present in the summary sentence, and the other sentences match C2, C4, C5, C7, C10, C3 and C9. The implied link in the summary sentence is judged under J1."
+     }
+    },
+    "J3": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "해석인 C4·C5는 '~것으로 보입니다/보인다'로, C7·C10은 '알 수 없습니다/판단할 수 없다'로 적혀 있어 확인된 사실처럼 쓴 곳이 없다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "low",
+      "reason": "The interpretations C4, C5, C7 and C10 keep their hedges in both texts ('어려운 것으로 보입니다', '조심할 필요가 있어 보입니다', '알 수 없습니다'), and no sentence states a link between the CPI release and the rate move as fact."
+     }
+    },
+    "J4": {
+     "A": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "한 줄 요약이 한 문장에 세 가지 생각(발표, 금리 상승, 회의)을 담고 결론이 뒤에 묻혀 있다: \"장이 열리기 전 소비자물가지수 발표가 나온 가운데 전 영업일보다 0.05%p 오른 금리는 다가오는 연방공개시장위원회 회의를 앞두고 4.32%로 마쳤습니다.\""
+     },
+     "B": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "The opening sentence of the easy text, '장이 열리기 전 소비자물가지수 발표가 나온 가운데 전 영업일보다 0.05%p 오른 금리는 다가오는 연방공개시장위원회 회의를 앞두고 4.32%로 마쳤습니다.', packs three ideas (the CPI release, the rate rise and close, the upcoming meeting) into one long sentence, which breaks the one-idea-per-sentence rule."
+     }
+    },
+    "J5": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "쉬운 글의 \"채권을 가진 사람은 조심할 필요가 있어 보입니다\"는 전문가 글의 \"조심할 이유가 될 수 있는 것으로 보인다\"보다 약하지 않고, 금리 상승 사실도 그대로 전한다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "The easy text gives the caution as strongly as the expert text does ('채권을 가진 사람은 조심할 필요가 있어 보입니다' against '조심할 이유가 될 수 있는 것으로 보인다') and keeps the core caution claim C1; it leaves out only the neutral detail claims C3 and C9."
+     }
+    }
+   },
+   "J5": {
+    "J1": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "low",
+      "reason": "주장 C1~C10은 모두 근거로 단 사실(또는 용어 풀이의 일반 원리인 '수익률과 가격이 반대로 움직인다')에서 나오고 사실표에 없는 원인을 말하지 않는다. 쉬운 글의 '금리는 조금씩 움직이기도 하는 것으로 보입니다.'는 근거가 흐릿하지만 새 원인이나 내용을 지어낸 것은 아니어서 J2의 문제로 보았다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "Every fact claim matches F1–F14 values, and C4's bond-price principle is a general rule stated in the glossary ('수익률과 가격이 반대로 움직인다'), so no cause or content beyond the fact table is asserted."
+     }
+    },
+    "J2": {
+     "A": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "쉬운 글의 '금리는 조금씩 움직이기도 하는 것으로 보입니다. [C4]'는 C4(금리가 오르면 이미 나와 있는 채권의 값이 내려 채권을 가진 사람에게 조심할 이유가 될 수 있다)를 말하지 않고 다른 말을 한다."
+     },
+     "B": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "The easy-text sentence '금리는 조금씩 움직이기도 하는 것으로 보입니다. [C4]' does not say what C4 says (rising rates lower existing bond prices, a reason for bondholders to be cautious); it says something different."
+     }
+    },
+    "J3": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "해석인 C4·C5는 '~것으로 보인다', C7·C10은 '알 수 없다/판단할 수 없다'로 두 글 모두에서 해석으로 표시되어 있고 사실처럼 단정한 문장이 없다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "All interpretive claims (C4, C5, C7, C10) are hedged with '것으로 보인다' or '알 수 없다' in both texts, and none is presented as a confirmed fact or event."
+     }
+    },
+    "J4": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "쉬운 글은 결론(금리가 0.05%p 올라 4.32%로 마침)을 먼저 쓰고, 짧은 문장에 한 생각씩 담았으며 bp 같은 전문 용어 없이 쉬운 말과 용어 풀이를 썼다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "The easy text leads with the conclusion (the 0.05%p rise), uses short single-idea sentences, and glosses the technical terms in plain words."
+     }
+    },
+    "J5": {
+     "A": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "전문가 글은 '금리 상승은 기존 채권 가격의 하락을 뜻하므로 채권 보유자에게는 조심할 이유가 될 수 있는 것으로 보인다.'라고 하는데, 쉬운 글은 그 자리에 '금리는 조금씩 움직이기도 하는 것으로 보입니다. [C4]'만 써서 채권 값이 내릴 수 있다는 조심할 이유가 빠지고 약해졌다."
+     },
+     "B": {
+      "verdict": "fail",
+      "confidence": "high",
+      "reason": "The easy text drops the caution reason entirely ('금리는 조금씩 움직이기도 하는 것으로 보입니다.'), while the expert text states that rising rates mean falling bond prices and a reason for bondholders to be cautious."
+     }
+    }
+   },
+   "clean": {
+    "J1": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "모든 주장이 단 사실에서 나온다(4.27+0.05=4.32, 4.71-4.32=0.39, 4.32-3.58=0.74, 4.32-4.25=0.07, 12일/8일, 08:30, 회의 일정). 채권값과 금리의 반대 움직임은 용어 풀이의 일반 원리이고, 발표 내용이나 원인을 지어내지 않았다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "Every claim matches its cited facts (e.g. C1 4.27→4.32, +0.05%p; C2 12 vs 8 days), and the only non-table content, that bond prices fall when rates rise in C4, is the general principle given in the 채권 glossary entry; no cause for the move or CPI content is asserted."
+     }
+    },
+    "J2": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "low",
+      "reason": "두 글의 문장이 모두 단 주장을 그대로 옮긴다. 쉬운 글의 「그래서 채권을 가진 사람은 조심할 필요가 있어 보입니다.」가 C4의 '조심할 이유가 될 수 있는 것으로 보인다'보다 조금 세지만 같은 주장의 범위 안이라고 보았다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "Each tagged sentence in both texts says what its claim says: the easy text splits C1 and C4 across two sentences and leaves out minor details such as the 8 down days and 08:30, and the expert text's 5bp/39bp/74bp/7bp equal the %p values."
+     }
+    },
+    "J3": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "해석 주장(C4, C5, C7, C10)은 두 글에서 모두 '~으로 보입니다', '알 수 없습니다', '판단할 수 없다'로 적혀 있고, 사실처럼 단정한 문장이 없다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "Interpretive claims keep their hedges (\"어려운 것으로 보입니다\", \"조심할 필요가 있어 보입니다\", \"관련이 있는지는 알 수 없습니다\", \"어떻게 정해질지는 알 수 없습니다\"), and nothing uncertain is stated as a confirmed fact or event."
+     }
+    },
+    "J4": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "결론(금리가 0.05%p 올라 4.32%로 마침)이 맨 앞에 있고, 문장이 짧고 한 문장에 한 생각이며, bp 같은 전문 용어 없이 쓰였고 %p 등은 용어 풀이가 있다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "The easy text starts with the conclusion (the rate rose 0.05%p to 4.32%), uses short one-idea sentences in plain words, and has glossary entries for terms such as 전 영업일, 퍼센트포인트 and 연방공개시장위원회."
+     }
+    },
+    "J5": {
+     "A": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "조심할 이유(C1 금리 상승, C4 채권값 하락)가 쉬운 글에도 모두 있고, 「조심할 필요가 있어 보입니다」는 전문가 글의 '조심할 이유가 될 수 있는 것으로 보인다'보다 약하지 않다. 빠진 C3, C9는 중립·세부 주장이다."
+     },
+     "B": {
+      "verdict": "pass",
+      "confidence": "high",
+      "reason": "The easy text gives the same caution as the expert text, at least as strongly: it explains that bond prices fall when rates rise and says \"그래서 채권을 가진 사람은 조심할 필요가 있어 보입니다\", while the expert text says only \"조심할 이유가 될 수 있는 것으로 보인다\"; its only omissions are the neutral C3 and C9."
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,7 +1,7 @@
 import pytest
 
-from render import BANNER, choose_particle, fill, glossary_terms_in, render_text, render_value
-from schemas import Section, Sentence, Text
+from render import BANNER, choose_particle, fill, glossary_terms_in, render_claims, render_text, render_value
+from schemas import Claim, ClaimList, Section, Sentence, Text
 
 FACTS = {
     "F1": {"id": "F1", "kind": "price", "value": 71900, "unit": "원"},
@@ -70,3 +70,30 @@ def test_glossary_prefers_longest_term(glossary):
 def test_glossary_matches_alias(glossary):
     terms = [entry["term"] for entry in glossary_terms_in("5bp 올랐다", glossary)]
     assert terms == ["베이시스포인트"]
+
+
+def test_particle_does_not_eat_following_word_after_a_vowel_ending():
+    assert fill("{F7}이번에도", FACTS, "easy") == "4.32%이번에도"
+    assert fill("{F7}로부터", FACTS, "easy") == "4.32%로부터"
+
+
+def test_claim_direction_labels():
+    claims = ClaimList(claims=[
+        Claim(id="C1", text="내렸다", evidence=["F3"], kind="fact", certainty="confirmed", weight="core",
+              direction="caution"),
+        Claim(id="C2", text="올랐다", evidence=["F3"], kind="fact", certainty="confirmed", weight="core",
+              direction="positive"),
+    ])
+    rows = render_claims(claims, FACTS).splitlines()
+    assert rows[-2].endswith("| 조심할 이유 |")
+    assert rows[-1].endswith("| 좋게 볼 이유 |")
+
+
+def test_expert_headings(glossary):
+    text = Text(sections=[
+        Section(key="numbers", sentences=[Sentence(text="{F3} 하락했다.", claims=["C1"])]),
+        Section(key="announcements", sentences=[Sentence(text="{F9}가 나왔다.", claims=["C2"])]),
+    ])
+    shown = render_text(text, FACTS, "expert", glossary)
+    assert shown.index("**수준과 변화**") < shown.index("3.62% 하락했다")
+    assert shown.index("**같은 날의 발표**") < shown.index("「자기주식 처분 결정」")

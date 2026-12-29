@@ -59,6 +59,7 @@ def test_openai_request_has_the_designed_fields():
     assert body["max_output_tokens"] == 16000
     assert body["instructions"] == "규칙"
     assert (reply.failure, reply.text, reply.thinking_tokens) == (None, VERDICT, 20)
+    assert (reply.input_tokens, reply.output_tokens) == (100, 30)
 
 
 @pytest.mark.parametrize("body, failure", [
@@ -84,6 +85,7 @@ def test_anthropic_request_has_the_designed_fields():
     assert body["system"] == "규칙"
     assert "temperature" not in body
     assert (reply.failure, reply.text, reply.thinking_tokens) == (None, VERDICT, 20)
+    assert (reply.input_tokens, reply.output_tokens) == (100, 30)
 
 
 @pytest.mark.parametrize("stop_reason, failure", [

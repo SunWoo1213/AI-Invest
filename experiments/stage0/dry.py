@@ -3,7 +3,7 @@ from pathlib import Path
 
 from callers import Reply
 from plan import Call, assumed_tokens
-from tables import DATA, read_json
+from tables import DATA, load_answer_key
 
 CANNED = Path(__file__).parent / "canned"
 
@@ -21,7 +21,8 @@ def canned_path(call: Call) -> Path:
 
 def canned_text(call: Call) -> str:
     if call.task == "c":
-        return json.dumps(read_json(DATA / "answer_key.json")[call.table][call.variant])
+        expected = load_answer_key()[call.table][call.variant]
+        return json.dumps({k: "fail" if v == "fail" else "pass" for k, v in expected.items()})
     return canned_path(call).read_text(encoding="utf-8")
 
 
