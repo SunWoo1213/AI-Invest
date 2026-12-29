@@ -1,0 +1,23 @@
+{
+  "sections": [
+    {"key": "one_line", "sentences": [
+      {"text": "삼성전자는 2099년 1월 5일 전 영업일 대비 {F3}({F4}) 하락한 {F1}으로 마감했다.", "claims": ["C1"]}
+    ]},
+    {"key": "numbers", "sentences": [
+      {"text": "하루 하락 폭은 최근 20거래일 가운데 가장 컸다.", "claims": ["C2"]},
+      {"text": "지난 250거래일 가운데 하루에 3% 넘게 움직인 날은 {F6}이었다.", "claims": ["C3"]},
+      {"text": "이 정도 크기의 움직임은 드물지만 처음은 아닌 것으로 보인다.", "claims": ["C4"]},
+      {"text": "종가는 52주 최고가 {F7}보다 {F14} 낮고, 52주 최저가 {F8}보다 {F15} 높다.", "claims": ["C7"]}
+    ]},
+    {"key": "announcements", "sentences": [
+      {"text": "장 마감 뒤인 {F11}에 {F9} 공시가 나왔다.", "claims": ["C5"]},
+      {"text": "공시는 장 마감 뒤에 나왔고 제목만 있어, 당일 주가 움직임과의 관련성은 이 자료로 판단할 수 없다.", "claims": ["C6"]}
+    ]},
+    {"key": "calendar", "sentences": [
+      {"text": "{F10}에 잠정 실적 발표가 예정돼 있다.", "claims": ["C8"]}
+    ]},
+    {"key": "unknowns", "sentences": [
+      {"text": "잠정 실적의 내용은 아직 알 수 없다.", "claims": ["C9"]}
+    ]}
+  ]
+}

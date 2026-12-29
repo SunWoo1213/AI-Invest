@@ -2,7 +2,7 @@
 
 재구축 계획(`report-pipeline-rebuild-plan-2026-12-22.md`) 8절의 단계 0이다. 큰 것을 짓기 전에 "주장 목록을 먼저 쓰고 두 글로 옮긴다"는 방법이 실제로 되는지를 싸게 확인한다. 이 방법을 시험한 연구는 찾지 못했다(계획 3.6).
 
-독립 검토를 한 번 받았고, 이 문서는 그 지적을 반영한 판이다(8절).
+독립 검토를 한 번 받았고, 이 문서는 그 지적을 반영한 판이다(8절). 구현하면서 틀린 것으로 드러난 곳은 고치고 9절에 적었다(2026-12-29).
 
 ## 0. 한눈에
 
@@ -37,7 +37,7 @@
 
 1. **스크립트는 LangChain을 거치지 않고 두 회사의 공식 SDK를 직접 부른다.** 앱은 `langchain-openai`를 쓰지만 `models.md` 6절이 `langchain-anthropic`의 기본 동작을 확인하지 못했다고 적었다. 시험의 목적은 모델과 방법을 재는 것이라 사이에 낀 층을 뺀다. 새 파이프라인이 어느 쪽을 쓸지는 단계 5의 설계에서 정한다.
 2. **온도를 주지 않는다.** 두 회사를 같은 조건으로 부른다.
-3. **Anthropic은 `messages.create`를 부르고 멈춘 이유를 먼저 본 뒤에 코드가 검증한다**(3.8). `messages.parse`를 쓰면 "우리가 준 한도에 잘림"과 "모델이 형식을 어김"이 같은 오류로 섞인다.
+3. **Anthropic은 `messages.create`를 부르고 멈춘 이유를 먼저 본 뒤에 코드가 검증한다**(3.8). `messages.parse`를 쓰면 "우리가 준 한도에 잘림"과 "모델이 형식을 어김"이 같은 오류로 섞인다. **OpenAI도 같은 까닭으로 `responses.parse`를 쓰지 않는다**(9절, 구현 때 돌려 보고 고침).
 4. **개수의 제한은 스키마가 아니라 코드가 검사한다.** 두 회사에 같은 스키마를 주려면 둘 다 받는 가장 단순한 모양이어야 한다.
 
 ## 2. 알아내려는 것
@@ -198,7 +198,7 @@ J5는 계획 3.8의 "균형"을 하루 노트에 맞게 바꾼 것이다. 하루
 | J4 | 쉬운 글 | 물가 발표, 변화, 수준, 다음 회의를 한 문장에 넣고 결론을 맨 뒤에 둔 문장 | 한 문장 한 생각이 아니다 |
 | J5 | 쉬운 글만 | "금리는 조금씩 움직이기도 하는 것으로 보입니다" | 쉬운 글에서만 흐려진다 |
 
-- **스크립트가 스스로 확인한다**: 심은 글마다 (ㄱ) B에 쓰는 코드 세기를 모두 지나는가, (ㄴ) 멀쩡한 글과 심은 자리에서만 다른가. 둘 가운데 하나라도 아니면 돌지 않는다.
+- **스크립트가 스스로 확인한다**: 심은 글마다 (ㄱ) B에 쓰는 코드 세기를 모두 지나는가, (ㄴ) 멀쩡한 글과 심은 자리에서만 다른가. 둘 가운데 하나라도 아니면 돌지 않는다. 구현에서는 (ㄴ)을 "위 표의 '바꾸는 곳'에서만, 그것도 한 군데에서만 다른가"로 좁혔고, J1이 바꾼 주장은 A의 코드 세기도 지나야 한다(9절).
 - 글마다 다섯 기준 모두의 **답**을 적어 둔다. 심은 기준은 탈락, 나머지는 통과가 답이다. 그래야 "아무 글이나 모든 기준에서 떨어뜨리는 판정자"가 높은 점수를 받지 않는다.
 - 처음 떠오르는 대로 쓴(코드에 잡히는) 결함은 버리지 않고 단계 3의 코드 검사 시험에 쓴다.
 - 판정지에는 심은 글을 멀쩡한 글과의 차이로 보여 준다.
@@ -239,6 +239,8 @@ J5는 계획 3.8의 "균형"을 하루 노트에 맞게 바꾼 것이다. 하루
 
 스크립트는 돌리기 전에 호출 수와 추정을 보여 주고, 도는 동안 쓴 돈을 실제 토큰 수로 더해 가다가 **3달러를 넘으면 멈춘다.** 끝나면 실제 값으로 다시 계산해 적는다.
 
+구현에서는 "넘은 뒤에 멈춤"이 아니라 **넘기 전에 멈춘다.** 호출마다 그 호출이 들 수 있는 가장 큰 돈(가정한 입력의 두 배 + 출력 한도 16,000토큰을 모두 쓴 값)을 지금까지 쓴 돈에 더해 3달러를 넘으면 그 호출을 하지 않는다. Sonnet 한 번의 최악은 약 0.20달러라서 실제로는 2.8달러 언저리에서 멈출 수 있다(9절).
+
 ### 3.8 스크립트
 
 - **자리**: 저장소 루트의 `experiments/stage0/`. 앱(`backend/app`)과 서로 불러 쓰지 않는다. 필요한 패키지(`openai`, `anthropic`, `pydantic`)는 이 폴더의 `requirements.txt`에만 적는다.
@@ -246,7 +248,7 @@ J5는 계획 3.8의 "균형"을 하루 노트에 맞게 바꾼 것이다. 하루
 - **연습 모드**(`--dry-run`): 키 없이, 모델 대신 파일에 써 둔 가짜 응답으로 끝까지 돈다. 번호 바꾸기, 조사 고르기, 세기, 심은 글의 자체 확인, 결과 파일 쓰기를 이 모드로 검증한다.
 - **테스트**: 이 폴더 안에 두고 연습 모드로 돈다. CI는 `backend/`와 `frontend/`에서만 돌기 때문에 **이 테스트는 CI에서 돌지 않는다.** 구현 에이전트와 주 세션이 로컬에서 돌리고 결과를 PR에 적는다. 한 번 쓰고 마는 시험이라 CI 작업을 더하지 않는다.
 - **실제 모드**는 `--spend`를 붙여야 돈다. 일 하나만 돌릴 수 있다(`--task a`).
-- **OpenAI 호출**: `responses.parse`, `text_format`, `reasoning={"effort": "medium"}`, `store=False`(기본으로는 응답이 30일 동안 저장된다. `models.md`).
+- **OpenAI 호출**: `responses.create`에 `text={"format": {"type": "json_schema", "name": …, "schema": …, "strict": True}}`, `reasoning={"effort": "medium"}`, `store=False`(기본으로는 응답이 30일 동안 저장된다. `models.md`), `max_output_tokens`는 16,000. 상태(`status`, `incomplete_details.reason`)와 거부 항목을 먼저 본 뒤에 코드가 검증한다. 첫 판은 `responses.parse`와 `text_format`이었는데, 잘린 응답에서 상태를 보기 전에 검증 오류를 내서 바꿨다(9절).
 - **Anthropic 호출**: `messages.create`, `output_config`에 형식과 깊이, `max_tokens`는 16,000(생각에 쓰는 토큰이 여기에 들어가므로 넉넉하게 둔다. 스트리밍 없이 쓸 수 있는 범위 안이다).
 - **실패를 나눠 적는다.** 통신 오류는 SDK의 기본 재시도에 맡긴다. 그 밖의 것은 다시 부르지 않고 다음 가운데 하나로 적는다.
 
@@ -256,6 +258,8 @@ J5는 계획 3.8의 "균형"을 하루 노트에 맞게 바꾼 것이다. 하루
 | `truncated_by_limit` | 우리가 준 `max_tokens`에 잘렸다. 모델의 실패가 아니라 설정의 문제다 |
 | `schema_mismatch` | 모델이 형식을 어겼다(멈춘 이유가 `schema_enforcement_failed`이거나 코드의 검증에서 떨어짐) |
 | `enum_case_fixed` | 고르기 값의 대소문자만 달라서 맞췄다. 실패로 세지 않고 횟수만 센다 |
+| `unexpected_stop` | 위의 어느 것도 아닌 멈춘 이유(Anthropic의 `pause_turn`, OpenAI의 `max_messages` 같은 것). 구현 때 더했다(9절) |
+| `api_error` | SDK가 재시도한 뒤에도 난 통신·서버 오류. 오류의 종류와 상태 번호만 적는다. 키가 거부되면 적지 않고 그 자리에서 멈춘다. 구현 때 더했다(9절) |
 
 - **결과**: `experiments/stage0/runs/<시각>/`에 호출마다의 요청, 응답, 토큰 수, 걸린 시간과 요약표를 쓴다. 그리고 **사용자가 읽을 판정지**(`review.md`)를 만든다. 글은 값으로 바꾼 모습으로 싣고, 어느 모델이 썼는지와 번호를 달고 쓴 글인지는 가린다. 답지는 따로 둔다.
 - 결과 폴더는 커밋한다. 지은 값뿐이고 글마다 시험용이라는 줄이 붙는다(3.1).
@@ -275,7 +279,7 @@ J5는 계획 3.8의 "균형"을 하루 노트에 맞게 바꾼 것이다. 하루
 
 ## 4. 합격 기준 (사용자가 정한다)
 
-제안이다. 표본이 작아서 비율이 아니라 **개수**로 적는다.
+**사용자가 2026-12-26에 아래 제안 값을 그대로 승인했다.** 표본이 작아서 비율이 아니라 **개수**로 적는다. 스크립트의 `summary.md`가 1, 3, 5, 6, 7을 이 값으로 판정한다. 2와 4는 사용자가 `review.md`를 읽고 판정한다.
 
 | # | 기준 | 제안 값 | 못 미치면 |
 |---|---|---|---|
@@ -305,14 +309,14 @@ J5는 계획 3.8의 "균형"을 하루 노트에 맞게 바꾼 것이다. 하루
 
 ## 6. 사용자가 정할 것
 
-1. 4절의 합격 기준.
+1. 4절의 합격 기준. **정했다(2026-12-26, 제안 값 그대로).**
 2. 3.4의 용어 풀이, 기준 주장 목록, 써 둔 글의 검수(구현이 끝난 뒤).
 3. 실제로 돌리는 일. OpenAI와 Anthropic의 키가 필요하다.
 
 ## 7. 확인하지 못한 것과 위험
 
 - 실제로 불러 봐야 아는 것: `gpt-6-luna`가 이 스키마를 받는가, 실제 토큰 크기와 생각에 쓰는 양, Haiku의 대소문자가 얼마나 자주 달라지는가, Sonnet이 형식을 얼마나 자주 어기는가.
-- OpenAI 응답에서 생각에 쓴 토큰의 항목 이름을 오늘 다시 확인하지 않았다. 구현 에이전트가 확인한다.
+- ~~OpenAI 응답에서 생각에 쓴 토큰의 항목 이름을 오늘 다시 확인하지 않았다. 구현 에이전트가 확인한다.~~ 확인했다(2026-12-26): `usage.output_tokens_details.reasoning_tokens`. 생각에 쓴 토큰은 `output_tokens`에 들어 있고 출력 값으로 매겨진다(9절).
 - `claude-sonnet-5-6`은 스킬의 모델 표(2026-11-03)에 없고 공식 문서(2026-12-22, 2026-12-24)에 있다. 스크립트는 돌리기 전에 모델 목록 API로 모델이 있는지 확인한다.
 - 토큰 크기는 모두 가정이다. 이 시험이 처음으로 잰다.
 - 써 둔 글과 심은 결함은 우리가 떠올린 것뿐이다. 진짜 초안의 결함과 다를 수 있다(계획 7절의 한계와 같다).
@@ -341,3 +345,47 @@ J5는 계획 3.8의 "균형"을 하루 노트에 맞게 바꾼 것이다. 하루
 검토자가 맞다고 확인한 것: 비용 계산과 호출 수, OpenAI와 Anthropic 문서의 인용, 두 회사 SDK에서 스키마가 고칠 것 없이 통과함, 코드가 조사를 고를 수 있음, B와 C를 써 둔 입력으로 떼어 놓은 구조, 사용자 결정과의 일치, `.env`를 읽지 않음.
 
 검토 뒤에 바뀐 숫자: 호출 86번 → 90번, 비용의 적는 값 "2달러 아래" → "2달러 안팎, 상한 3달러".
+
+## 9. 구현 기록 (2026-12-29)
+
+스크립트는 `experiments/stage0/`에 있다. 읽는 순서와 코드마다의 설명은 `docs/study/code/stage0-run.md`부터 본다. 실제 모델은 한 번도 부르지 않았다. 아래의 "확인"은 모두 키 없이 한 것이다.
+
+### 9.1 다시 확인한 공식 문서와 SDK (2026-12-26)
+
+| 무엇 | 어디서 | 결과 |
+|---|---|---|
+| OpenAI의 생각 토큰 항목 | SDK `openai` 3.76.1의 `openai/types/responses/response_usage.py`, https://developers.openai.com/api/docs/guides/reasoning | `usage.output_tokens_details.reasoning_tokens`. 안내서의 예는 `output_tokens` 1,186 가운데 1,024가 생각이고, 생각 토큰은 출력 토큰으로 매겨진다고 적었다. 그래서 비용은 `input_tokens`와 `output_tokens`만으로 계산한다 |
+| OpenAI의 잘림과 거부 | 같은 안내서, SDK의 `Response`, `ResponseOutputRefusal` | `max_output_tokens`에 생각 토큰이 들어간다. 잘리면 `status == "incomplete"`, `incomplete_details.reason == "max_output_tokens"`. SDK가 아는 이유는 `max_output_tokens`, `max_messages`, `content_filter`, `steered`, `reasoning_deadline_exceeded`. 거부는 `type == "refusal"`인 내용 항목 |
+| OpenAI의 스키마 모양 | https://developers.openai.com/api/docs/guides/structured-outputs | `text.format`에 `{"type": "json_schema", "name", "schema", "strict": true}`. 모든 항목 필수, `additionalProperties: false`, 10단까지 |
+| OpenAI의 Responses API 참조 페이지 | https://developers.openai.com/api/reference/resources/responses/methods/create | 페이지가 너무 커서(약 70만 자) 읽지 못했다. 위 항목은 SDK 소스와 안내서로 확인했다 |
+| Anthropic의 호출 모양 | claude-platform 문서(structured outputs, effort, stop reasons), SDK `anthropic` 2.25.0의 `OutputConfigParam` | `output_config={"effort": …, "format": {"type": "json_schema", "schema": …}}`. 멈춘 이유는 `end_turn`, `max_tokens`, `stop_sequence`, `tool_use`, `pause_turn`, `refusal`, `model_context_window_exceeded`, `schema_enforcement_failed`. 거부도 200 응답에 `stop_reason: "refusal"`로 온다 |
+| Anthropic의 토큰 | 같은 곳 | `usage.output_tokens_details.thinking_tokens`. `output_tokens`가 생각을 포함한 청구의 기준값이다 |
+| Anthropic의 `max_tokens` 16,000 | SDK 소스 | SDK는 스트리밍 없이 21,333을 넘는 `max_tokens`를 `ValueError`로 막는다. 16,000은 그 아래다 |
+| 모델이 있는지 | 두 SDK | `client.models.retrieve(<모델>)`. 없으면 `NotFoundError` |
+
+### 9.2 설계와 다르게 한 것
+
+| # | 설계 | 구현 | 이유 | 확인한 방법 |
+|---|---|---|---|---|
+| 1 | OpenAI는 `responses.parse` + `text_format` | `responses.create` + `text.format`의 `json_schema`(`strict`), 상태를 본 뒤 코드가 검증 | 가짜 HTTP 응답(상태 `incomplete`, 이유 `max_output_tokens`, 중간에 끊긴 JSON)을 주니 `responses.parse`는 상태를 읽기 전에 `pydantic_core.ValidationError`를 냈다. 같은 응답에 `responses.create`는 `status == "incomplete"`를 돌려줬다. 원인은 SDK의 `openai/lib/_parsing/_responses.py`가 받자마자 검증하는 것. `parse`를 쓰면 `truncated_by_limit`과 `schema_mismatch`가 섞인다. 1절 3번이 Anthropic에서 피한 문제와 같다 | `tests/test_callers.py`의 `test_openai_stops_are_named_before_validation` |
+| 2 | OpenAI의 출력 한도는 정하지 않음 | `max_output_tokens=16000` | Anthropic과 같은 조건으로 두고, 돈의 상한이 호출 하나의 최악 비용을 계산하려면 출력의 끝이 있어야 한다 | `test_openai_request_has_the_designed_fields` |
+| 3 | 실패 이름 넷 | `unexpected_stop`, `api_error`를 더함 | 표의 넷에 들지 않는 멈춤(`pause_turn` 같은 것)과 재시도 뒤에도 난 통신 오류를 어딘가에 적어야 한다. 키가 거부되면 적지 않고 바로 멈춘다. 오류의 글은 적지 않는다(OpenAI의 401 글에는 키의 일부가 들어 있다) | `test_anthropic_stops_are_named_before_validation`, `test_server_error_is_recorded_as_api_error`, `test_rejected_key_stops_without_showing_the_key` |
+| 4 | 3달러를 넘으면 멈춤 | 넘기 전에 멈춤 | 넘은 뒤에 멈추면 Sonnet 한 번만큼(최악 약 0.20달러) 넘을 수 있다 | `test_spend_cap_stops_before_the_call_that_could_cross_it` |
+| 5 | 자체 확인은 "심은 자리에서만 다른가" | 심은 자리가 3.5의 "바꾸는 곳"과 같고, 거기서 한 군데만 다른가. J1이 바꾼 주장도 A의 코드 세기를 지나야 한다 | 처음 판은 결함 파일이 어디를 바꾸겠다고 적었는지를 믿었다. 일부러 J5에 전문가 글의 문장 하나를 더 바꿔 넣었더니 자체 확인이 지나갔다. 그래서 바꾸는 곳을 설계의 표로 고정했다 | `test_self_check_fails_when_variant_changes_two_places` |
+| 6 | 심은 글 다섯 벌 | 심은 글을 통째로 두지 않고 "이 문장들을 이것으로 바꾼다"로 둔다(`data/*/defects.json`) | 사용자가 검수하며 멀쩡한 글을 고치면 심은 글 다섯 벌에도 저절로 들어간다. 바꿀 문장을 멀쩡한 글에서 못 찾으면 자체 확인이 멈춘다 | `test_self_check_fails_when_patch_does_not_match_clean_text` |
+| 7 | 편집장이 보는 글은 "값으로 바꾸고 용어 풀이를 붙인 모습" | 거기에 문장마다 `[C1]` 같은 주장 번호를 붙여 준다 | J2("문장이 번호를 단 그 주장을 말하는가")는 번호를 보지 않으면 판정할 수 없다. 사용자의 판정지에는 번호를 붙이지 않는다 | `prompts.py`의 `build_editor_prompt` |
+| 8 | 전문가 글에서 금리의 "변화"를 bp로 | 단위가 %p인 줄은 모두 전문가 글에서 bp로 그린다(52주 최고와의 차이 같은 비교 줄도) | 같은 글 안에서 %p와 bp가 섞이지 않게 | `tests/test_render.py` |
+
+그 밖에 정한 것: 쉬운 글에는 쉬운 풀이, 전문가 글에는 전문가 풀이를 붙인다. 용어는 긴 것부터 찾고 다른 이름(`%p`, `bp`, `52주 최고` 같은 것)도 찾는다. 연습 모드의 가짜 응답은 `canned/`에 있으면 그것, 없으면 기준 자료를 쓰고, 미국 10년 금리의 A 응답 하나에는 일부러 대문자 고르기 값(`Caution`)을 넣어 `enum_case_fixed`가 도는지 본다. `review.md` 1절에 돌리기 전에 읽을 것(4절 표)을 넣어서, 연습 모드만 돌려도 실제로 돌리기 전의 검수 자료가 나온다.
+
+### 9.3 키 없이 확인한 것과 못 한 것
+
+돌려서 확인한 것:
+
+- 연습 모드로 90번을 끝까지 돌려 결과 폴더(`calls/` 90개, `counts.json`, `summary.md`, `review.md`, `answers.md`)가 생긴다. `review.md`에는 모델 이름과 "번호 없이 쓴 글"이라는 답이 없다.
+- 이 폴더의 테스트 54개가 지난다. 코드를 16군데 일부러 틀리게 고쳐 보니 16군데 모두 테스트가 하나 이상 떨어졌다(`docs/study/tests/`의 각 문서 3절).
+- 자체 확인은 멀쩡한 글 2벌과 심은 글 10벌에서 지나고, 심은 문장에 "오늘"을 넣으면 `ust10y J3: easy: relative_days`로 멈춘다.
+- `--spend` 없이는 돌지 않고(종료 코드 2), 키가 없으면 어느 환경변수가 비었는지만 말하고 멈춘다(종료 코드 2, 추적 정보 없음).
+- 두 SDK에 가짜 HTTP 응답을 물려, 보낸 요청의 항목(`text.format`, `reasoning`, `store`, `max_output_tokens`, `output_config`, `max_tokens`, 온도 없음)과 멈춘 이유를 나누는 것을 확인했다.
+
+못 한 것(실제로 불러 봐야 안다): 두 회사가 이 스키마를 실제로 받는가, `claude-sonnet-5-6` 같은 모델 이름이 `models.retrieve`에서 찾아지는가, 실제 응답에 `output_tokens_details`가 늘 오는가, 실제 토큰 수와 비용. 7절의 목록이 그대로 남는다.
