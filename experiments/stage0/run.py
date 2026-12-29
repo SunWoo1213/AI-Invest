@@ -20,6 +20,7 @@ from plan import (
     Call,
     assumed_cost,
     cost_usd,
+    input_bound,
     plan_calls,
     worst_case_cost,
 )
@@ -110,11 +111,11 @@ def count_answer(call: Call, answer, tables, answer_key) -> tuple[dict | None, l
         counts = count_text(plain_to_text(answer), table.facts, None)
         return counts, text_problems(counts, call.level)
     expected = answer_key[call.table][call.variant]
-    return {"matches": {k: getattr(answer, k) == v for k, v in expected.items()}}, []
+    return {"matches": {k: None if v == "either" else getattr(answer, k) == v for k, v in expected.items()}}, []
 
 
-def run_one(number: int, call: Call, backend, tables, glossary, variants, answer_key, mode: str) -> dict:
-    instructions, user_input = build_request(call, tables, glossary, variants)
+def run_one(number: int, call: Call, request: tuple[str, str], backend, tables, answer_key, mode: str) -> dict:
+    instructions, user_input = request
     started = time.monotonic()
     reply = backend.ask(call, instructions, user_input)
     seconds = time.monotonic() - started
@@ -162,7 +163,12 @@ def main(argv=None) -> int:
         return 2
     mode = "dry" if args.dry_run else "real"
 
-    tables, glossary, answer_key = load_tables(), load_glossary(), load_answer_key()
+    tables, glossary = load_tables(), load_glossary()
+    try:
+        answer_key = load_answer_key()
+    except ValueError as error:
+        print(f"답지가 규칙에 맞지 않아 돌지 않는다: {error}")
+        return 1
     problems = self_check(tables)
     if problems:
         print("심은 글의 자체 확인에서 떨어져 돌지 않는다:")
@@ -192,12 +198,15 @@ def main(argv=None) -> int:
     (folder / "calls").mkdir(parents=True)
     records, stopped, spent = [], None, 0.0
     for number, call in enumerate(calls, start=1):
-        if spent + worst_case_cost(call) > SPEND_CAP_USD:
+        request = build_request(call, tables, glossary, variants)
+        bound = input_bound(call, *request)
+        worst = worst_case_cost(call, bound)
+        if spent + worst > SPEND_CAP_USD:
             stopped = (f"{number}번째 호출 전에 쓴 돈 {spent:.4f}달러에 이 호출의 최악 비용 "
-                       f"{worst_case_cost(call):.4f}달러를 더하면 상한 {SPEND_CAP_USD}달러를 넘는다")
+                       f"{worst:.4f}달러를 더하면 상한 {SPEND_CAP_USD}달러를 넘는다")
             break
         try:
-            record = run_one(number, call, backend, tables, glossary, variants, answer_key, mode)
+            record = run_one(number, call, request, backend, tables, answer_key, mode)
         except StopRun as stop:
             stopped = str(stop)
             break
@@ -205,6 +214,10 @@ def main(argv=None) -> int:
         records.append(record)
         write_json(folder / "calls" / f"{number:03d}_{call.slug}.json", record)
         print(f"{number:3d}/{len(calls)} {call.slug} {record['reply']['failure'] or 'ok'} 누적 {spent:.4f}달러")
+        if record["usage"]["input_tokens"] > bound:
+            stopped = (f"{number}번째 호출의 응답이 들어간 토큰 {record['usage']['input_tokens']}개를 보고했다. "
+                       f"상한 계산에 쓴 최악의 입력 {bound}토큰보다 많아서 그 자리에서 멈춘다")
+            break
 
     seed = args.seed if args.seed is not None else int(started.strftime("%H%M%S"))
     write_json(folder / "counts.json", [

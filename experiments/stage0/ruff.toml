@@ -5,4 +5,4 @@ line-length = 120
 select = ["E4", "E7", "E9", "F", "W", "I", "UP", "SIM", "B"]
 
 [lint.isort]
-known-first-party = ["callers", "checks", "dry", "plan", "prompts", "render", "report", "run", "schemas", "tables"]
+known-first-party = ["callers", "checks", "dry", "labelpack", "plan", "prompts", "render", "report", "run", "schemas", "tables"]

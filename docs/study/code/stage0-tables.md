@@ -12,8 +12,9 @@
 
 | 파일 | 무엇 |
 |---|---|
-| `glossary.json` | 용어 30개. 용어마다 다른 이름(`aliases`), 쉬운 풀이, 전문가 풀이 |
-| `answer_key.json` | 사실표마다 글 여섯 벌(`clean`, `J1`~`J5`)의 기준 다섯 개 답 |
+| `glossary.json` | 용어 31개. 용어마다 다른 이름(`aliases`), 쉬운 풀이, 전문가 풀이 |
+| `answer_key.json` | 사실표마다 글 여섯 벌(`clean`, `J1`~`J5`)의 기준 다섯 개 답. 값은 `pass`, `fail`, `either` 가운데 하나 |
+| `key_labels.json` | 답지를 쓴 쪽이 아닌 두 조(A, B)가 답을 보지 않고 칸마다 따로 매긴 결과. 칸마다 둘의 `verdict`, `confidence`, `reason` |
 | `<사실표>/facts.json` | 사실표. 줄마다 번호, 종류, 값, 단위, 관측일, 기준, `"synthetic": true` |
 | `<사실표>/claims.json` | 기준 주장 목록(일 B와 C가 쓴다) |
 | `<사실표>/easy.json`, `expert.json` | 멀쩡한 쉬운 글과 전문가 글(일 C가 쓴다) |
@@ -27,25 +28,57 @@
           "with": [{"text": "이번 하락은 지난 1년 가운데 가장 컸습니다.", "claims": ["C2"]}]}}
 ```
 
+### 답지와 따로 매긴 결과 (`answer_key.json` ← `key_labels.json`)
+
+답지는 손으로 정한 값이 아니라 `key_labels.json`에서 규칙 하나로 나온다. 둘의 답이 같으면 그 값, 갈리면 `either`. 처음 답지는 "심은 기준만 `fail`, 나머지는 `pass`"였다. 2026-12-29에 따로 매긴 결과로 바꾸자 심은 기준 말고도 `fail`인 칸이 8개(예: J2, J3 글의 J1), 둘이 갈린 칸이 1개(ust10y J4 글의 J1) 생겼다. 절차와 한계는 고침 계획 2.1절, 매긴 쪽이 모두 Claude 계열이라는 점은 `key_labels.json`의 `note`에 있다.
+
+이 둘을 묶는 것은 `tests/test_checks.py`의 `test_answer_key_is_what_the_two_labellers_decided`다. 칸마다 규칙으로 낸 값과 답지가 같은지, 두 파일의 사실표와 글 목록이 같은지 본다. 답지를 손으로 고치거나 매긴 결과만 바꾸면 이 테스트가 떨어진다.
+
+점수 로직의 테스트(`score_editor`, `cells_to_recheck`, `count_answer`)는 파일 답지를 읽지 않고 테스트 안에서 바탕 답지를 짓는다(`tests/test_checks.py`의 `baseline_key`). 파일 답지의 값이 바뀌어도 로직의 테스트가 흔들리지 않게 하려는 것이다. 처음에는 파일 답지를 바탕으로 썼다가, 답지를 바꾼 날 코드가 맞는데도 테스트 7개가 떨어졌다.
+
+### 2026-12-29에 고친 자료 (고침 계획 2.4)
+
+검토에서 "기준 주장 목록이 가르는 뜻과 글이 어긋난다", "용어 풀이가 사실표에 없는 사실을 말한다", "쉬운 풀이가 쉽지 않다"가 나왔다. 고침 계획 `docs/harness/records/project/stage0-materials-fix-plan-2026-12-29.md` 2.4의 표대로 고쳤다.
+
+- 용어: `채권`을 더했다(30 → 31개). "중앙은행"은 용어로 더하지 않고 `연방준비제도`, `기준금리`, `연방공개시장위원회`의 쉬운 풀이 안에서 "…돈과 금리를 관리하는 은행(중앙은행)"으로 풀었다.
+- 쉬운 풀이: `종가`, `변화율`, `금리`, `수익률`, `퍼센트포인트`, `소비자물가지수`, `잠정 실적`을 더 쉬운 말로 바꿨다.
+- 전문가 풀이: `52주 최고가`/`52주 최저가`는 "장 마감 값(주식은 종가)"으로, `발표`, `공시`, `기준일`은 끝의 사실 문장을 지웠다(풀이가 사실표에 없는 사실을 새로 말하면 J1을 흐린다).
+- 쉬운 글: samsung C6과 ust10y C4의 문장을 둘로 나눴다. 한 문장이 사실과 해석을 함께 말하면 결함 J1/J5가 그 문장을 바꿀 때 어느 쪽을 바꿨는지 흐려진다. `defects.json`의 `replace`도 같이 고쳤다.
+- `samsung/defects.json`의 J1 `why`를 고치고 J3 `why`에서 맺음말 검사에 대한 말을 지웠다. J5 문장은 고치지 않았다.
+
 ## 3. 구성 요소
 
-### `Table`, `Variant` (11–29줄)
+### `Table`, `Variant` (14–31줄)
 
 `@dataclass`는 "이 클래스는 값을 담는 그릇"이라는 표시다. 파이썬이 `__init__`을 대신 만들어 준다. `Table`은 사실표 하나의 자료 전부, `Variant`는 편집장에게 보여 줄 한 벌(주장 목록 + 쉬운 글 + 전문가 글)이다.
 
-### `load_table` (36–48줄)
+### `load_table` (38–50줄)
 
 - `facts={row["id"]: row for row in facts["rows"]}`: 줄의 목록을 "번호 → 줄" 사전으로 바꾼다. 그래야 `facts["F3"]`처럼 번호로 바로 찾는다.
 - `ClaimList.model_validate(...)`: 읽은 JSON이 스키마에 맞는지 검사하며 객체로 만든다. 사용자가 자료를 고치다 항목을 빠뜨리면 여기서 바로 오류가 난다.
 
-### `patch_text` (72–83줄)
+### `answer_key_problems`, `load_answer_key` (61–87줄)
+
+답지를 읽으며 규칙에 맞는지 본다. 어긋나면 `load_answer_key`가 문제를 모아 `ValueError`를 낸다. `run.main`은 그 글을 보여 주고 종료 코드 1로 멈춘다.
+
+| 확인 | 왜 |
+|---|---|
+| 사실표마다 글이 `clean`, `J1`~`J5` 여섯 벌이고 기준이 `J1`~`J5` 다섯 개인가 | 칸이 빠지면 채점의 분모가 조용히 줄어든다 |
+| 값이 `pass`, `fail`, `either`(`KEY_MARKS`) 가운데 하나인가 | 오타("Fail", "maybe")는 어느 칸에도 들지 않아 조용히 빠진다 |
+| 멀쩡한 글의 답이 모두 `pass`인가 | 기준 6은 "멀쩡한 글에서 잘못된 탈락 0번"이다. 멀쩡한 글에 `fail`이나 `either`가 있으면 기준이 뜻을 잃는다 |
+| 심은 기준의 답이 `fail`인가 | 기준 5의 분모 10은 심은 칸이 모두 `fail`이라는 전제다 |
+
+- **고침 계획에서 더 나간 것**: 마지막 두 줄은 고침 계획 2.2가 아니라 3단계의 "끝난 조건"에 있던 것이다. 답지를 읽는 곳에서 늘 확인하는 편이 싸서 지금 넣었다.
+- `CRITERIA`, `VARIANT_NAMES`, `KEY_MARKS`를 이 파일에 두고 `plan.py`, `checks.py`, `labelpack.py`가 가져다 쓴다.
+
+### `patch_text` (98–109줄)
 
 - **무엇**: 글에서 `replace`의 문장들이 **연달아** 나오는 자리를 찾아 `with`의 문장들로 바꾼다. 찾지 못하면 `ValueError`.
-- **어떻게**: 칸마다 문장 글자의 목록을 만들고(76줄), 시작 위치를 하나씩 옮기며 잘라 본다(77–78줄). `texts[start:start + len(old)]`은 목록의 일부를 자르는 문법(슬라이스)이다.
+- **어떻게**: 칸마다 문장 글자의 목록을 만들고, 시작 위치를 하나씩 옮기며 잘라 본다. `texts[start:start + len(old)]`은 목록의 일부를 자르는 문법(슬라이스)이다.
 - `section.model_copy(update={...})`: Pydantic 객체를 복사하면서 한 항목만 바꾼다. 원래 글은 그대로 둔다.
 - **왜 바꿀 문장을 글자 그대로 적나**: "세 번째 문장"처럼 위치로 적으면 사용자가 앞에 문장을 하나 더했을 때 엉뚱한 문장이 바뀐다. 글자 그대로면 못 찾을 때 멈춘다.
 
-### `build_variants` (86–95줄)
+### `build_variants` (112–121줄)
 
 멀쩡한 한 벌과 심은 다섯 벌, 모두 여섯 벌을 만든다. 결함이 건드리지 않는 쪽은 멀쩡한 것을 그대로 쓴다.
 
@@ -53,20 +86,22 @@
 
 ## 4. 쓰는 곳
 
-`checks.self_check`, `run.main`, `report.py`, `prompts.py`, 테스트의 `conftest.py`.
+`checks.self_check`, `run.main`, `dry.py`(답지), `report.py`, `prompts.py`, `labelpack.py`(이름 목록), 테스트의 `conftest.py`.
 
 ## 5. 바뀐 역사
 
 - 브랜치 `feat/stage0-small-test-script`의 첫 커밋에서 만들었다.
+- 브랜치 `fix/stage0-materials-and-key`(고침 계획 `docs/harness/records/project/stage0-materials-fix-plan-2026-12-29.md` 2.2, 2.4): 답지 확인(`answer_key_problems`, `load_answer_key`)과 이름 상수를 더하고, 자료를 위 표대로 고쳤다.
 
 ## 6. 알려진 한계
 
 - 한 결함은 한 칸 안에서만 바꿀 수 있다. 칸을 넘는 결함은 아직 필요 없었다.
+- 답지 확인은 모양과 두 불변식만 본다. `pass`와 `fail`이 맞게 매겨졌는지는 사람이 따로 매겨 견줘야 안다(고침 계획 2.1, `labelpack.py`).
 
 ## 7. 고칠 때 볼 것
 
 - 멀쩡한 글을 고치면 `defects.json`의 `replace` 문장이 여전히 글자 그대로 있는지 본다. 없으면 자체 확인이 "바꿀 문장을 멀쩡한 글에서 찾지 못했다"로 멈춘다.
-- 결함을 더하면 `answer_key.json`과 `checks.PLANTED_PLACES`에도 더한다.
+- 결함을 더하면 `answer_key.json`과 `checks.PLANTED_PLACES`에도 더한다. 답지는 `key_labels.json`에서 나오므로 새 글은 두 조가 따로 매긴 뒤 두 파일에 함께 넣는다.
 
 ## 8. 검수할 때 볼 것
 
@@ -77,3 +112,4 @@
 
 1. `patch_text`가 찾지 못했을 때 원래 글을 그대로 돌려주면 어떤 일이 생기는가?
 2. J1은 왜 주장 목록과 두 글을 모두 바꾸는가?
+3. 답지의 멀쩡한 글 한 칸이 `either`면 기준 6은 어떻게 되는가? 왜 답지 확인이 이를 막는가?

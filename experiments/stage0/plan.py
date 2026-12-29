@@ -1,11 +1,13 @@
+import json
 from dataclasses import dataclass
 
 from callers import MAX_TOKENS
 from schemas import ClaimList, PlainText, Text, Verdict
-from tables import TABLE_NAMES
+from tables import TABLE_NAMES, VARIANT_NAMES
 
 SPEND_CAP_USD = 3.0
 CLAUDE_TOKEN_FACTOR = 1.3
+HIDDEN_INPUT_TOKENS = 2000
 
 MODELS = {
     "gpt-6-luna": {"vendor": "openai", "input_usd": 0.10, "output_usd": 0.50},
@@ -30,7 +32,6 @@ ASSUMED_TOKENS = {
 
 ANSWER_SHAPES = {"a": ClaimList, "b": Text, "b_plain": PlainText, "c": Verdict}
 
-VARIANT_NAMES = ["clean", "J1", "J2", "J3", "J4", "J5"]
 EDITOR_RUNS = (1, 2)
 
 
@@ -84,6 +85,15 @@ def assumed_cost(call: Call) -> float:
     return cost_usd(call.model, *assumed_tokens(call))
 
 
-def worst_case_cost(call: Call) -> float:
+def request_bytes(call: Call, instructions: str, user_input: str) -> int:
+    schema = json.dumps(ANSWER_SHAPES[call.task].model_json_schema())
+    return len((instructions + user_input + schema).encode("utf-8"))
+
+
+def input_bound(call: Call, instructions: str, user_input: str) -> int:
     input_tokens, _ = assumed_tokens(call)
-    return cost_usd(call.model, 2 * input_tokens, MAX_TOKENS)
+    return max(2 * input_tokens, request_bytes(call, instructions, user_input) + HIDDEN_INPUT_TOKENS)
+
+
+def worst_case_cost(call: Call, input_tokens: int) -> float:
+    return cost_usd(call.model, input_tokens, MAX_TOKENS)

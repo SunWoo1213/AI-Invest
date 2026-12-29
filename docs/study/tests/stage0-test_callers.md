@@ -22,7 +22,7 @@ openai.OpenAI(api_key="fake-key-for-tests-only", http_client=http, max_retries=0
 
 ### `test_openai_request_has_the_designed_fields`, `test_anthropic_request_has_the_designed_fields`
 
-본문에 `text.format.type == "json_schema"`, `strict`, `reasoning.effort == "medium"`, `store == False`, `max_output_tokens == 16000`(OpenAI), `max_tokens == 16000`, `output_config.effort`, `output_config.format`, 온도 없음(Anthropic)이 있는가. 생각 토큰을 응답의 어느 항목에서 읽는지도 본다.
+본문에 `text.format.type == "json_schema"`, `strict`, `reasoning.effort == "medium"`, `store == False`, `max_output_tokens == 16000`(OpenAI), `max_tokens == 16000`, `output_config.effort`, `output_config.format`, 온도 없음(Anthropic)이 있는가. 생각 토큰을 응답의 어느 항목에서 읽는지도 본다. 응답의 입력 토큰 100과 출력 토큰 30이 `Reply`에 그대로 옮겨지는지도 본다. 입력 토큰을 0으로 읽으면 실제 비용이 줄어 적히고 돈의 상한이 늦게 걸린다(고침 계획 2.6의 40, 41번).
 
 ### `test_openai_stops_are_named_before_validation`, `test_anthropic_stops_are_named_before_validation`
 
@@ -45,6 +45,10 @@ openai.OpenAI(api_key="fake-key-for-tests-only", http_client=http, max_retries=0
 | OpenAI의 `max_output_tokens` 이유를 표에서 지움 | `test_openai_stops_are_named_before_validation` |
 | Anthropic의 `schema_enforcement_failed`를 표에서 지움 | `test_anthropic_stops_are_named_before_validation` |
 | 대소문자 고치기를 끔 | 이 파일의 둘과 `test_run.py`의 연습 실행 |
+| 40 Anthropic 응답의 입력 토큰을 0으로 읽음 | `test_anthropic_request_has_the_designed_fields` (고침 계획 1단계에서 단언을 더함) |
+| 41 OpenAI 응답의 입력 토큰을 0으로 읽음 | `test_openai_request_has_the_designed_fields` (같음) |
+
+40, 41번은 첫 묶음에서 살아남았다. 2026-12-29 같은 변이를 다시 적용해 잡히는 것을 확인했다. 38번(Anthropic 응답에서 글 덩어리 가운데 마지막이 아니라 첫째를 읽음)은 여전히 살아남는다. 고침 계획이 이 단계에서 뺀 번호다. 가짜 응답의 글 덩어리가 하나뿐이라 첫째와 마지막이 같다.
 
 ## 4. 배운 것
 
