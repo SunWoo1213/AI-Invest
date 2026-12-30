@@ -53,6 +53,28 @@ export default {
         },
         star: role('star'),
       },
+      borderColor: {
+        DEFAULT: 'var(--border)',
+      },
+      fontFamily: {
+        sans: [
+          '"Pretendard Variable"',
+          'Pretendard',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          'system-ui',
+          '"Apple SD Gothic Neo"',
+          '"Noto Sans KR"',
+          '"Malgun Gothic"',
+          '"Segoe UI"',
+          'Roboto',
+          'sans-serif',
+        ],
+      },
+      boxShadow: {
+        card: '0 1px 2px var(--shadow-color)',
+        overlay: '0 4px 12px var(--shadow-color), 0 16px 40px var(--shadow-color)',
+      },
     },
   },
   plugins: [
