@@ -43,9 +43,9 @@ export const formatPercent = (value) => {
 export const formatChangeBadge = (value) => {
   const num = Number(value ?? 0);
   const absText = `${Math.abs(num).toFixed(2)}%`;
-  if (num > 0) return { text: `▲ ${absText}`, className: "text-red-500" };
-  if (num < 0) return { text: `▼ ${absText}`, className: "text-blue-500" };
-  return { text: `0.00%`, className: "text-slate-400" };
+  if (num > 0) return { text: `▲ ${absText}`, direction: "rise" };
+  if (num < 0) return { text: `▼ ${absText}`, direction: "fall" };
+  return { text: `0.00%`, direction: "flat" };
 };
 
 export const formatMarketCap = (value, category = "US_STOCK") => {

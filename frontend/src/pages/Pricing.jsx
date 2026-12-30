@@ -6,6 +6,9 @@ import PlanBadge from "../components/PlanBadge";
 import useAuthStore from "../store/authStore";
 import useSubscriptionStore from "../store/subscriptionStore";
 import { apiClient, authHeader } from "../utils/apiClient";
+import Button from "../components/ui/Button";
+import Card from "../components/ui/Card";
+import { PAGE_TITLE } from "../components/ui/styles";
 
 const FALLBACK_PLANS = [
   {
@@ -103,47 +106,47 @@ export default function Pricing() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10">
+    <div className="mx-auto max-w-5xl py-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-50">요금제</h1>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-400">
+        <h1 className={PAGE_TITLE}>요금제</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-text-muted">
           AI 리포트는 저장된 스케줄 리포트만 제공하며, 사용자 요청이나 결제 상태 변경이 새 리포트 생성을 트리거하지 않습니다.
         </p>
       </div>
 
       {isLoading ? (
-        <div className="rounded-2xl border border-slate-700 bg-slate-800/60 p-8 text-center text-slate-300">
+        <Card className="p-8 text-center text-text-muted">
           요금제를 불러오는 중입니다...
-        </div>
+        </Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-3">
           {plans.map((plan) => {
             const isCurrent = plan.tier === currentTier;
             const isPaid = plan.tier !== "FREE";
             return (
-              <section key={plan.tier} className="flex flex-col rounded-2xl border border-slate-700 bg-slate-800/70 p-5">
+              <Card as="section" key={plan.tier} borderClass={isCurrent ? "border-accent" : undefined} className="flex flex-col p-5 sm:p-6">
                 <div className="mb-4 flex items-center justify-between gap-3">
-                  <h2 className="text-xl font-bold text-slate-50">{plan.name}</h2>
+                  <h2 className="text-xl font-bold text-text">{plan.name}</h2>
                   <PlanBadge tier={plan.tier} />
                 </div>
                 <div className="mb-4">
-                  <span className="text-3xl font-extrabold text-slate-50">{formatPrice(plan.monthly_price_krw)}</span>
-                  <span className="ml-1 text-sm text-slate-400">/ 월</span>
+                  <span className="text-3xl font-extrabold tabular-nums tracking-tight text-text">{formatPrice(plan.monthly_price_krw)}</span>
+                  <span className="ml-1 text-sm text-text-muted">/ 월</span>
                 </div>
-                <p className="min-h-12 text-sm leading-6 text-slate-300">{plan.description}</p>
-                <div className="mt-5 space-y-2 text-sm text-slate-300">
+                <p className="min-h-12 text-sm leading-6 text-text-muted">{plan.description}</p>
+                <div className="mt-5 space-y-2 border-t border-border pt-5 text-sm text-text">
                   <div>{plan.can_view_reports ? "AI 리포트 이용 가능" : "AI 리포트 이용 불가"}</div>
                   <div>{plan.can_use_chatbot ? "챗봇 이용 가능" : "챗봇 이용 불가"}</div>
                 </div>
-                <button
-                  type="button"
+                <Button
+                  size="lg"
                   disabled={!isPaid || isCurrent || checkoutTier === plan.tier}
                   onClick={() => startCheckout(plan.tier)}
-                  className="mt-6 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-bold text-slate-950 transition-colors hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
+                  className="mt-6"
                 >
                   {isCurrent ? "현재 플랜" : isPaid ? (checkoutTier === plan.tier ? "준비 중..." : "구독 시작") : "기본 플랜"}
-                </button>
-              </section>
+                </Button>
+              </Card>
             );
           })}
         </div>

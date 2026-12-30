@@ -8,10 +8,10 @@ export default function ChatMessageList({ messages, onAction }) {
         return (
           <div key={message.id} className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
             <div
-              className={`max-w-[88%] rounded-2xl px-3 py-2 text-sm leading-6 shadow-sm ${
+              className={`max-w-[88%] rounded-2xl px-3 py-2 text-sm leading-6 ${
                 isUser
-                  ? "rounded-br-md bg-emerald-500 text-slate-950"
-                  : "rounded-bl-md border border-slate-700 bg-slate-800 text-slate-100"
+                  ? "rounded-br-md bg-accent text-on-accent"
+                  : "rounded-bl-md border border-border bg-surface-raised text-text"
               }`}
             >
               <p className="whitespace-pre-wrap">{message.content}</p>
@@ -21,7 +21,7 @@ export default function ChatMessageList({ messages, onAction }) {
                   {message.cards.slice(0, 4).map((card) => (
                     <span
                       key={`${card.type}-${card.ticker || card.route || card.name}`}
-                      className="rounded-full bg-slate-900/80 px-2.5 py-1 text-xs text-slate-300"
+                      className="rounded-full border border-border bg-surface-overlay px-2.5 py-1 text-xs text-text-muted"
                     >
                       {card.name || card.ticker || card.category}
                     </span>
@@ -37,7 +37,7 @@ export default function ChatMessageList({ messages, onAction }) {
                 </div>
               )}
 
-              {!isUser && message.disclaimer && <p className="mt-3 text-[11px] leading-5 text-slate-500">{message.disclaimer}</p>}
+              {!isUser && message.disclaimer && <p className="mt-3 text-[11px] leading-5 text-text-muted">{message.disclaimer}</p>}
             </div>
           </div>
         );

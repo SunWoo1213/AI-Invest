@@ -4,6 +4,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import useAuthStore from "../store/authStore";
 import { apiClient, authHeader } from "../utils/apiClient";
 import { loadTossPaymentsSdk } from "../utils/tossPayments";
+import Card from "../components/ui/Card";
+import { PAGE_TITLE, buttonClass } from "../components/ui/styles";
 
 export default function TossBillingAuth() {
   const { token } = useAuthStore();
@@ -61,21 +63,21 @@ export default function TossBillingAuth() {
   }, [intentId, token]);
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-16 text-center">
-      <div className="rounded-2xl border border-slate-700 bg-slate-800/70 p-8">
-        <h1 className="text-2xl font-bold text-slate-50">토스페이먼츠 결제 인증</h1>
-        <p className="mt-4 text-sm leading-6 text-slate-300">
+    <div className="mx-auto max-w-2xl py-12 text-center sm:py-16">
+      <Card className="p-6 sm:p-8">
+        <h1 className={PAGE_TITLE}>토스페이먼츠 결제 인증</h1>
+        <p className="mt-4 text-sm leading-6 text-text-muted">
           {errorText || (canStart ? statusText : "결제 인증을 계속할 수 없습니다.")}
         </p>
         {errorText && (
           <Link
             to="/pricing"
-            className="mt-6 inline-flex rounded-xl bg-emerald-500 px-5 py-3 text-sm font-bold text-slate-950 transition-colors hover:bg-emerald-400"
+            className={buttonClass({ size: "lg", className: "mt-6" })}
           >
             요금제로 돌아가기
           </Link>
         )}
-      </div>
+      </Card>
     </div>
   );
 }

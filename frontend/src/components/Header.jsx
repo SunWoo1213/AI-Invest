@@ -4,6 +4,10 @@ import useAuthStore from "../store/authStore";
 import useCatalogStore from "../store/catalogStore";
 import useSubscriptionStore from "../store/subscriptionStore";
 import PlanBadge from "./PlanBadge";
+import ThemeSwitch from "./ThemeSwitch";
+import Badge from "./ui/Badge";
+import Button from "./ui/Button";
+import { buttonClass } from "./ui/styles";
 
 export default function Header() {
   const { token, user, logout } = useAuthStore();
@@ -18,22 +22,19 @@ export default function Header() {
   ];
 
   return (
-    <header className="flex flex-col gap-4 border-b border-slate-800 px-2 py-4 md:flex-row md:items-center md:justify-between">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:gap-8">
-        <Link
-          to="/"
-          className="text-2xl font-bold bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-transparent"
-        >
-          AI Invest
+    <header className="flex flex-col gap-3 border-b border-border py-4 md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-8">
+        <Link to="/" className="self-start text-xl font-extrabold tracking-tight text-text">
+          AI <span className="text-accent">Invest</span>
         </Link>
-        <nav className="flex flex-wrap gap-4">
+        <nav className="-mx-2 flex flex-wrap gap-x-1 gap-y-1">
           {navItems.map((item) => (
             <NavLink
               key={item.name}
               to={item.path}
               className={({ isActive }) =>
-                `text-base font-medium transition-colors ${
-                  isActive ? "text-emerald-400" : "text-slate-400 hover:text-slate-200"
+                `rounded-lg px-2 py-1 text-[15px] font-semibold transition-colors ${
+                  isActive ? "text-accent" : "text-text-muted hover:text-text"
                 }`
               }
             >
@@ -42,33 +43,28 @@ export default function Header() {
           ))}
         </nav>
       </div>
-      <div className="flex items-center gap-4 text-slate-300">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {token ? (
           <>
             <PlanBadge tier={tier} isLoading={isLoading} />
-            <Link to="/mypage" className="text-sm font-medium text-slate-200 hover:text-emerald-300">
+            <Link to="/mypage" className="text-sm font-semibold text-text hover:text-link">
               {user?.nickname || "마이페이지"}
               {!user?.nickname_confirmed && (
-                <span className="ml-2 rounded-full bg-amber-400/15 px-2 py-0.5 text-[11px] text-amber-200">
+                <Badge tone="warning" className="ml-2">
                   설정 필요
-                </span>
+                </Badge>
               )}
             </Link>
-            <button
-              onClick={logout}
-              className="cursor-pointer rounded-md bg-slate-800 px-3 py-1 text-sm transition-colors hover:bg-slate-700"
-            >
+            <Button variant="secondary" size="sm" onClick={logout}>
               로그아웃
-            </button>
+            </Button>
           </>
         ) : (
-          <Link
-            to="/login"
-            className="rounded-md bg-emerald-500 px-3 py-1 text-sm font-medium text-slate-900 transition-colors hover:bg-emerald-400"
-          >
+          <Link to="/login" className={buttonClass({ size: "sm" })}>
             로그인
           </Link>
         )}
+        <ThemeSwitch />
       </div>
     </header>
   );

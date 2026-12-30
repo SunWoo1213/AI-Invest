@@ -9,6 +9,11 @@ import useSubscriptionStore from "../store/subscriptionStore";
 import { apiClient, authHeader } from "../utils/apiClient";
 import { resolveAssetName } from "../utils/constants";
 import { formatTicker } from "../utils/formatters";
+import ThemeSwitch from "../components/ThemeSwitch";
+import Button from "../components/ui/Button";
+import Card from "../components/ui/Card";
+import Notice from "../components/ui/Notice";
+import { CARD_TITLE, PAGE_TITLE, buttonClass, cardClass, inputClass } from "../components/ui/styles";
 
 const defaultPreferences = {
   telegram_enabled: false,
@@ -274,10 +279,10 @@ export default function MyPage() {
 
   if (!token) {
     return (
-      <div className="mx-auto max-w-2xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold text-slate-100">마이페이지</h1>
-        <p className="mt-4 text-slate-400">프로필과 즐겨찾기 설정은 로그인 후 사용할 수 있습니다.</p>
-        <Link to="/login" className="mt-6 inline-flex rounded-lg bg-emerald-500 px-4 py-2 font-semibold text-slate-950">
+      <div className="mx-auto max-w-2xl py-16 text-center">
+        <h1 className={PAGE_TITLE}>마이페이지</h1>
+        <p className="mt-4 text-text-muted">프로필과 즐겨찾기 설정은 로그인 후 사용할 수 있습니다.</p>
+        <Link to="/login" className={buttonClass({ className: "mt-6" })}>
           로그인
         </Link>
       </div>
@@ -285,117 +290,106 @@ export default function MyPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto max-w-5xl py-8">
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-100">마이페이지</h1>
-        <p className="mt-2 text-sm text-slate-400">댓글 프로필, 관심 자산, 알림 수신 동의를 관리합니다.</p>
+        <h1 className={PAGE_TITLE}>마이페이지</h1>
+        <p className="mt-2 text-sm leading-6 text-text-muted">댓글 프로필, 관심 자산, 알림 수신 동의를 관리합니다.</p>
       </div>
 
       {statusMessage && (
-        <div className="mb-5 rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-sm text-slate-200">
+        <Notice tone="plain" className="mb-5">
           {statusMessage}
-        </div>
+        </Notice>
       )}
 
       {isLoading && (
-        <div className="mb-5 rounded-xl border border-slate-700 bg-slate-800 px-4 py-3 text-sm text-slate-400">
-          마이페이지 정보를 불러오는 중입니다...
-        </div>
+        <Notice tone="plain" className="mb-5">
+          <span className="text-text-muted">마이페이지 정보를 불러오는 중입니다...</span>
+        </Notice>
       )}
 
       <div className="grid gap-5 lg:grid-cols-[1fr_1fr]">
-        <section className="rounded-xl border border-slate-700 bg-slate-800/70 p-5">
+        <Card as="section" className="p-5 sm:p-6">
           <div className="mb-4 flex items-center gap-2">
-            <UserRound size={20} className="text-emerald-400" />
-            <h2 className="text-lg font-bold text-slate-100">프로필</h2>
+            <UserRound size={20} className="text-accent" />
+            <h2 className={CARD_TITLE}>프로필</h2>
           </div>
           <div className="space-y-4">
             <div>
-              <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Google 계정</div>
-              <div className="mt-1 text-sm text-slate-200">{profile?.email || user?.email}</div>
+              <div className="text-xs font-semibold uppercase tracking-wide text-text-subtle">Google 계정</div>
+              <div className="mt-1 break-all text-sm text-text">{profile?.email || user?.email}</div>
             </div>
 
-            <label className="block text-sm text-slate-200">
+            <label className="block text-sm font-medium text-text">
               닉네임
               <div className="mt-2 flex flex-col gap-2 sm:flex-row">
                 <input
                   value={nicknameDraft}
                   onChange={(event) => setNicknameDraft(event.target.value)}
                   maxLength={40}
-                  className="min-w-0 flex-1 rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                  className={inputClass({ className: "flex-1 font-normal" })}
                 />
-                <button
-                  type="button"
-                  onClick={checkNickname}
-                  disabled={availabilityStatus === "checking"}
-                  className="rounded-lg bg-slate-700 px-4 py-2 text-sm font-semibold text-slate-100 hover:bg-slate-600 disabled:cursor-not-allowed disabled:opacity-60"
-                >
+                <Button variant="secondary" onClick={checkNickname} disabled={availabilityStatus === "checking"}>
                   중복 확인
-                </button>
-                <button
-                  type="button"
-                  onClick={saveNickname}
-                  disabled={!canSaveNickname}
-                  className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-bold text-slate-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
-                >
+                </Button>
+                <Button onClick={saveNickname} disabled={!canSaveNickname}>
                   저장
-                </button>
+                </Button>
               </div>
             </label>
 
             <div className="min-h-6 text-sm">
               {availabilityStatus === "available" && (
-                <span className="inline-flex items-center gap-1 text-emerald-300">
+                <span className="inline-flex items-center gap-1 text-success">
                   <CheckCircle2 size={16} />
                   {availabilityMessage}
                 </span>
               )}
-              {availabilityStatus === "unavailable" && <span className="text-amber-300">{availabilityMessage}</span>}
-              {availabilityStatus === "checking" && <span className="text-slate-400">확인 중입니다...</span>}
+              {availabilityStatus === "unavailable" && <span className="text-warning">{availabilityMessage}</span>}
+              {availabilityStatus === "checking" && <span className="text-text-muted">확인 중입니다...</span>}
               {profile?.nickname_confirmed ? (
-                <p className="mt-2 text-xs text-slate-500">댓글 작성 프로필이 설정되어 있습니다.</p>
+                <p className="mt-2 text-xs text-text-subtle">댓글 작성 프로필이 설정되어 있습니다.</p>
               ) : (
-                <p className="mt-2 text-xs text-amber-200">닉네임을 저장해야 댓글을 작성할 수 있습니다.</p>
+                <p className="mt-2 text-xs text-warning">닉네임을 저장해야 댓글을 작성할 수 있습니다.</p>
               )}
             </div>
 
             {nextPath && (
-              <Link
-                to={nextPath}
-                className="inline-flex rounded-lg border border-emerald-400/50 px-4 py-2 text-sm font-semibold text-emerald-200 hover:bg-emerald-400/10"
-              >
+              <Link to={nextPath} className={buttonClass({ variant: "secondary" })}>
                 이전 화면으로 돌아가기
               </Link>
             )}
-          </div>
-        </section>
 
-        <section className="rounded-xl border border-slate-700 bg-slate-800/70 p-5">
-          <div className="mb-4 flex items-center gap-2">
-            <Bell size={20} className="text-cyan-300" />
-            <h2 className="text-lg font-bold text-slate-100">수신 동의</h2>
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+              <div className="text-sm font-medium text-text">화면 테마</div>
+              <ThemeSwitch showLabels />
+            </div>
           </div>
-          <p className="mb-4 text-sm leading-6 text-slate-400">
+        </Card>
+
+        <Card as="section" className="p-5 sm:p-6">
+          <div className="mb-4 flex items-center gap-2">
+            <Bell size={20} className="text-accent" />
+            <h2 className={CARD_TITLE}>수신 동의</h2>
+          </div>
+          <p className="mb-4 text-sm leading-6 text-text-muted">
             체크를 해제하면 해당 채널의 알림 수신만 중지됩니다. 연결된 이메일이나 Telegram 정보는 유지됩니다.
           </p>
           {!canUseNotifications && (
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm">
-              <span className="text-amber-200">
+            <Notice tone="warning" className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <span>
                 이메일·Telegram 외부 발송 알림은 <span className="font-semibold">PLUS 이상</span>에서 사용할 수 있습니다. 앱 내 알림은 모든 등급에서 제공됩니다.
               </span>
-              <Link
-                to="/pricing"
-                className="rounded-md bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400"
-              >
+              <Link to="/pricing" className={buttonClass({ size: "sm" })}>
                 플랜 업그레이드
               </Link>
-            </div>
+            </Notice>
           )}
           <div className="space-y-4">
-            <div className="rounded-lg bg-slate-900/40 p-4">
-              <label className="flex items-center justify-between text-sm text-slate-200">
+            <div role="group" aria-label="Telegram 알림" className={cardClass({ variant: "inset", className: "p-4" })}>
+              <label className="flex items-center justify-between gap-3 text-sm font-medium text-text">
                 <span className="inline-flex items-center gap-2">
-                  <Smartphone size={16} className="text-cyan-300" />
+                  <Smartphone size={16} className="text-text-muted" />
                   Telegram 수신
                 </span>
                 <input
@@ -403,32 +397,28 @@ export default function MyPage() {
                   checked={Boolean(preferences.telegram_enabled)}
                   onChange={(event) => updatePreference("telegram_enabled", event.target.checked)}
                   disabled={!canUseNotifications}
-                  className="h-5 w-5 accent-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="h-5 w-5 shrink-0 accent-accent disabled:cursor-not-allowed disabled:opacity-50"
                 />
               </label>
 
               {!canUseNotifications ? (
-                <p className="mt-3 text-xs leading-5 text-slate-500">
+                <p className="mt-3 text-xs leading-5 text-text-subtle">
                   PLUS 이상 구독 시 Telegram 채널을 연결하고 외부 알림을 받을 수 있습니다.
                 </p>
               ) : getChannel("telegram")?.verified ? (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-slate-950/60 px-3 py-2 text-xs">
-                  <span className="inline-flex items-center gap-1 text-emerald-300">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs">
+                  <span className="inline-flex items-center gap-1 text-success">
                     <CheckCircle2 size={14} />
                     연결됨 · chat_id {maskDestination("telegram", getChannel("telegram")?.destination)}
                   </span>
-                  <button
-                    type="button"
-                    onClick={disconnectTelegram}
-                    className="rounded-md border border-slate-600 px-2.5 py-1 text-slate-300 hover:border-red-400 hover:text-red-300"
-                  >
+                  <Button variant="danger" size="sm" onClick={disconnectTelegram}>
                     해제
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <div className="mt-3 space-y-2">
-                  <p className="text-xs leading-5 text-slate-400">
-                    봇과 먼저 대화를 시작한 뒤 <span className="text-slate-200">숫자 chat_id</span>를 입력하고 코드를 받으세요. 봇이 보낸 코드를 입력하면 연결됩니다.
+                  <p className="text-xs leading-5 text-text-muted">
+                    봇과 먼저 대화를 시작한 뒤 <span className="font-semibold text-text">숫자 chat_id</span>를 입력하고 코드를 받으세요. 봇이 보낸 코드를 입력하면 연결됩니다.
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <input
@@ -436,39 +426,29 @@ export default function MyPage() {
                       onChange={(event) => setTelegramChatId(event.target.value)}
                       placeholder="숫자 chat_id"
                       inputMode="numeric"
-                      className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                      className={inputClass({ size: "sm", on: "inset", className: "flex-1 basis-28" })}
                     />
-                    <button
-                      type="button"
-                      onClick={requestTelegramCode}
-                      disabled={!telegramChatId}
-                      className="rounded-md bg-slate-700 px-3 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-600 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
+                    <Button variant="secondary" size="sm" onClick={requestTelegramCode} disabled={!telegramChatId}>
                       코드 받기
-                    </button>
+                    </Button>
                     <input
                       value={telegramCode}
                       onChange={(event) => setTelegramCode(event.target.value)}
                       placeholder="봇이 보낸 코드"
-                      className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                      className={inputClass({ size: "sm", on: "inset", className: "flex-1 basis-28" })}
                     />
-                    <button
-                      type="button"
-                      onClick={verifyTelegram}
-                      disabled={!telegramCode}
-                      className="rounded-md bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
+                    <Button size="sm" onClick={verifyTelegram} disabled={!telegramCode}>
                       확인
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
             </div>
 
-            <div className="rounded-lg bg-slate-900/40 p-4">
-              <label className="flex items-center justify-between text-sm text-slate-200">
+            <div role="group" aria-label="Google Mail 알림" className={cardClass({ variant: "inset", className: "p-4" })}>
+              <label className="flex items-center justify-between gap-3 text-sm font-medium text-text">
                 <span className="inline-flex items-center gap-2">
-                  <Mail size={16} className="text-amber-300" />
+                  <Mail size={16} className="text-text-muted" />
                   Google Mail 수신
                 </span>
                 <input
@@ -476,31 +456,27 @@ export default function MyPage() {
                   checked={Boolean(preferences.email_enabled)}
                   onChange={(event) => updatePreference("email_enabled", event.target.checked)}
                   disabled={!canUseNotifications}
-                  className="h-5 w-5 accent-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="h-5 w-5 shrink-0 accent-accent disabled:cursor-not-allowed disabled:opacity-50"
                 />
               </label>
 
               {!canUseNotifications ? (
-                <p className="mt-3 text-xs leading-5 text-slate-500">
+                <p className="mt-3 text-xs leading-5 text-text-subtle">
                   PLUS 이상 구독 시 Google Mail 채널을 연결하고 외부 알림을 받을 수 있습니다.
                 </p>
               ) : getChannel("email")?.verified ? (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md bg-slate-950/60 px-3 py-2 text-xs">
-                  <span className="inline-flex items-center gap-1 text-emerald-300">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3 text-xs">
+                  <span className="inline-flex items-center gap-1 text-success">
                     <CheckCircle2 size={14} />
                     연결됨 · {maskDestination("email", getChannel("email")?.destination)}
                   </span>
-                  <button
-                    type="button"
-                    onClick={disconnectEmail}
-                    className="rounded-md border border-slate-600 px-2.5 py-1 text-slate-300 hover:border-red-400 hover:text-red-300"
-                  >
+                  <Button variant="danger" size="sm" onClick={disconnectEmail}>
                     해제
-                  </button>
+                  </Button>
                 </div>
               ) : (
                 <div className="mt-3 space-y-2">
-                  <p className="text-xs leading-5 text-slate-400">
+                  <p className="text-xs leading-5 text-text-muted">
                     수신 이메일로 확인 코드가 Gmail을 통해 발송됩니다. 받은 코드를 입력해 검증하세요.
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -508,54 +484,45 @@ export default function MyPage() {
                       value={emailAddress}
                       onChange={(event) => setEmailAddress(event.target.value)}
                       placeholder={profile?.email || "email@example.com"}
-                      className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                      className={inputClass({ size: "sm", on: "inset", className: "flex-1 basis-28" })}
                     />
-                    <button
-                      type="button"
-                      onClick={requestEmailCode}
-                      className="rounded-md bg-slate-700 px-3 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-600"
-                    >
+                    <Button variant="secondary" size="sm" onClick={requestEmailCode}>
                       코드 발급
-                    </button>
+                    </Button>
                     <input
                       value={emailCode}
                       onChange={(event) => setEmailCode(event.target.value)}
                       placeholder="Gmail 확인 코드"
-                      className="min-w-0 flex-1 rounded-md border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
+                      className={inputClass({ size: "sm", on: "inset", className: "flex-1 basis-28" })}
                     />
-                    <button
-                      type="button"
-                      onClick={confirmEmail}
-                      disabled={!emailCode}
-                      className="rounded-md bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
+                    <Button size="sm" onClick={confirmEmail} disabled={!emailCode}>
                       확인
-                    </button>
+                    </Button>
                   </div>
                 </div>
               )}
             </div>
           </div>
-        </section>
+        </Card>
       </div>
 
-      <section className="mt-5 rounded-xl border border-slate-700 bg-slate-800/70 p-5">
+      <Card as="section" className="mt-5 p-5 sm:p-6">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <Star size={20} className="text-amber-300" fill="currentColor" />
-            <h2 className="text-lg font-bold text-slate-100">즐겨찾기 자산</h2>
+            <Star size={20} className="text-star" fill="currentColor" />
+            <h2 className={CARD_TITLE}>즐겨찾기 자산</h2>
           </div>
-          {isSyncing && <span className="text-xs text-slate-500">계정 즐겨찾기 동기화 중...</span>}
+          {isSyncing && <span className="text-xs text-text-subtle">계정 즐겨찾기 동기화 중...</span>}
         </div>
-        {syncError && <p className="mb-3 text-sm text-amber-300">{syncError}</p>}
+        {syncError && <p className="mb-3 text-sm text-warning">{syncError}</p>}
 
-        <div className="mb-5 flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2">
-          <Search size={17} className="text-slate-500" />
+        <div className="relative mb-5">
+          <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-subtle" />
           <input
             value={assetQuery}
             onChange={(event) => setAssetQuery(event.target.value)}
             placeholder="티커나 자산명으로 검색"
-            className="min-w-0 flex-1 bg-transparent text-sm text-slate-100 placeholder-slate-500 focus:outline-none"
+            className={inputClass({ className: "w-full pl-9" })}
           />
         </div>
 
@@ -563,26 +530,21 @@ export default function MyPage() {
           {filteredAssets.map((asset) => {
             const alreadyFavorite = favoriteSymbols.has(asset.symbol);
             return (
-              <div key={`${asset.categoryKey || "asset"}-${asset.symbol}`} className="flex items-center gap-3 rounded-lg bg-slate-900/45 p-3">
+              <div key={`${asset.categoryKey || "asset"}-${asset.symbol}`} className={cardClass({ variant: "inset", className: "flex items-center gap-3 p-3" })}>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold text-slate-100">{asset.name}</div>
-                  <div className="text-xs text-slate-500">{formatTicker(asset.symbol)}</div>
+                  <div className="truncate text-sm font-semibold text-text">{asset.name}</div>
+                  <div className="text-xs text-text-subtle">{formatTicker(asset.symbol)}</div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => addFavorite(asset)}
-                  disabled={alreadyFavorite}
-                  className="rounded-md bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400"
-                >
+                <Button size="sm" onClick={() => addFavorite(asset)} disabled={alreadyFavorite} className="shrink-0">
                   {alreadyFavorite ? "추가됨" : "추가"}
-                </button>
+                </Button>
               </div>
             );
           })}
         </div>
 
         {favorites.length === 0 ? (
-          <div className="rounded-lg bg-slate-900/35 px-4 py-6 text-center text-sm text-slate-400">
+          <div className={cardClass({ variant: "inset", className: "px-4 py-6 text-center text-sm text-text-muted" })}>
             아직 즐겨찾기 자산이 없습니다.
           </div>
         ) : (
@@ -590,22 +552,22 @@ export default function MyPage() {
             {favorites.map((favorite) => (
               <span
                 key={favorite.symbol}
-                className="inline-flex items-center gap-2 rounded-full border border-slate-600 bg-slate-900 px-3 py-1.5 text-sm text-slate-200"
+                className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-inset px-3 py-1.5 text-sm text-text"
               >
                 {catalogStatus === "ready" && !byTicker[favorite.symbol] ? (
-                  <span className="text-slate-400">
+                  <span className="text-text-muted">
                     {favorite.name || formatTicker(favorite.symbol)}
-                    <span className="ml-2 rounded bg-slate-700 px-1.5 py-0.5 text-xs text-slate-300">제공 종료</span>
+                    <span className="ml-2 rounded border border-border bg-surface px-1.5 py-0.5 text-xs text-text-muted">제공 종료</span>
                   </span>
                 ) : (
-                  <Link to={`/detail/${encodeURIComponent(favorite.symbol)}`} className="hover:text-emerald-300">
+                  <Link to={`/detail/${encodeURIComponent(favorite.symbol)}`} className="hover:text-link">
                     {resolveAssetName(byTicker, favorite.symbol)}
                   </Link>
                 )}
                 <button
                   type="button"
                   onClick={() => removeFavorite(favorite.symbol)}
-                  className="text-slate-500 hover:text-red-300"
+                  className="text-text-subtle hover:text-danger"
                   aria-label={`${favorite.symbol} 즐겨찾기 해제`}
                 >
                   x
@@ -614,7 +576,7 @@ export default function MyPage() {
             ))}
           </div>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

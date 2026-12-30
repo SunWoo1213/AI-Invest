@@ -3,6 +3,9 @@ import { Link, useSearchParams } from "react-router-dom";
 
 import useAuthStore from "../store/authStore";
 import useSubscriptionStore from "../store/subscriptionStore";
+import Card from "../components/ui/Card";
+import Notice from "../components/ui/Notice";
+import { PAGE_TITLE, buttonClass, cardClass } from "../components/ui/styles";
 
 export default function BillingCancel() {
   const { token } = useAuthStore();
@@ -18,35 +21,35 @@ export default function BillingCancel() {
   }, [fetchMe, token]);
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-16 text-center">
-      <div className="rounded-2xl border border-slate-700 bg-slate-800/70 p-8">
-        <h1 className="text-2xl font-bold text-slate-50">결제가 중단되었습니다</h1>
-        <p className="mt-4 text-sm leading-6 text-slate-300">
+    <div className="mx-auto max-w-2xl py-12 text-center sm:py-16">
+      <Card className="p-6 sm:p-8">
+        <h1 className={PAGE_TITLE}>결제가 중단되었습니다</h1>
+        <p className="mt-4 text-sm leading-6 text-text-muted">
           결제가 완료되지 않았거나 사용자가 결제 화면을 닫았습니다. 현재 구독 권한은 변경되지 않습니다.
         </p>
         {(failCode || failMessage) && (
-          <div className="mt-5 rounded-xl border border-amber-400/30 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
+          <Notice tone="warning" className="mt-5 break-words">
             {[failCode, failMessage].filter(Boolean).join(" / ")}
-          </div>
+          </Notice>
         )}
-        <div className="mt-5 rounded-xl bg-slate-900/60 p-4 text-sm text-slate-300">
+        <div className={cardClass({ variant: "inset", className: "mt-5 p-4 text-sm text-text" })}>
           {isLoading ? "현재 구독 상태를 확인하고 있습니다..." : `현재 상태: ${tier} / ${status}`}
         </div>
-        <div className="mt-6 flex justify-center gap-3">
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
             to="/pricing"
-            className="rounded-xl bg-emerald-500 px-5 py-3 text-sm font-bold text-slate-950 transition-colors hover:bg-emerald-400"
+            className={buttonClass({ size: "lg" })}
           >
             요금제 다시 보기
           </Link>
           <Link
             to="/"
-            className="rounded-xl border border-slate-600 px-5 py-3 text-sm font-bold text-slate-100 transition-colors hover:border-emerald-300 hover:text-emerald-200"
+            className={buttonClass({ variant: "secondary", size: "lg" })}
           >
             홈으로 이동
           </Link>
         </div>
-      </div>
+      </Card>
     </div>
   );
 }

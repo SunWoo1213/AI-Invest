@@ -26,7 +26,7 @@ Preconditions:
 
 ```bash
 OUT=$($V evidence notifications)
-T='div.rounded-lg:has-text("Telegram 수신")'
+T='role=group[name="Telegram 알림"]'
 ```
 
 - **FREE is locked.** Run `$V browse --as free --out "$OUT/free" 'goto /mypage' 'expect role=heading[name="수신 동의"]' 'expect role=link[name="플랜 업그레이드"]' 'expect role=checkbox[name="Telegram 수신"][disabled]' 'expect role=checkbox[name="Google Mail 수신"][disabled]' 'shot locked'`.

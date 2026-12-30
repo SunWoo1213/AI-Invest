@@ -3,7 +3,11 @@ import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 
 import useAuthStore from "../store/authStore";
+import useThemeStore from "../store/themeStore";
 import { apiClient } from "../utils/apiClient";
+import Card from "../components/ui/Card";
+import Notice from "../components/ui/Notice";
+import { PAGE_TITLE } from "../components/ui/styles";
 
 const GOOGLE_SCRIPT_ID = "google-identity-services";
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
@@ -46,6 +50,7 @@ function loadGoogleScript() {
 export default function Login() {
   const navigate = useNavigate();
   const login = useAuthStore((state) => state.login);
+  const resolvedTheme = useThemeStore((state) => state.resolved);
   const googleButtonRef = useRef(null);
   const isInitializedRef = useRef(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -62,7 +67,6 @@ export default function Login() {
       }
 
       try {
-        setErrorMessage("");
         setIsGoogleReady(false);
         await loadGoogleScript();
 
@@ -117,7 +121,7 @@ export default function Login() {
         }
 
         window.google.accounts.id.renderButton(googleButtonRef.current, {
-          theme: "filled_black",
+          theme: resolvedTheme === "dark" ? "filled_black" : "outline",
           size: "large",
           type: "standard",
           text: "continue_with",
@@ -138,18 +142,18 @@ export default function Login() {
     return () => {
       isMounted = false;
     };
-  }, [login, navigate]);
+  }, [login, navigate, resolvedTheme]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-900 px-4">
-      <div className="w-full max-w-md rounded-lg border border-slate-700/70 bg-slate-950/80 p-7 shadow-2xl shadow-black/30 sm:p-8">
-        <h1 className="text-center text-2xl font-bold text-white">{TEXT.title}</h1>
-        <p className="mt-2 text-center text-sm text-slate-400">{TEXT.subtitle}</p>
+    <div className="flex min-h-[70vh] items-center justify-center py-12">
+      <Card className="w-full max-w-md p-6 sm:p-8">
+        <h1 className={`text-center ${PAGE_TITLE}`}>{TEXT.title}</h1>
+        <p className="mt-2 text-center text-sm text-text-muted">{TEXT.subtitle}</p>
 
         <div className="mt-8 flex justify-center">
-          <div className="relative flex min-h-11 w-full max-w-[320px] items-center justify-center rounded-lg border border-slate-700/80 bg-black/30 ring-1 ring-white/5">
+          <div className="relative flex min-h-11 w-full max-w-[320px] items-center justify-center overflow-hidden rounded-lg">
             {!isGoogleReady && !errorMessage ? (
-              <div className="flex h-11 w-full items-center justify-center rounded-lg bg-slate-950 text-sm font-medium text-slate-400">
+              <div className="flex h-11 w-full items-center justify-center rounded-lg border border-border bg-surface-inset text-sm font-medium text-text-muted">
                 로그인 준비 중...
               </div>
             ) : null}
@@ -161,11 +165,11 @@ export default function Login() {
         </div>
 
         {errorMessage ? (
-          <p className="mt-5 rounded-lg border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm text-red-100 shadow-lg shadow-red-950/20">
+          <Notice as="p" tone="danger" className="mt-5">
             {errorMessage}
-          </p>
+          </Notice>
         ) : null}
-      </div>
+      </Card>
     </div>
   );
 }

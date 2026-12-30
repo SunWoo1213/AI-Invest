@@ -32,7 +32,7 @@ export default function ChatbotLauncher() {
       <button
         type="button"
         onClick={isOpen ? toggle : open}
-        className="fixed bottom-5 right-5 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full border border-emerald-300/50 bg-emerald-500 text-slate-950 shadow-xl shadow-black/30 transition-transform hover:scale-105 hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-200"
+        className="fixed bottom-5 right-5 z-50 inline-flex h-14 w-14 items-center justify-center rounded-full bg-accent text-on-accent shadow-overlay transition-colors hover:bg-accent-hover"
         aria-label={isOpen ? "챗봇 닫기" : "챗봇 열기"}
         title={isOpen ? "챗봇 닫기" : "챗봇 열기"}
       >

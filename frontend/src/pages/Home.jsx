@@ -6,6 +6,9 @@ import { apiClient } from '../utils/apiClient';
 import { getUiCategory } from '../utils/assetCategories';
 import { pricesByTicker } from '../utils/constants';
 import { formatPrice, formatPercent } from '../utils/formatters';
+import Card from '../components/ui/Card';
+import PriceChange from '../components/ui/PriceChange';
+import { CARD_INTERACTIVE, PAGE_STATUS, SECTION_TITLE, cardClass } from '../components/ui/styles';
 
 export default function Home() {
   const [marketData, setMarketData] = useState(null);
@@ -58,54 +61,54 @@ export default function Home() {
   }, []);
 
   if (isLoading || catalogStatus === 'loading') {
-    return <div className="text-center py-20 text-slate-400">Loading market data...</div>;
+    return <div className={PAGE_STATUS}>Loading market data...</div>;
   }
 
   return (
-    <div className="max-w-screen-xl mx-auto py-8">
-      <h2 className="text-2xl font-bold mb-6 px-2">주요 지수·환율</h2>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 px-2">
+    <div className="mx-auto max-w-screen-xl py-8">
+      <h2 className={`mb-4 ${SECTION_TITLE}`}>주요 지수·환율</h2>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 md:gap-4">
         {homeAssets.map(({ ticker, name, group }) => {
           const data = marketData ? marketData[ticker] : null;
           if (!data) return null;
 
           const category = getUiCategory(group, ticker);
           const isPositive = data.change_pct >= 0;
-          const colorClass = isPositive ? 'text-red-500' : 'text-blue-500';
+          const direction = isPositive ? 'rise' : 'fall';
 
           return (
-            <div
+            <Card
               key={ticker}
               onClick={() => navigate(`/market/${encodeURIComponent(ticker)}`)}
-              className="bg-slate-800 rounded-2xl p-5 hover:bg-slate-700 cursor-pointer transition shadow-lg flex items-center justify-between"
+              className={`flex cursor-pointer items-center justify-between gap-3 p-5 ${CARD_INTERACTIVE}`}
             >
-              <div>
-                <h3 className="text-lg font-bold text-slate-200">{name}</h3>
-                <div className="text-2xl font-bold mt-1">
+              <div className="min-w-0">
+                <h3 className="text-sm font-semibold text-text-muted">{name}</h3>
+                <div className="mt-1 text-2xl font-bold tabular-nums tracking-tight text-text">
                   {formatPrice(data.price, category)}
                 </div>
               </div>
               {/* USD/KRW(환율)은 전일 대비 등락을 표시하지 않는다(2026-06-10). */}
               {category !== 'FX' && (
-                <div className={`text-xl font-semibold ${colorClass}`}>
+                <PriceChange as="div" direction={direction} className="text-lg font-bold">
                   {formatPercent(data.change_pct)}
-                </div>
+                </PriceChange>
               )}
-            </div>
+            </Card>
           );
         })}
       </div>
 
-      <section className="mt-10 px-2">
+      <section className="mt-10">
         <div className="mb-4 flex items-center gap-2">
-          <Newspaper size={22} className="text-emerald-400" />
-          <h2 className="text-2xl font-bold">세계 주요 글로벌 뉴스</h2>
+          <Newspaper size={20} className="text-accent" />
+          <h2 className={SECTION_TITLE}>세계 주요 글로벌 뉴스</h2>
         </div>
 
         {globalNews.length === 0 ? (
-          <div className="rounded-2xl border border-slate-700 bg-slate-800/60 p-6 text-center text-slate-400">
+          <Card className="p-6 text-center text-text-muted">
             표시할 글로벌 뉴스가 없습니다.
-          </div>
+          </Card>
         ) : (
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {globalNews.map((item, index) => (
@@ -114,13 +117,13 @@ export default function Home() {
                 href={item.link || '#'}
                 target="_blank"
                 rel="noreferrer"
-                className="rounded-xl border border-slate-700 bg-slate-800/70 p-4 transition hover:border-emerald-400/70 hover:bg-slate-800"
+                className={cardClass({ className: `block p-4 ${CARD_INTERACTIVE}` })}
               >
                 <div className="mb-2 flex items-start justify-between gap-3">
-                  <h3 className="line-clamp-2 text-sm font-semibold leading-6 text-slate-100">{item.title}</h3>
-                  {item.link && <ExternalLink size={15} className="mt-1 shrink-0 text-slate-500" />}
+                  <h3 className="line-clamp-2 text-sm font-semibold leading-6 text-text">{item.title}</h3>
+                  {item.link && <ExternalLink size={15} className="mt-1 shrink-0 text-text-subtle" />}
                 </div>
-                <div className="flex flex-wrap gap-2 text-xs text-slate-500">
+                <div className="flex flex-wrap gap-2 text-xs text-text-subtle">
                   <span>{item.source || 'unknown'}</span>
                   {item.assetLabel && <span>· {item.assetLabel}</span>}
                 </div>

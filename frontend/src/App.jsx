@@ -61,14 +61,20 @@ function App() {
 
   return (
     <BrowserRouter>
-      <div className="min-h-screen bg-slate-900 text-slate-50 font-sans">
-        <div className="mx-auto flex min-h-screen max-w-screen-xl flex-col">
+      <div className="min-h-screen bg-bg font-sans text-text">
+        <div className="mx-auto flex min-h-screen max-w-screen-xl flex-col px-4 sm:px-6">
           <Header />
           <Toaster
             position="top-right"
             toastOptions={{
               duration: 3000,
-              style: { background: "#334155", color: "#fff", borderRadius: "10px" },
+              style: {
+                background: "var(--surface-overlay)",
+                color: "var(--text)",
+                border: "1px solid var(--border)",
+                borderRadius: "12px",
+                boxShadow: "0 4px 12px var(--shadow-color), 0 16px 40px var(--shadow-color)",
+              },
             }}
           />
           <main className="flex-1 pb-12">

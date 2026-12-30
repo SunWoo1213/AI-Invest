@@ -12,6 +12,12 @@ import { apiClient, authHeader } from "../utils/apiClient";
 import { getUiCategory } from "../utils/assetCategories";
 import { formatChangeBadge, formatMarketCap, formatPrice, formatTicker } from "../utils/formatters";
 import { pricesByTicker } from "../utils/constants";
+import Badge from "../components/ui/Badge";
+import Button from "../components/ui/Button";
+import Card from "../components/ui/Card";
+import Notice from "../components/ui/Notice";
+import PriceChange from "../components/ui/PriceChange";
+import { PAGE_STATUS, PAGE_TITLE, SECTION_TITLE, cardClass, inputClass } from "../components/ui/styles";
 
 const REPORT_REASONS = ["스팸/홍보", "욕설/비방", "부적절한 정보"];
 
@@ -270,23 +276,23 @@ export default function AssetDetail() {
   };
 
   if (catalogStatus === "loading") {
-    return <div className="py-20 text-center">데이터를 불러오는 중입니다...</div>;
+    return <div className={PAGE_STATUS}>데이터를 불러오는 중입니다...</div>;
   }
 
   if (!asset) {
     return (
-      <div className="py-20 text-center">
+      <div className={PAGE_STATUS}>
         {catalogStatus === "failed" ? "해당 티커의 시세 데이터가 없습니다." : "제공하지 않는 자산입니다."}
       </div>
     );
   }
 
   if (isLoading) {
-    return <div className="py-20 text-center">데이터를 불러오는 중입니다...</div>;
+    return <div className={PAGE_STATUS}>데이터를 불러오는 중입니다...</div>;
   }
 
   if (!marketInfo) {
-    return <div className="py-20 text-center">해당 티커의 시세 데이터가 없습니다.</div>;
+    return <div className={PAGE_STATUS}>해당 티커의 시세 데이터가 없습니다.</div>;
   }
 
   const changeValue = marketInfo.changePercent ?? marketInfo.change_pct ?? 0;
@@ -331,25 +337,25 @@ export default function AssetDetail() {
   const reportLocked = !authToken || isSubscriptionLoading || reportAccessDenied || !canViewReports;
 
   return (
-    <div className="mx-auto flex max-w-screen-md flex-col gap-12 px-4 py-8">
+    <div className="mx-auto flex max-w-screen-md flex-col gap-10 py-8">
       <section>
-        <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <h1 className="mb-2 bg-gradient-to-r from-emerald-400 to-cyan-400 bg-clip-text text-3xl font-bold text-transparent">
+            <h1 className={`mb-2 ${PAGE_TITLE}`}>
               {displayName}
-              <span className="ml-2 align-middle text-lg font-medium text-slate-300">({formattedTicker})</span>
+              <span className="ml-2 align-middle text-base font-medium text-text-muted">({formattedTicker})</span>
             </h1>
-            <div className="flex flex-wrap items-end gap-4">
-              <span className="text-5xl font-extrabold text-slate-100">{formatPrice(marketInfo.price, uiCategory)}</span>
+            <div className="flex flex-wrap items-end gap-x-4 gap-y-1">
+              <span className="text-4xl font-extrabold tabular-nums tracking-tight text-text sm:text-5xl">{formatPrice(marketInfo.price, uiCategory)}</span>
               {showChangeBadge && (
-                <span className={`pb-1 text-2xl font-bold ${badge.className}`}>{badge.text}</span>
+                <PriceChange direction={badge.direction} className="pb-1 text-xl font-bold sm:text-2xl">{badge.text}</PriceChange>
               )}
             </div>
 
             {isMacro ? (
-              <div className="mt-2 inline-flex rounded-full bg-slate-700 px-3 py-1 text-xs text-slate-300">거시 지표</div>
+              <Badge className="mt-3">거시 지표</Badge>
             ) : (
-              <div className="mt-2 text-sm text-slate-400">시가총액 {formatMarketCap(marketCap, uiCategory)}</div>
+              <div className="mt-3 text-sm tabular-nums text-text-muted">시가총액 {formatMarketCap(marketCap, uiCategory)}</div>
             )}
           </div>
 
@@ -363,62 +369,63 @@ export default function AssetDetail() {
                 categoryKey: asset.group,
               })
             }
-            className={`inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold transition-colors ${
+            className={`inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-lg border px-4 py-2 text-sm font-semibold transition-colors ${
               favorited
-                ? "border-amber-300/60 bg-amber-300/10 text-amber-300"
-                : "border-slate-600 text-slate-300 hover:border-amber-300/60 hover:text-amber-300"
+                ? "border-star/60 bg-star/10 text-text"
+                : "border-border bg-surface-raised text-text hover:border-border-strong"
             }`}
           >
-            <Star size={18} fill={favorited ? "currentColor" : "none"} />
+            <Star size={18} className={favorited ? "text-star" : "text-text-subtle"} fill={favorited ? "currentColor" : "none"} />
             {favorited ? "즐겨찾기 해제" : "즐겨찾기"}
           </button>
         </div>
       </section>
 
       <section>
-        <div className="mb-4 flex items-center justify-between gap-3 px-2">
-          <h2 className="flex items-center gap-2 text-2xl font-bold tracking-tight">
-            <Newspaper size={22} className="text-emerald-400" />
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className={`flex items-center gap-2 ${SECTION_TITLE}`}>
+            <Newspaper size={20} className="shrink-0 text-accent" />
             최신 뉴스와 발표
           </h2>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => fetchLatestContext(true)}
             disabled={isLatestContextLoading}
-            className="inline-flex items-center gap-2 rounded-xl bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-200 transition-colors hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="shrink-0"
           >
-            <RefreshCw size={16} className={isLatestContextLoading ? "animate-spin" : ""} />
+            <RefreshCw size={14} className={isLatestContextLoading ? "animate-spin" : ""} />
             새로고침
-          </button>
+          </Button>
         </div>
 
-        <div className="rounded-3xl border border-slate-700 bg-slate-800/70 p-5 shadow-md">
-          <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+        <Card className="p-4 sm:p-5">
+          <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-text-subtle">
             <span>{latestFetchedAt ? `기준 ${latestFetchedAt}` : "최신 컨텍스트 대기 중"}</span>
-            {latestSourceStatus && <span>· {latestSourceStatus}</span>}
+            {latestSourceStatus && <span className="break-all">· {latestSourceStatus}</span>}
           </div>
 
           {isLatestContextLoading && !latestContext ? (
-            <div className="py-8 text-center text-slate-400">최신 뉴스를 확인하는 중입니다...</div>
+            <div className="py-8 text-center text-text-muted">최신 뉴스를 확인하는 중입니다...</div>
           ) : latestNews.length === 0 && latestEvents.length === 0 ? (
-            <div className="py-8 text-center text-slate-400">확인된 최신 뉴스나 발표 일정이 없습니다.</div>
+            <div className="py-8 text-center text-text-muted">확인된 최신 뉴스나 발표 일정이 없습니다.</div>
           ) : (
-            <div className="grid gap-5 md:grid-cols-[1.5fr_1fr]">
-              <div className="space-y-3">
+            <div className="grid gap-4 md:grid-cols-[1.5fr_1fr]">
+              <div className="min-w-0 space-y-3">
                 {latestNews.slice(0, 5).map((item, index) => (
                   <a
                     key={`${item.link || item.title}-${index}`}
                     href={item.link || "#"}
                     target="_blank"
                     rel="noreferrer"
-                    className="block rounded-2xl border border-slate-700/70 bg-slate-900/40 p-4 transition-colors hover:border-emerald-400/60 hover:bg-slate-900/70"
+                    className={cardClass({ variant: "inset", className: "block p-4 transition-colors hover:border-border-strong" })}
                   >
                     <div className="mb-2 flex items-start justify-between gap-3">
-                      <h3 className="text-sm font-semibold leading-6 text-slate-100">{item.title}</h3>
-                      {item.link && <ExternalLink size={15} className="mt-1 shrink-0 text-slate-500" />}
+                      <h3 className="min-w-0 break-words text-sm font-semibold leading-6 text-text">{item.title}</h3>
+                      {item.link && <ExternalLink size={15} className="mt-1 shrink-0 text-text-subtle" />}
                     </div>
-                    {item.summary && <p className="mb-2 line-clamp-2 text-sm leading-6 text-slate-400">{item.summary}</p>}
-                    <div className="flex flex-wrap gap-2 text-xs text-slate-500">
+                    {item.summary && <p className="mb-2 line-clamp-2 text-sm leading-6 text-text-muted">{item.summary}</p>}
+                    <div className="flex flex-wrap gap-2 text-xs text-text-subtle">
                       <span>{item.source || "unknown"}</span>
                       {item.published_at && <span>· {formatContextTime(item.published_at)}</span>}
                     </div>
@@ -426,19 +433,19 @@ export default function AssetDetail() {
                 ))}
               </div>
 
-              <div className="rounded-2xl bg-slate-900/35 p-4">
-                <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-200">
-                  <CalendarDays size={17} className="text-cyan-300" />
+              <div className={cardClass({ variant: "inset", className: "min-w-0 self-start p-4" })}>
+                <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-text">
+                  <CalendarDays size={16} className="text-text-muted" />
                   발표 일정
                 </div>
                 {latestEvents.length === 0 ? (
-                  <div className="py-5 text-sm text-slate-500">등록된 일정이 없습니다.</div>
+                  <div className="py-3 text-sm text-text-subtle">등록된 일정이 없습니다.</div>
                 ) : (
                   <div className="space-y-3">
                     {latestEvents.slice(0, 5).map((event, index) => (
-                      <div key={`${event.title}-${index}`} className="border-b border-slate-700/60 pb-3 last:border-0 last:pb-0">
-                        <div className="text-sm font-medium text-slate-200">{event.title}</div>
-                        <div className="mt-1 break-words text-xs leading-5 text-slate-400">{event.value}</div>
+                      <div key={`${event.title}-${index}`} className="border-b border-border pb-3 last:border-0 last:pb-0">
+                        <div className="text-sm font-medium text-text">{event.title}</div>
+                        <div className="mt-1 break-words text-xs leading-5 text-text-muted">{event.value}</div>
                       </div>
                     ))}
                   </div>
@@ -446,20 +453,20 @@ export default function AssetDetail() {
               </div>
             </div>
           )}
-        </div>
+        </Card>
       </section>
 
       <section className="relative">
-        <h2 className="mb-4 px-2 text-2xl font-bold tracking-tight">AI 분석 리포트</h2>
+        <h2 className={`mb-4 ${SECTION_TITLE}`}>AI 분석 리포트</h2>
         <div className={`transition-all duration-500 ${reportLocked ? "select-none opacity-60 blur-md" : ""}`}>
           <ReportCard reportData={report} isReportLoading={false} />
         </div>
 
         {reportLocked && (
-          <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4">
-            <div className="absolute inset-0 rounded-3xl bg-slate-900/80" />
+          <div className="absolute inset-x-0 bottom-0 top-11 z-10 flex flex-col items-center justify-center gap-4 px-3">
+            <div className="absolute inset-0 rounded-2xl bg-bg/50" />
             {authToken && isSubscriptionLoading ? (
-              <div className="relative z-20 rounded-2xl border border-slate-700 bg-slate-900/95 px-6 py-5 text-sm text-slate-300 shadow-2xl shadow-black/30">
+              <div className={cardClass({ variant: "overlay", className: "relative z-20 px-6 py-5 text-sm text-text-muted" })}>
                 구독 권한을 확인하는 중입니다...
               </div>
             ) : (
@@ -479,9 +486,9 @@ export default function AssetDetail() {
       </section>
 
       <section>
-        <h2 className="mb-4 px-2 text-2xl font-bold">종목 토론방</h2>
+        <h2 className={`mb-4 ${SECTION_TITLE}`}>종목 토론방</h2>
 
-        <div className="mb-6 rounded-2xl bg-slate-800 p-4 shadow-md">
+        <Card className="mb-4 p-4">
           <form onSubmit={handlePostComment} className="flex gap-2">
             <input
               type="text"
@@ -495,46 +502,47 @@ export default function AssetDetail() {
                   : "이 종목에 대한 생각을 남겨보세요"
               }
               disabled={!authToken}
-              className="flex-1 rounded-xl bg-slate-700/50 p-3 text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-50"
+              className={inputClass({ className: "flex-1" })}
             />
-            <button
-              type="submit"
-              disabled={!authToken || !newComment.trim()}
-              className="flex items-center justify-center rounded-xl bg-emerald-500 p-3 text-slate-900 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Send size={20} className="ml-1" />
-            </button>
+            <Button type="submit" size="icon" disabled={!authToken || !newComment.trim()}>
+              <Send size={18} />
+            </Button>
           </form>
           {needsNicknameSetup && (
-            <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-amber-300/30 bg-amber-300/10 px-3 py-2 text-sm text-amber-100">
+            <Notice tone="warning" className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
               <span>댓글 작성 전 닉네임 설정이 필요합니다.</span>
-              <Link to={myPageNextPath} className="font-semibold text-emerald-200 hover:text-emerald-100">
+              <Link to={myPageNextPath} className="font-semibold text-link hover:underline">
                 마이페이지에서 설정
               </Link>
-            </div>
+            </Notice>
           )}
-          {commentActionMessage && <p className="mt-3 text-sm text-slate-300">{commentActionMessage}</p>}
-        </div>
+          {commentActionMessage && <p className="mt-3 text-sm text-text-muted">{commentActionMessage}</p>}
+        </Card>
 
-        <div className="flex flex-col gap-3 px-2">
+        <div className="flex flex-col gap-3">
           {comments.length === 0 ? (
-            <div className="py-6 text-center text-slate-500">아직 작성된 댓글이 없습니다.</div>
+            <div className="py-6 text-center text-text-subtle">아직 작성된 댓글이 없습니다.</div>
           ) : (
             comments.map((comment) => {
               const isOwner = Boolean(authToken && user && Number(user.id) === comment.user_id);
               const isEditing = editingCommentId === comment.id;
 
               return (
-                <div key={comment.id} className="flex flex-col gap-2 rounded-xl bg-slate-800/60 p-4">
+                <Card
+                  as="article"
+                  key={comment.id}
+                  aria-label={`${comment.author_nickname}의 댓글`}
+                  className="flex flex-col gap-2 p-4"
+                >
                   <div className="flex items-start justify-between">
-                    <div className="flex flex-1 flex-col">
+                    <div className="flex min-w-0 flex-1 flex-col">
                       <div className="comment-actions flex items-center gap-2">
-                        <span className="font-bold text-slate-200">{comment.author_nickname}</span>
+                        <span className="text-sm font-bold text-text">{comment.author_nickname}</span>
                         {authToken && !isOwner && (
                           <button
                             type="button"
                             onClick={() => openReportReasons(comment.id)}
-                            className="ml-auto inline-flex items-center gap-1 text-xs text-slate-400 hover:text-amber-300"
+                            className="ml-auto inline-flex items-center gap-1 text-xs text-text-subtle hover:text-warning"
                             title="댓글 신고"
                           >
                             <Flag size={14} />
@@ -542,20 +550,20 @@ export default function AssetDetail() {
                           </button>
                         )}
                         {isOwner && (
-                          <div className="ml-auto flex gap-2 text-xs">
+                          <div className="ml-auto flex gap-3 text-xs font-medium">
                             {!isEditing ? (
                               <>
                                 <button
                                   type="button"
                                   onClick={() => startEditComment(comment)}
-                                  className="text-slate-300 hover:text-emerald-400"
+                                  className="text-text-muted hover:text-link"
                                 >
                                   수정
                                 </button>
                                 <button
                                   type="button"
                                   onClick={() => deleteComment(comment.id)}
-                                  className="text-slate-300 hover:text-red-400"
+                                  className="text-text-muted hover:text-danger"
                                 >
                                   삭제
                                 </button>
@@ -565,14 +573,14 @@ export default function AssetDetail() {
                                 <button
                                   type="button"
                                   onClick={() => saveEditComment(comment.id)}
-                                  className="text-emerald-400 hover:text-emerald-300"
+                                  className="font-semibold text-link hover:underline"
                                 >
                                   저장
                                 </button>
                                 <button
                                   type="button"
                                   onClick={cancelEditComment}
-                                  className="text-slate-300 hover:text-slate-200"
+                                  className="text-text-muted hover:text-text"
                                 >
                                   취소
                                 </button>
@@ -583,37 +591,37 @@ export default function AssetDetail() {
                       </div>
 
                       {!isEditing ? (
-                        <span className="mt-1 whitespace-pre-wrap text-slate-200">{comment.content}</span>
+                        <span className="mt-1 whitespace-pre-wrap break-words text-text">{comment.content}</span>
                       ) : (
                         <textarea
                           value={editingContent}
                           onChange={(e) => setEditingContent(e.target.value)}
-                          className="mt-2 min-h-20 rounded-lg bg-slate-700/50 p-2 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                          className={inputClass({ className: "mt-2 min-h-20" })}
                         />
                       )}
                       {activeReportCommentId === comment.id && (
-                        <div className="mt-3 rounded-lg border border-slate-700 bg-slate-900/60 p-3">
-                          <p className="mb-2 text-xs font-medium text-slate-300">신고 사유를 선택해주세요.</p>
+                        <div className={cardClass({ variant: "inset", className: "mt-3 p-3" })}>
+                          <p className="mb-2 text-xs font-medium text-text-muted">신고 사유를 선택해주세요.</p>
                           <div className="flex flex-wrap gap-2">
                             {REPORT_REASONS.map((reason) => (
-                              <button
+                              <Button
                                 key={reason}
-                                type="button"
+                                variant="secondary"
+                                size="sm"
                                 onClick={() => reportComment(comment.id)}
                                 disabled={reportingCommentId === comment.id}
-                                className="rounded-md bg-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:bg-amber-500 hover:text-slate-950 disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 {reason}
-                              </button>
+                              </Button>
                             ))}
-                            <button
-                              type="button"
+                            <Button
+                              variant="ghost"
+                              size="sm"
                               onClick={() => setActiveReportCommentId(null)}
                               disabled={reportingCommentId === comment.id}
-                              className="rounded-md px-3 py-1.5 text-xs font-medium text-slate-400 hover:text-slate-200 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                               취소
-                            </button>
+                            </Button>
                           </div>
                         </div>
                       )}
@@ -624,12 +632,12 @@ export default function AssetDetail() {
                       onClick={() => handleLike(comment.id)}
                       className="group ml-3 flex flex-col items-center justify-center gap-1"
                     >
-                      <Heart size={20} className="text-pink-500 transition-transform group-hover:scale-110" fill="none" />
-                      <span className="text-xs font-medium text-slate-400">{comment.likes_count}</span>
+                      <Heart size={20} className="text-text-subtle transition-colors group-hover:text-danger" fill="none" />
+                      <span className="text-xs font-medium tabular-nums text-text-muted">{comment.likes_count}</span>
                     </button>
                   </div>
-                  <div className="mt-1 text-xs text-slate-500">{formatCommentCreatedAt(comment.created_at)}</div>
-                </div>
+                  <div className="mt-1 text-xs text-text-subtle">{formatCommentCreatedAt(comment.created_at)}</div>
+                </Card>
               );
             })
           )}
