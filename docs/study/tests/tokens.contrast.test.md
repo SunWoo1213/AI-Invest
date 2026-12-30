@@ -1,6 +1,6 @@
 # `frontend/src/tokens.contrast.test.js`
 
-대상 코드의 설명은 `docs/study/code/frontend-tokens.md`. 아래 줄 번호는 PR-1 커밋(`pr-design-d1/tokens`)의 것이다. 돌리는 명령은 `cd frontend && npm test`다.
+대상 코드의 설명은 `docs/study/code/frontend-tokens.md`. 아래 줄 번호는 PR-1 커밋(`0a18cdd`)의 것이다. PR-2(커밋 `914c10c`, `8e7550e`, `1a32e9d`)는 이 테스트 파일을 고치지 않았으므로 지금도 같다. 돌리는 명령은 `cd frontend && npm test`다.
 
 ## 이 파일이 지키는 것
 
@@ -10,6 +10,10 @@
 대비(contrast ratio)는 두 색의 밝기 비율이다. 1:1이면 같은 밝기이고 21:1이 검정과 흰색이다.
 
 브라우저를 띄우지 않는다. CSS 파일을 글자로 읽고 계산한다. 그래서 빠르고, 화면이 그 색을 실제로 어디에 쓰는지는 모른다.
+
+PR-2부터 화면이 역할 색을 실제로 쓴다. 이 테스트가 떨어지면 사용자가 보는 색이 기준에 못 미친다는 뜻이다. PR-1에서는 정의만 있었다. 화면 코드가 역할이 아닌 색을 쓰지 못하게 하는 것은 옆의 `palette.test.js`가 맡는다(`docs/study/tests/palette.test.md`). 둘을 합쳐 `npm test`는 185개다(이 파일 145, 색 이름 40).
+
+`index.css`는 PR-2에서 길어졌다. 테스트가 파일을 자르는 방식은 그대로 돈다. `@supports not` 뒤의 첫 `@layer`(`index.css:126`)가 여전히 대체 블록의 바로 다음이다.
 
 ## 준비하는 코드
 
@@ -79,6 +83,19 @@ const TEXT_PAIRS = {
 
 **짝을 왜 이렇게 골랐나.** 모든 역할을 모든 바탕에 대어 보지 않는다. 쓰일 짝만 적었다. 예를 들어 `text-subtle`의 목록에는 `surface-overlay`가 없다. 그 짝은 다크에서 4.26이라 기준에 못 미친다(같은 식을 `node`로 돌려 잰 값). `border-strong`과 `surface-overlay`도 다크에서 2.92라 목록에 없다. "이 짝은 쓰지 않는다"는 약속을 목록에서 빼는 것으로 적은 셈이다. 짝마다 고른 이유를 적은 기록은 찾지 못했다.
 
+PR-2의 공용 요소가 쓰는 짝은 이 목록에 있다. `components/ui/Badge.jsx`, `Notice.jsx`, `ui/styles.js`를 읽어 맞춰 보았다.
+
+| 요소 | 글자 / 바탕 | 목록의 자리 |
+|---|---|---|
+| `Badge`의 `accent` | `accent` / `accent-soft` | `:63` |
+| `Badge`의 `solid`, 단추의 `primary` | `on-accent` / `accent`, `accent-hover` | `:64` |
+| `Badge`의 `success`, `warning` | `success` / `success-soft`, `warning` / `warning-soft` | `:68-69` |
+| `Notice`의 `warning`, `danger` | `text` / `warning-soft`, `danger-soft` | `:49-59` |
+| 꺼진 단추 | `text-subtle` / `surface-inset` | `:61` |
+| 초점 테두리(`index.css:131-134`) | `focus` / 다섯 바탕 | `:75` |
+
+화면 파일 전체를 이렇게 맞춰 보지는 않았다. 화면이 쓰는 모든 짝이 목록에 있는지는 확인하지 못했다.
+
 ## 테스트마다
 
 ### `역할을 index.css에서 읽는다` (`:87-90`)
@@ -91,6 +108,7 @@ expect(Object.keys(roles).sort()).toEqual([...configRoles].sort());
 - **왜 있나.** 두 가지 사고를 막는다. 첫째, CSS에 역할을 더하고 Tailwind 설정에는 더하지 않는 것(또는 그 반대). 그러면 클래스가 없거나, 클래스는 있는데 색이 없다. 둘째, 정규식이 아무것도 찾지 못하는 것. 그러면 아래의 `it.each`가 돌 것이 없어 테스트가 "통과"로 끝난다.
 - **무엇을 확인하나.** `tailwind.config.js`에서 `role('이름')`으로 읽은 목록과 CSS에서 읽은 역할 목록이 같다. 개수는 20 이상이다.
 - **입력을 왜 그렇게 골랐나.** 설정 파일을 `import`하지 않고 글자로 읽는다. 설정을 실행하면 Tailwind 플러그인까지 불러온다. 20이라는 수는 계획 4.2절의 "스무 개 남짓"에서 온 것으로 추정한다.
+- **두 줄의 관계.** PR-2의 독립 검토는 개수만 보는 것으로는 부족하고 두 목록이 같은지 봐야 한다고 지적했다. 이 파일은 PR-1 커밋부터 두 줄을 함께 갖고 있다. 개수 줄(`:88`)은 목록 비교(`:89`)가 있으면 따로 잡는 것이 거의 없다. 두 목록이 둘 다 비면 목록 비교는 통과하므로, 그때만 개수 줄이 잡는다.
 
 ### `$mode: $foreground / $background 은 $minimum:1 이상` (`:92-99`)
 
@@ -107,6 +125,8 @@ expect(Object.keys(roles).sort()).toEqual([...configRoles].sort());
 
 - 구현 에이전트가 `--red-60`을 대비가 낮은 값으로 바꾸고 `npm test`를 돌렸다. 종료 코드 1로 실패했다. 값을 되돌렸다(PR 기록 `design-d1-tokens-2026-12-30.md` 5절). 어느 줄이 떨어졌는지는 기록에 없다. `--red-60`은 `--rise`의 라이트 값이므로 `light: rise / ...` 줄들이었을 것으로 추정한다.
 - 목록 비교와 대체 값 테스트를 일부러 떨어뜨려 본 기록은 없다. 이 둘은 아직 "떨어지는 것을 본 적 없는 테스트"다.
+- PR-2에서 이 파일의 테스트가 떨어진 기록은 없다. 같은 `npm test`에서 `palette.test.js`가 한 번 떨어졌다(그 문서의 "망가뜨려 본 결과").
+- PR-2의 독립 검토가 테마 스위치에서 고른 칸과 바닥의 대비(`surface-raised`와 `surface-inset`: 라이트 1.10, 다크 1.22)를 지적했다. 이 테스트는 그 짝을 보지 않는다. 바탕과 바탕의 짝은 목록에 없다. 고친 방법은 테스트가 아니라 테두리 링이다(`components/ThemeSwitch.jsx:39`). 링의 색 `border-strong`과 `surface-inset`의 짝은 목록에 있다(`:74`).
 
 ## 배운 것
 
@@ -117,7 +137,9 @@ expect(Object.keys(roles).sort()).toEqual([...configRoles].sort());
 
 ## 빈틈과 다음에 할 일
 
-- 짝의 목록은 손으로 적는다. 화면이 목록에 없는 짝(예: `surface-overlay` 위의 `text-subtle`)을 쓰기 시작해도 이 테스트는 모른다.
+- 짝의 목록은 손으로 적는다. 화면이 목록에 없는 짝을 쓰기 시작해도 이 테스트는 모른다. 쓰지 않기로 한 짝 둘(`surface-overlay` 위의 `text-subtle`은 다크 4.26, `surface-overlay` 위의 `border-strong`은 다크 2.92)이 그렇다. `palette.test.js`도 모른다. 둘 다 역할 이름이라 통과한다. 막으려면 화면 코드에서 한 요소에 함께 적힌 글자 역할과 바탕 역할을 읽는 검사가 필요하다. 정해진 PR은 없다.
+- `style`로 변수를 직접 읽는 자리(`App.jsx:71-77`의 알림창)의 짝 `text` / `surface-overlay`는 목록에 있다(`:54`). 그런 자리가 늘면 손으로 맞춰야 한다.
+- `prose` 묶음(`index.css:142-164`)이 쓰는 짝도 손으로 맞춘다. 리포트 본문은 `surface-inset` 위에 그려지고(`components/ReportCard.jsx:86`), 묶인 글자 역할은 `text`, `text-muted`, `link`다. 셋 다 `surface-inset`과의 짝이 목록에 있다(`:52`, `:60`, `:62`).
 - 투명도를 계산하지 않는다. `border-accent/30`이나 `bg-surface/50`처럼 섞인 색은 보지 않는다.
 - `border`(보통 테두리)와 `--shadow-color`는 보지 않는다.
 - 브라우저가 실제로 그 색을 그리는지는 보지 않는다. `light-dark()`가 Firefox와 WebKit에서 같은 값을 내는지는 확인하지 못했다.
