@@ -124,6 +124,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       - run: npm run build
 
   # 검증 스킬(.claude/skills/verify-ai-invest)이 지금 코드로 실제로 뜨는지 본다.

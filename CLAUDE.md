@@ -11,7 +11,7 @@ AI 투자 리포트 웹앱. FastAPI + async SQLAlchemy + PostgreSQL 백엔드(`b
 | 백엔드 준비 | `cd backend && pip install -r requirements.txt -r requirements-dev.txt` (Python은 `backend/.python-version`의 3.12. 3.13도 CI에서 검사한다) |
 | 백엔드 테스트 | `pytest` (환경변수가 필요 없다. `tests/conftest.py`가 더미 설정을 주고 `.env`를 읽지 않게 한다) |
 | 백엔드 린트 | `ruff check .` (규칙은 `backend/ruff.toml`) |
-| 프론트 | `cd frontend && npm ci && npm run lint && npm run build` (Node는 `frontend/.nvmrc`) |
+| 프론트 | `cd frontend && npm ci && npm run lint && npm test && npm run build` (Node는 `frontend/.nvmrc`) |
 | 실제 앱으로 확인 | 스킬 `verify-ai-invest` (일회용 SQLite, LLM·외부 발송 꺼짐) |
 | 알림 발송 모델 검사 | 스킬 `verify-notification-delivery` (발송 코드를 건드렸을 때) |
 
