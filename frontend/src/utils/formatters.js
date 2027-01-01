@@ -40,12 +40,19 @@ export const formatPercent = (value) => {
   return `${sign}${formatted}%`;
 };
 
+export const changeDirection = (value) => {
+  if (value > 0) return "rise";
+  if (value < 0) return "fall";
+  return "flat";
+};
+
 export const formatChangeBadge = (value) => {
   const num = Number(value ?? 0);
   const absText = `${Math.abs(num).toFixed(2)}%`;
-  if (num > 0) return { text: `▲ ${absText}`, direction: "rise" };
-  if (num < 0) return { text: `▼ ${absText}`, direction: "fall" };
-  return { text: `0.00%`, direction: "flat" };
+  const direction = changeDirection(num);
+  if (direction === "rise") return { text: `▲ ${absText}`, direction };
+  if (direction === "fall") return { text: `▼ ${absText}`, direction };
+  return { text: `0.00%`, direction };
 };
 
 export const formatMarketCap = (value, category = "US_STOCK") => {

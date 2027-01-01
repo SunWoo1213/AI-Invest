@@ -5,7 +5,7 @@ import useCatalogStore from '../store/catalogStore';
 import { apiClient } from '../utils/apiClient';
 import { getUiCategory } from '../utils/assetCategories';
 import { pricesByTicker } from '../utils/constants';
-import { formatPrice, formatPercent } from '../utils/formatters';
+import { changeDirection, formatPrice, formatPercent } from '../utils/formatters';
 import Card from '../components/ui/Card';
 import PriceChange from '../components/ui/PriceChange';
 import { CARD_INTERACTIVE, PAGE_STATUS, SECTION_TITLE, cardClass } from '../components/ui/styles';
@@ -73,8 +73,7 @@ export default function Home() {
           if (!data) return null;
 
           const category = getUiCategory(group, ticker);
-          const isPositive = data.change_pct >= 0;
-          const direction = isPositive ? 'rise' : 'fall';
+          const direction = changeDirection(data.change_pct);
 
           return (
             <Card
