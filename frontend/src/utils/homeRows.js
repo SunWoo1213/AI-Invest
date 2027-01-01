@@ -8,9 +8,11 @@ const quoteOf = (prices, ticker, groupKey) => {
   return {
     priceText: formatPrice(info.price, getUiCategory(groupKey, ticker)),
     // USD/KRW(환율)은 전일 대비 등락을 표시하지 않는다(2026-06-10).
-    change: ticker === "KRW=X" ? null : formatChangeBadge(info.change_pct),
+    change: ticker === "KRW=X" || info.change_pct == null ? null : formatChangeBadge(info.change_pct),
   };
 };
+
+const uniqueBySymbol = (favorites) => [...new Map(favorites.map((favorite) => [favorite.symbol, favorite])).values()];
 
 export const buildIndexCells = ({ assets, prices }) =>
   (assets ?? [])
@@ -24,9 +26,9 @@ export const buildIndexCells = ({ assets, prices }) =>
     }));
 
 export const buildFavoriteRows = ({ favorites, byTicker, groups, prices, catalogStatus }) =>
-  (favorites ?? []).map((favorite) => {
+  uniqueBySymbol(favorites ?? []).map((favorite) => {
     const { symbol } = favorite;
-    const asset = byTicker?.[symbol];
+    const asset = Object.hasOwn(byTicker ?? {}, symbol) ? byTicker[symbol] : undefined;
     const storedName = favorite.name || formatTicker(symbol);
 
     if (!asset && catalogStatus === "ready") {

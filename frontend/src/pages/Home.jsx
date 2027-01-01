@@ -151,25 +151,27 @@ export default function Home() {
   return (
     <div className="mx-auto max-w-screen-xl py-8">
       <h2 className={`mb-4 ${SECTION_TITLE}`}>주요 지수·환율</h2>
-      <Card className="overflow-hidden">
-        <ul className="-mb-px -mr-px grid grid-cols-2 lg:grid-cols-4">
-          {indexCells.map((cell) => (
-            <li key={cell.ticker} className="min-w-0 border-b border-r border-border">
-              <Link to={cell.href} className={`flex h-full min-w-0 flex-col gap-1 p-4 sm:p-5 ${ROW_HOVER}`}>
-                <span className="truncate text-xs font-semibold text-text-muted">{cell.name}</span>
-                {cell.priceText ? (
-                  <span className="truncate text-xl font-bold tabular-nums tracking-tight text-text sm:text-2xl">
-                    {cell.priceText}
-                  </span>
-                ) : (
-                  <span className="truncate text-sm text-text-subtle">시세 없음</span>
-                )}
-                {cell.change && <Change change={cell.change} className="text-sm font-semibold" />}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
+      {indexCells.length > 0 && (
+        <Card className="overflow-hidden">
+          <ul className="-mb-px -mr-px grid grid-cols-2 lg:grid-cols-4">
+            {indexCells.map((cell) => (
+              <li key={cell.ticker} className="min-w-0 border-b border-r border-border">
+                <Link to={cell.href} className={`flex h-full min-w-0 flex-col gap-1 p-4 sm:p-5 ${ROW_HOVER}`}>
+                  <span className="truncate text-xs font-semibold text-text-muted">{cell.name}</span>
+                  {cell.priceText ? (
+                    <span className="truncate text-xl font-bold tabular-nums tracking-tight text-text sm:text-2xl">
+                      {cell.priceText}
+                    </span>
+                  ) : (
+                    <span className="truncate text-sm text-text-subtle">시세 없음</span>
+                  )}
+                  {cell.change && <Change change={cell.change} className="text-sm font-semibold" />}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       {categoryChips.length > 0 && (
         <nav aria-label="분야 바로가기" className="mt-4 flex flex-wrap gap-2">
@@ -203,7 +205,9 @@ export default function Home() {
               </ul>
             </Card>
           ) : isSyncing ? (
-            <Card aria-busy="true" className="h-[4.5rem]" />
+            <Card role="status" className="h-[4.5rem]">
+              <span className="sr-only">관심 종목을 불러오는 중입니다.</span>
+            </Card>
           ) : (
             <Card className="p-6 text-center text-sm leading-6 text-text-muted">
               관심 종목이 없습니다. 목록에서 별을 눌러 모아 보세요.

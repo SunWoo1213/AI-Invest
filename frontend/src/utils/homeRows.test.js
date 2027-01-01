@@ -151,3 +151,33 @@ describe("buildFavoriteRows", () => {
     expect(build(undefined)).toEqual([]);
   });
 });
+
+describe("받은 값이 어긋날 때", () => {
+  const rowsFor = (info, favorites = [{ symbol: "005930.KS", name: "Samsung" }]) =>
+    buildFavoriteRows({ favorites, byTicker, groups, prices: { "005930.KS": info }, catalogStatus: "ready" });
+
+  it("가격이 숫자 글자여도 시세로 본다", () => {
+    expect(rowsFor({ price: "71200", change_pct: 1 })[0].priceText).toBe("71,200.00");
+  });
+
+  it("가격이 음수면 시세 없음", () => {
+    expect(rowsFor({ price: -1, change_pct: 1 })[0]).toMatchObject({ priceText: null, change: null });
+  });
+
+  it.each([undefined, null])("등락이 없으면(%s) 0.00%%를 찍지 않는다", (changePct) => {
+    expect(rowsFor({ price: 71200, change_pct: changePct })[0]).toMatchObject({ priceText: "71,200.00", change: null });
+  });
+
+  it("같은 기호가 두 번 있으면 줄은 하나", () => {
+    const favorites = [
+      { symbol: "005930.KS", name: "Samsung" },
+      { symbol: "005930.KS", name: "Samsung again" },
+    ];
+    expect(rowsFor({ price: 71200, change_pct: 1 }, favorites)).toHaveLength(1);
+  });
+
+  it("기호가 객체의 기본 속성 이름이어도 카탈로그에 있다고 보지 않는다", () => {
+    const rows = rowsFor({ price: 1 }, [{ symbol: "constructor", name: "x" }]);
+    expect(rows[0]).toMatchObject({ retired: true, href: null });
+  });
+});
