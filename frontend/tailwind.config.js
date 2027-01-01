@@ -36,8 +36,14 @@ export default {
           soft: role('accent-soft'),
         },
         'on-accent': role('on-accent'),
-        rise: role('rise'),
-        fall: role('fall'),
+        rise: {
+          DEFAULT: role('rise'),
+          soft: role('rise-soft'),
+        },
+        fall: {
+          DEFAULT: role('fall'),
+          soft: role('fall-soft'),
+        },
         flat: role('flat'),
         success: {
           DEFAULT: role('success'),

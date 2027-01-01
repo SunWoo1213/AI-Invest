@@ -30,16 +30,19 @@
   --emerald-80: #065f46;
   --emerald-95: #143329;
   --emerald-100: #06251b;
+  --red-5: #fff1f1;
   --red-10: #fdeaea;
   --red-40: #ff8389;
   --red-45: #ff6b73;
   --red-60: #d0202a;
   --red-70: #b3202a;
   --red-95: #3a1c1f;
+  --blue-10: #ecf2fe;
   --blue-40: #78a9ff;
   --blue-45: #6aa5ff;
   --blue-60: #0f62fe;
   --blue-65: #1259e0;
+  --blue-95: #1a2a44;
   --green-10: #e4f4e8;
   --green-40: #42be65;
   --green-65: #17753a;
@@ -71,6 +74,8 @@
   --accent-soft: light-dark(var(--emerald-10), var(--emerald-95));
   --rise: light-dark(var(--red-60), var(--red-45));
   --fall: light-dark(var(--blue-65), var(--blue-45));
+  --rise-soft: light-dark(var(--red-5), var(--red-95));
+  --fall-soft: light-dark(var(--blue-10), var(--blue-95));
   --flat: light-dark(var(--gray-70), var(--gray-40));
   --success: light-dark(var(--green-65), var(--green-40));
   --success-soft: light-dark(var(--green-10), var(--green-95));
@@ -111,6 +116,8 @@
     --accent-soft: var(--emerald-95);
     --rise: var(--red-45);
     --fall: var(--blue-45);
+    --rise-soft: var(--red-95);
+    --fall-soft: var(--blue-95);
     --flat: var(--gray-40);
     --success: var(--green-40);
     --success-soft: var(--green-95);
