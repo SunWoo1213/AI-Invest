@@ -83,11 +83,11 @@ export const formatChangeBadge = (value) => {
 
 | 함수 | 부르는 곳 |
 |---|---|
-| `changeDirection` | `pages/Home.jsx`, 같은 파일의 `formatChangeBadge` |
-| `formatChangeBadge` | `pages/CategoryView.jsx`, `pages/AssetDetail.jsx`, `pages/MarketSnapshot.jsx` |
-| `formatPercent` | `pages/Home.jsx` |
+| `changeDirection` | 같은 파일의 `formatChangeBadge` |
+| `formatChangeBadge` | `pages/CategoryView.jsx`, `pages/AssetDetail.jsx`, `pages/MarketSnapshot.jsx`, `utils/homeRows.js`(홈) |
+| `formatPercent` | 없다 |
 
-(2027-01-01, `grep`으로 확인.)
+(2027-01-01, D3 홈의 커밋 `9d6f69a` 뒤에 `grep`으로 확인. 그 전에는 `pages/Home.jsx`가 `changeDirection`과 `formatPercent`를 불렀다.)
 
 ## 바뀐 역사
 
@@ -96,10 +96,11 @@ export const formatChangeBadge = (value) => {
 | `a792f83` (2026-03-19) | 파일이 생겼다 |
 | `8e7550e` (2026-12-30) | `formatChangeBadge`가 색 클래스(`className`) 대신 방향(`direction`)을 돌려준다 |
 | `0738ab5` (2027-01-01) | `changeDirection`을 더했다. `formatChangeBadge`가 그것을 부른다 |
+| `9d6f69a` (2027-01-01) | 파일은 그대로다. 홈이 `homeRows.js`를 거쳐 `formatChangeBadge`를 쓰게 되어 `formatPercent`를 부르는 곳이 없어졌다 |
 
 ## 알려진 한계
 
-- 홈은 `formatPercent`(`+`, `-`)를, 다른 화면은 `formatChangeBadge`(`▲`, `▼`)를 쓴다. 같은 값의 글자가 화면마다 다르다.
+- `formatPercent`는 부르는 곳이 없는 채로 남아 있다. D3 홈 전에는 홈만 `+`, `-`를 써서 같은 값의 글자가 화면마다 달랐다.
 - 반올림해 `0.00%`가 되는 작은 값도 오름이나 내림으로 칠한다.
 - `formatPrice`와 `formatMarketCap`에는 테스트가 없다.
 

@@ -4,7 +4,7 @@
 
 ## 한 줄 요약
 
-화면이 쓰는 색에 쓰임새의 이름(`surface`, `rise` 등 26개)을 붙이고, 이름마다 라이트와 다크의 값을 한 줄에 적는다. 이 정의가 없으면 모드를 하나 더하거나 색 하나를 고칠 때 모든 화면 파일의 클래스를 따로 고쳐야 한다.
+화면이 쓰는 색에 쓰임새의 이름(`surface`, `rise` 등 28개)을 붙이고, 이름마다 라이트와 다크의 값을 한 줄에 적는다. 이 정의가 없으면 모드를 하나 더하거나 색 하나를 고칠 때 모든 화면 파일의 클래스를 따로 고쳐야 한다.
 
 ## 생긴 계기
 
@@ -45,7 +45,7 @@
   --rise: light-dark(var(--red-60), var(--red-45));
 ```
 
-**무엇을 하나.** 쓰임새의 이름 26개를 정한다. `light-dark(A, B)`는 CSS 함수다. 그 요소의 `color-scheme`이 `light`면 A, `dark`면 B가 된다.
+**무엇을 하나.** 쓰임새의 이름 28개를 정한다(PR-1과 PR-2에서는 26개. D3 홈에서 `rise-soft`, `fall-soft`가 늘었다). `light-dark(A, B)`는 CSS 함수다. 그 요소의 `color-scheme`이 `light`면 A, `dark`면 B가 된다.
 
 | 묶음 | 역할 |
 |---|---|
@@ -53,7 +53,7 @@
 | 글자 | `text`, `text-muted`, `text-subtle`, `link` |
 | 선 | `border`, `border-strong`, `focus` |
 | 행동 | `accent`, `accent-hover`, `on-accent`(accent 위의 글자), `accent-soft` |
-| 가격 | `rise`, `fall`, `flat` |
+| 가격 | `rise`, `fall`, `flat`, `rise-soft`, `fall-soft`(등락 알약의 옅은 바탕) |
 | 상태 | `success`, `warning`, `danger`와 각각의 `-soft` |
 | 그 밖 | `star`(즐겨찾기 별) |
 
@@ -75,7 +75,7 @@
 
 **함정.**
 
-- `--shadow-color`(`:82`)는 `rgb(... / 0.08)`으로 적은 그림자 색이다. 역할 26개에 들지 않고, 대비 테스트도 읽지 않는다. Tailwind 설정의 `colors`에도 없다. `boxShadow`가 읽는다(7절).
+- `--shadow-color`(`:82`)는 `rgb(... / 0.08)`으로 적은 그림자 색이다. 역할 28개에 들지 않고, 대비 테스트도 읽지 않는다. Tailwind 설정의 `colors`에도 없다. `boxShadow`가 읽는다(7절).
 - `:root`의 `color-scheme: light dark;`(`:54`)가 "속성이 없으면 기기 설정을 따른다"를 만든다. 값 둘을 적으면 브라우저가 기기 설정에 맞는 쪽을 고른다. 이 줄을 지우면 `data-theme`이 없는 사용자(= "시스템"을 고른 사용자)는 기기와 상관없이 라이트 값을 본다(CSS 규격의 동작이다. 지워서 확인하지는 않았다). PR-1에는 이 줄이 없었다. 그때는 역할을 쓰는 화면이 없었다.
 
 ### 3. 모드를 받는 자리 (`index.css:85-91`)
@@ -253,6 +253,7 @@ const role = (name) => `color-mix(in srgb, var(--${name}) calc(<alpha-value> * 1
 - PR-2 (2026-12-30, 커밋 `914c10c`): `:root`의 `color-scheme`, 바탕 규칙(`body`의 역할 색, 초점 테두리, 선택 색), `prose` 묶음을 더했다. Tailwind 설정에 `borderColor`, `fontFamily`, `boxShadow`를 더했다.
 - PR-2 (커밋 `8e7550e`): 두 파일은 바뀌지 않았다. 화면이 역할을 쓰기 시작했다.
 - PR-2 (커밋 `1a32e9d`): `palette.test.js`가 화면 코드의 색 이름을 막는다.
+- D3 홈 (2027-01-01, 커밋 `c3b768f`): 원색 셋(`red-5` `#fff1f1`, `blue-10` `#ecf2fe`, `blue-95` `#1a2a44`)과 역할 둘(`rise-soft`, `fall-soft`)을 더했다. Tailwind 설정의 `rise`, `fall`이 `{ DEFAULT, soft }` 묶음이 되었다. 홈의 등락 알약만 쓴다. 값을 고른 근거는 `design-d3-home-2027-01-01.md` 2.2절. 이 문서의 줄 번호는 PR-2 때의 것이라 `index.css`는 그 뒤로 최대 7줄, `tailwind.config.js`는 6줄 밀렸다.
 
 ## 알려진 한계
 

@@ -244,7 +244,7 @@ export const pricesByTicker = (payload) =>
 5. `frontend/src/store/catalogStore.js`: 받아 두기
 6. `frontend/src/utils/constants.js`: 이름 찾기, 가격 펴기
 7. `frontend/src/App.jsx:35-39`, `frontend/src/components/Header.jsx:12-18`
-8. `frontend/src/pages/Home.jsx:15-20, 60-72`
+8. `frontend/src/utils/homeRows.js`의 `buildIndexCells`(2027-01-01의 D3 홈부터. 그 전에는 `Home.jsx` 안에 있었다. 설명은 `utils-homeRows.md`)
 9. `frontend/src/pages/CategoryView.jsx:18-48`
 10. `frontend/src/pages/MarketSnapshot.jsx:11-26, 39-74`
 11. `frontend/src/pages/AssetDetail.jsx:28-29, 68-72, 97, 272-290`
