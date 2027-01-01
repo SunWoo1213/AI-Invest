@@ -267,7 +267,7 @@ App.jsx는 Header + main + ChatbotLauncher 레이아웃을 구성하고, 토큰 
 
 ### 4.4 주요 컴포넌트 — [frontend/src/components/](../../frontend/src/components/)
 
-`Header`, `ChatbotLauncher`/`ChatbotPanel`/`ChatMessageList`/`ChatActionCard`, `ReportCard`(markdown 렌더), `Paywall`, `PlanBadge`, `SparklineChart`, `TickerChips`, `ProtectedRoute`.
+`Header`, `ChatbotLauncher`/`ChatbotPanel`/`ChatMessageList`/`ChatActionCard`, `ReportCard`(markdown 렌더), `Paywall`, `PlanBadge`.
 
 ### 4.5 환경 변수 (프론트)
 

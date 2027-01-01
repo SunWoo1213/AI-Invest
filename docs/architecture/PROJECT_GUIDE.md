@@ -585,7 +585,6 @@ FastAPI 프로세스 1개 (backend/app/main.py)
 | `/billing/success` | `pages/BillingSuccess.jsx` | Toss 인증 파라미터가 있으면 `/api/billing/toss/billing-key` (항상 501) | auth, subscription |
 | `/billing/cancel` | `pages/BillingCancel.jsx` | 없음 | auth, subscription |
 | `/billing/toss/auth` | `pages/TossBillingAuth.jsx` | `/api/billing/checkout/{intent_id}`, Toss SDK `requestBillingAuth` | auth |
-| 라우트 없음 | `pages/NotificationsSettings.jsx` | `/api/notifications/history`, `/test` 등 | **[죽은 코드]** (F-13) |
 
 #### 스토어 (`store/`, Zustand)
 
@@ -616,7 +615,7 @@ FastAPI 프로세스 1개 (backend/app/main.py)
 | `Paywall.jsx` | 구독 유도 박스 | `AssetDetail` |
 | `ReportCard.jsx` | `react-markdown`으로 리포트 렌더. metadata 분기는 실행되지 않는다(F-12) | `AssetDetail` |
 | `ChatbotLauncher.jsx`, `ChatbotPanel.jsx`, `ChatMessageList.jsx`, `ChatActionCard.jsx` | 챗봇 버튼, 패널, 메시지, 액션 버튼 | `App.jsx`부터 차례로 |
-| `ProtectedRoute.jsx`, `PriceCard.jsx`, `TickerChips.jsx`, `SparklineChart.jsx`, `ui/Button.jsx` | 가져오는 곳이 없다 | **[죽은 코드]** (F-13) |
+| `ui/Button.jsx` | 가져오는 곳이 없다 | **[죽은 코드]** (F-13) |
 
 ---
 
@@ -815,7 +814,7 @@ FastAPI 프로세스 1개 (backend/app/main.py)
 5. `send_pending_notifications`(`notification_service.py:1003-1008`)와 `send_welcome_notification_for_channel`(`notification_service.py:700-705`)의 채널 분기에 추가한다.
 6. 인증 흐름이 필요하면 `create_channel_verification`, `verify_channel`을 재사용하고 `api/notifications.py`에 connect·verify·delete 라우트를 더한다. 권한은 `require_notification_access`다.
 7. 설정 키를 `Settings`에 더하고 `get_delivery_configuration_status`에 누락 검사를 더한다.
-8. 프론트는 `pages/MyPage.jsx`의 채널 섹션에 연결 UI를 더한다. `NotificationsSettings.jsx`는 라우트가 없다.
+8. 프론트는 `pages/MyPage.jsx`의 채널 섹션에 연결 UI를 더한다.
 
 새 이벤트 종류(예: 가격 급변)를 만들려면 다음을 고친다.
 

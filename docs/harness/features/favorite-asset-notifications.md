@@ -30,7 +30,7 @@ Google 최초 가입 시에는 Gmail welcome email을 한 번 시도한다. Emai
 - Alembic migration: `backend/alembic/versions/20260602_0001_add_favorite_notification_tables.py`
 - Frontend favorite sync: `frontend/src/store/favoriteStore.js`
 - Frontend channel 연결·검증·해제 UI(라이브): `frontend/src/pages/MyPage.jsx`
-- Frontend settings route: `frontend/src/pages/NotificationsSettings.jsx`(라우팅되지 않는 사장 코드), `frontend/src/App.jsx`
+- Frontend settings route: `frontend/src/App.jsx`(`/settings/notifications`는 MyPage를 렌더한다)
 
 ## Data Flow
 
@@ -119,7 +119,7 @@ Runtime variables are documented by name only: `ENABLE_NOTIFICATION_SCHEDULER`, 
 
 As of `docs/harness/records/user-features/mypage-profile-implementation-2026-06-02.md`, `/mypage` provides Telegram and Google Mail consent toggles through `PUT /api/notifications/preferences`. The legacy `/settings/notifications` route renders the same MyPage screen. Turning off consent does not delete channel connection records.
 
-As of `docs/harness/records/notifications/notification-channel-inline-setup-implementation-2026-06-04.md`, `/mypage`의 "수신 동의" 섹션은 각 토글 아래에 채널 연결·검증·해제 인라인 UI를 함께 제공한다. Telegram은 `channels/telegram/connect`(숫자 chat_id 입력 → 봇이 코드 발송)→`verify`(코드만 입력), Email은 `channels/email/verify`→`confirm`(Gmail 코드)으로 검증하고, 각각 DELETE로 해제한다. 연결된 destination은 화면에서 마스킹 표시된다. `frontend/src/pages/NotificationsSettings.jsx`는 동일 기능을 가지지만 라우팅되지 않는 사장 코드이며, 삭제는 별도 승인 대상이다.
+As of `docs/harness/records/notifications/notification-channel-inline-setup-implementation-2026-06-04.md`, `/mypage`의 "수신 동의" 섹션은 각 토글 아래에 채널 연결·검증·해제 인라인 UI를 함께 제공한다. Telegram은 `channels/telegram/connect`(숫자 chat_id 입력 → 봇이 코드 발송)→`verify`(코드만 입력), Email은 `channels/email/verify`→`confirm`(Gmail 코드)으로 검증하고, 각각 DELETE로 해제한다. 연결된 destination은 화면에서 마스킹 표시된다. `frontend/src/pages/NotificationsSettings.jsx`는 동일 기능을 가지지만 라우팅되지 않는 사장 코드이며, 삭제는 별도 승인 대상이다. (2027-01-01에 승인을 받아 지웠다. `docs/harness/records/project/remove-dead-frontend-files-2027-01-01.md`)
 
 2026-12-18 보안 수정(`docs/harness/records/project/p0-security-hotfix-implementation-2026-12-18.md`):
 - Email 확인은 코드를 보낸 주소만 인증한다. 확인 요청의 `email`이 다르면 400이고 연결은 미인증으로 남는다.

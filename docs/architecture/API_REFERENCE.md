@@ -61,7 +61,7 @@
 | 28 | POST | `/api/billing/toss/billing-key` | `get_current_user` | 스텁(항상 실패) | `FE:BillingSuccess:38` |
 | 29 | POST | `/api/billing/cancel` | `get_current_user` | 부분 구현 | 프론트 미사용 |
 | 30 | POST | `/api/billing/webhook` | 없음(mock만 HMAC 검증) | 부분 구현 | 프론트 미사용(결제사 호출용) |
-| 31 | GET | `/api/notifications/preferences` | `get_current_user` | 완성 | `FE:NotificationsSettings:40`(라우트 없음) |
+| 31 | GET | `/api/notifications/preferences` | `get_current_user` | 완성 | 없음 |
 | 32 | PUT | `/api/notifications/preferences` | `get_current_user` + 외부 채널 켤 때 권한 | 부분 구현 | `FE:MyPage:196` |
 | 33 | GET | `/api/notifications/channels` | `get_current_user` | 완성 | `FE:MyPage:98,206` |
 | 34 | POST | `/api/notifications/channels/telegram/connect` | `require_notification_access` | 완성 | `FE:MyPage:217` |
@@ -70,12 +70,12 @@
 | 37 | POST | `/api/notifications/channels/email/verify` | `require_notification_access` | 완성 | `FE:MyPage:253` |
 | 38 | POST | `/api/notifications/channels/email/confirm` | `require_notification_access` | 완성 | `FE:MyPage:268` |
 | 39 | DELETE | `/api/notifications/channels/email` | `get_current_user` | 완성 | `FE:MyPage:283` |
-| 40 | GET | `/api/notifications/history` | `get_current_user` | 죽은 경로 | `FE:NotificationsSettings:42`(라우트 없음) |
-| 41 | POST | `/api/notifications/test` | `require_notification_access` | 죽은 경로 | `FE:NotificationsSettings:132`(라우트 없음) |
+| 40 | GET | `/api/notifications/history` | `get_current_user` | 죽은 경로 | 없음 |
+| 41 | POST | `/api/notifications/test` | `require_notification_access` | 죽은 경로 | 없음 |
 
 상태별 개수: 완성 27, 부분 구현 8, 죽은 경로 3, 스텁(항상 실패) 2, mock·데모 전용 1.
 
-`NotificationsSettings.jsx`는 `App.jsx`의 어떤 `<Route>`에도 연결되어 있지 않다(`App.jsx:79-89`). 그래서 이 페이지에만 있는 호출은 실제로 나가지 않는다. `/settings/notifications` 경로는 `MyPage`를 렌더한다(`App.jsx:86`).
+31, 40, 41번을 부르던 `NotificationsSettings.jsx`는 어떤 `<Route>`에도 연결되지 않은 파일이었고 2027-01-01에 지웠다. 지금 프론트에는 이 셋을 부르는 코드가 없다. `/settings/notifications` 경로는 `MyPage`를 렌더한다(`App.jsx:86`).
 
 ## 요청이 처리되는 공통 흐름
 
@@ -643,7 +643,7 @@
 - 호출 흐름: `get_or_create_preferences`(`svc/notification:387`).
 - 부수 효과: 행이 없으면 `notification_preferences` INSERT. AI 리포트 생성 없음.
 - 상태: 완성.
-- 프론트: `FE:NotificationsSettings:40`(라우트 없음). 실제 화면은 `/api/profile/me`의 `notification_preferences`를 쓴다.
+- 프론트: 호출 없음. 실제 화면은 `/api/profile/me`의 `notification_preferences`를 쓴다.
 - 관련 ID: N-12.
 
 ### 10.2 PUT `/api/notifications/preferences`
@@ -688,7 +688,7 @@
 - 호출 흐름: `create_channel_verification`(`svc/notification:425`)이 `notification_channel_connections` 행을 만들거나 갱신한다. `verified=false`, `status="pending"`, 새 코드와 만료 시각을 쓴다. 그 뒤 `send_telegram_verification_code`(`svc/notification:1035`)가 그 `chat_id`로 코드를 보낸다. 실패하면 `status="delivery_failed"`로 바꾼다.
 - 부수 효과: 채널 행 쓰기. Telegram API 호출. 기존에 인증된 Telegram 채널도 미인증으로 되돌린다. AI 리포트 생성 없음.
 - 상태: 완성.
-- 프론트: `FE:MyPage:217`. `FE:NotificationsSettings:78`은 `chat_id` 없이 `{}`를 보내므로 422가 난다. 다만 이 페이지는 라우트가 없다.
+- 프론트: `FE:MyPage:217`.
 - 관련 ID: N-02(chat_id 소유 증명. 코드를 응답으로 주던 부분은 분석 이후 수정됨), N-03(동기 urlopen).
 
 ### 10.5 POST `/api/notifications/channels/telegram/verify`
@@ -766,8 +766,8 @@
 - 오류: 401, 422.
 - 호출 흐름: `list_history`(`svc/notification:526`) → `notification_events` SELECT.
 - 부수 효과: 없음. AI 리포트 생성 없음.
-- 상태: 죽은 경로. 유일한 호출자 `NotificationsSettings.jsx`가 라우트에 연결되어 있지 않다.
-- 프론트: `FE:NotificationsSettings:42`(라우트 없음).
+- 상태: 죽은 경로. 유일한 호출자였던 `NotificationsSettings.jsx`는 2027-01-01에 지웠다.
+- 프론트: 호출 없음.
 - 관련 ID: N-13, F-13.
 
 ### 10.11 POST `/api/notifications/test`
@@ -783,7 +783,7 @@
   3. `send_pending_notifications(limit=20)`을 부른다. 이 함수는 사용자로 거르지 않는다. 그래서 다른 사용자의 pending 이벤트도 이 요청 안에서 보낸다.
 - 부수 효과: `notification_events` INSERT. 전역 pending 큐 최대 20건 발송. 외부 API 호출. AI 리포트 생성 없음.
 - 상태: 죽은 경로. 라우팅된 화면이 부르지 않는다. 백엔드 동작은 끝까지 수행한다.
-- 프론트: `FE:NotificationsSettings:132`(라우트 없음).
+- 프론트: 호출 없음.
 - 관련 ID: N-04(잠금 없는 중복 발송), N-05(전역 큐 처리), N-03(이벤트 루프 블로킹), N-13.
 
 ---

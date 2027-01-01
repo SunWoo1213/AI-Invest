@@ -1323,7 +1323,7 @@ TTL은 `fetch_market_snapshot` 바깥 캐시(300s) 아래의 provider 캐시 기
 5. `src/store/favoriteStore.js` `syncWithServer`·`toggleFavorite`과 `src/pages/MyPage.jsx` `loadProfile`(92-123): 로컬 우선 즐겨찾기와 서버 병합.
 
 ### 라우트 표 (산출물 a)
-`App.jsx:78-90` 기준. 라우트 단위 인증 가드는 없다. `components/ProtectedRoute.jsx`는 존재하지만 어디서도 import하지 않는다. [확인] grep 결과 정의 파일 외 참조 0건
+`App.jsx:78-90` 기준. 라우트 단위 인증 가드는 없다. 어디서도 import하지 않던 `components/ProtectedRoute.jsx`는 2027-01-01에 지웠다
 
 | 경로 | 컴포넌트 | 인증 가드 | 페이지 내부 처리 |
 |---|---|---|---|
@@ -1334,7 +1334,7 @@ TTL은 `fetch_market_snapshot` 바깥 캐시(300s) 아래의 provider 캐시 기
 | `/login` | `Login` | 없음 | 로그인 상태여도 접근 가능 |
 | `/pricing` | `Pricing` | 없음 | 결제 시작 시 token 검사(`Pricing.jsx:66`) |
 | `/mypage` | `MyPage` | 없음 | `!token`이면 로그인 안내 화면(`MyPage.jsx:296-306`) |
-| `/settings/notifications` | `MyPage` (같은 컴포넌트) | 없음 | 위와 같음. `NotificationsSettings.jsx`는 라우트되지 않는다 |
+| `/settings/notifications` | `MyPage` (같은 컴포넌트) | 없음 | 위와 같음. `NotificationsSettings.jsx`는 2027-01-01에 지웠다 |
 | `/billing/success` | `BillingSuccess` | 없음 | token 없으면 effect가 아무것도 안 함 |
 | `/billing/cancel` | `BillingCancel` | 없음 | token 있으면 `fetchMe` |
 | `/billing/toss/auth` | `TossBillingAuth` | 없음 | token·intent_id 없으면 에러 문구 |
@@ -1466,13 +1466,13 @@ TTL은 `fetch_market_snapshot` 바깥 캐시(300s) 아래의 provider 캐시 기
 #### 죽은 컴포넌트·파일
 | 파일 (줄) | 역할 | 호출자 |
 |---|---|---|
-| `components/ProtectedRoute.jsx` (16) | token이 없으면 `alert` 후 `/login`으로 | 없음(죽은 코드) |
+| `components/ProtectedRoute.jsx` (16) | token이 없으면 `alert` 후 `/login`으로 | 없음(죽은 코드). 2027-01-01 삭제 |
 | `components/PriceCard.jsx` (50) | 가격 카드 | 없음(죽은 코드) |
 | `components/TickerChips.jsx` (37) | 티커 칩 | 없음(죽은 코드) |
 | `components/SparklineChart.jsx` (26) | recharts 미니 차트. `asset-display-graph-removal-implementation-2026-06-08.md`가 "삭제하지 않고 보존"이라고 적었다 | 없음(죽은 코드). `recharts` 의존성을 쓰는 유일한 파일 |
 | `components/ui/Button.jsx` (48) | 공용 버튼 | 없음(죽은 코드) |
-| `pages/NotificationsSettings.jsx` (323) | 예전 알림 설정 화면. useState 9, effect 1 | 없음(죽은 코드). `/settings/notifications`는 MyPage로 간다(`App.jsx:86`). `mypage-profile-implementation-2026-06-02.md:70`가 이 상태를 기록했다 |
-| `App.css` (184), `assets/hero.png`, `assets/react.svg`, `assets/vite.svg` | Vite 템플릿 잔재(`.counter`, `.hero`) | import 0건 |
+| `pages/NotificationsSettings.jsx` (323) | 예전 알림 설정 화면. useState 9, effect 1 | 없음(죽은 코드). 2027-01-01 삭제. `/settings/notifications`는 MyPage로 간다(`App.jsx:86`). `mypage-profile-implementation-2026-06-02.md:70`가 이 상태를 기록했다 |
+| `App.css` (184), `assets/hero.png`, `assets/react.svg`, `assets/vite.svg` | Vite 템플릿 잔재(`.counter`, `.hero`) | import 0건. 2027-01-01 삭제 |
 
 #### src/pages/Home.jsx (131줄)
 | 컴포넌트 (줄) | 역할 | 상태/훅 | API | 호출자 |
@@ -1582,7 +1582,7 @@ TTL은 `fetch_market_snapshot` 바깥 캐시(300s) 아래의 provider 캐시 기
 | 34 | GET `/api/notifications/history?limit=20` | (D)`NotificationsSettings.jsx:42` | 수동 | — | ✓ |
 | 35 | POST `/api/notifications/test` | (D)`NotificationsSettings.jsx:133` | 수동 | — | ✓ |
 
-대조 결과: 프론트가 부르는 경로 중 백엔드에 없는 것은 0건이다. [확인] 반대로 백엔드에는 있는데 라우트된 화면이 부르지 않는 경로는 다음과 같다. `POST /api/billing/cancel`(구독 해지 UI가 없다), `GET /api/market/history/{ticker}`(2026-06-08, 06-10 그래프 제거 이후 호출 0건), `GET /api/notifications/preferences`·`/history`·`POST /test`(죽은 NotificationsSettings만 부른다), `POST /api/ai/generate/{ticker}`(항상 403, `main.py:481-492`), `POST /api/billing/webhook`(서버 간 호출이라 정상), `/health`, `/db-check`.
+대조 결과: 프론트가 부르는 경로 중 백엔드에 없는 것은 0건이다. [확인] 반대로 백엔드에는 있는데 라우트된 화면이 부르지 않는 경로는 다음과 같다. `POST /api/billing/cancel`(구독 해지 UI가 없다), `GET /api/market/history/{ticker}`(2026-06-08, 06-10 그래프 제거 이후 호출 0건), `GET /api/notifications/preferences`·`/history`·`POST /test`(부르던 NotificationsSettings는 2027-01-01에 지웠다. 프론트 호출 0건), `POST /api/ai/generate/{ticker}`(항상 403, `main.py:481-492`), `POST /api/billing/webhook`(서버 간 호출이라 정상), `/health`, `/db-check`.
 
 ### 페이지별 상태·effect·취소 (산출물 c)
 | 페이지 | useState | effect와 deps | 언마운트·param 변경 시 요청 취소 |
@@ -1597,7 +1597,7 @@ TTL은 `fetch_market_snapshot` 바깥 캐시(300s) 아래의 provider 캐시 기
 | BillingSuccess | 3 | 2: 확정, 폴링 | `canceled` 플래그와 `clearTimeout`. axios 요청 자체는 취소하지 않는다 |
 | BillingCancel | 0 | 1: `[fetchMe, token]` | 없음 |
 | TossBillingAuth | 2 | 1: `[intentId, token]` | `canceled` 플래그 |
-| NotificationsSettings (죽은 코드) | 9 | 1: `[loadSettings]` | 없음 |
+| NotificationsSettings (죽은 코드, 2027-01-01 삭제) | 9 | 1: `[loadSettings]` | 없음 |
 
 `AbortController`나 axios `signal`을 쓰는 곳은 저장소 전체에 0건이다. [확인] grep
 
@@ -1629,7 +1629,7 @@ TTL은 `fetch_market_snapshot` 바깥 캐시(300s) 아래의 provider 캐시 기
 | F-10 | 중간 | 보안 | 로그아웃이 chatStore를 비우지 않는다(`authStore.js:57-62`). `lastRequest`에 token이 남는다(`chatStore.js:60`) | 공용 PC에서 Pro 사용자 A가 대화 후 로그아웃 → 같은 탭에서 Pro 사용자 B가 로그인 → A의 메시지가 보이고, B의 다음 질문에 A의 대화가 `history`로 실려 LLM에 들어간다 | 계정 간 대화 노출 | logout에서 `useChatStore.getState().clear()`. `lastRequest`에서 token 제거 |
 | F-11 | 중간 | 정확성 | `subscriptionStore.fetchMe`가 일시적 에러에도 FREE로 되돌린다(`subscriptionStore.js:48-52`) | Pro 사용자에게 `/api/billing/me`가 한 번 타임아웃 → 챗봇 버튼이 사라지고 리포트가 Paywall로 바뀐다 | 유료 사용자 권한이 일시적으로 박탈 | 에러면 이전 상태를 유지하고 `error`를 표시. Spring billing 도메인 |
 | F-12 | 중간 | AI slop | ReportCard의 blocked·readiness·quality 분기(`ReportCard.jsx:32-35,51-70`)와 `isReportLoading` 분기(8-17)는 백엔드 metadata `{}`(`main.py:493-498`)와 고정 prop `false`(`AssetDetail.jsx:449`) 때문에 실행되지 않는다. 404 때 만드는 가짜 객체(`AssetDetail.jsx:123-131`)의 `bull_summary`/`bear_summary`/`quality_status`도 읽는 곳이 없다 | 어떤 입력으로도 "Report unavailable" 블록이 렌더되지 않는다 | 읽는 사람이 없는 상태를 착각하게 만든다 | 백엔드가 `status: ready\|pending\|none`을 명시적으로 내리고(Spring 리포트 조회 API), 프론트는 그 enum만 분기. 가짜 객체 삭제 |
-| F-13 | 중간 | 죽은코드 | `NotificationsSettings.jsx`(323줄), `ProtectedRoute`, `PriceCard`, `TickerChips`, `SparklineChart`, `ui/Button`, `App.css`, `assets/*` 참조 0건. `recharts` 의존성은 죽은 SparklineChart만 쓴다. `docs/harness/feature-index.md:126`은 NotificationsSettings를 현행 파일로 적고 있다 | `/settings/notifications`를 열면 MyPage가 뜬다 | 번들 크기, 문서 오도 | 삭제(사용자 확인 후, `CLAUDE.md` 금지 4) |
+| F-13 | 중간 | 죽은코드 | `NotificationsSettings.jsx`(323줄), `ProtectedRoute`, `PriceCard`, `TickerChips`, `SparklineChart`, `ui/Button`, `App.css`, `assets/*` 참조 0건. `recharts` 의존성은 죽은 SparklineChart만 쓴다. `docs/harness/feature-index.md:126`은 NotificationsSettings를 현행 파일로 적고 있다 | `/settings/notifications`를 열면 MyPage가 뜬다 | 번들 크기, 문서 오도 | 삭제(사용자 확인 후, `CLAUDE.md` 금지 4). `PriceCard`, `TickerChips`, `SparklineChart`는 2026-12-26(#35), `NotificationsSettings.jsx`, `ProtectedRoute`, `App.css`, `assets/*`는 2027-01-01에 지웠다. `ui/Button`은 남아 있다 |
 | F-14 | 낮음 | 보안 | MyPage의 `?next=` 값을 검증 없이 `<Link to>`에 넣는다(`MyPage.jsx:68,383-389`) | `/mypage?next=https://evil.example` → "이전 화면으로 돌아가기"를 누르면 외부 사이트로 이동한다 [추정: react-router v7 Link의 절대 URL 처리] | 오픈 리다이렉트(클릭 필요) | `/`로 시작하고 `//`가 아닌 경로만 허용 |
 | F-15 | 낮음 | 구조 | `authToken = token \|\| localStorage.getItem("token")`(`AssetDetail.jsx:27`), `favoriteStore.getStoredToken`(41)이 스토어를 우회한다 | — | 진실 소스가 두 개 | 스토어만 읽는다 |
 | F-16 | 낮음 | AI slop | `requestTelegramCode`가 `setStatusMessage`를 3번 연속 호출하고 가운데 문구는 바로 덮인다(`MyPage.jsx:221-223`). `chatStore`의 `intent`·`requiresAuth`, subscriptionStore의 `currentPeriodEnd` 등은 저장만 하고 읽지 않는다 | 코드 발급 → 마지막 메시지만 보인다 | 잡음 | 삭제 |
