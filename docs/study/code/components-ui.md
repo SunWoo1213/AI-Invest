@@ -133,7 +133,7 @@ export default function PriceChange({ as = "span", direction = "flat", className
 
 **왜 이렇게 썼나.**
 
-- 가격의 색을 정하는 곳이 여기 하나다(계획 4.5절). 예전에는 서식 함수 `formatChangeBadge`가 `text-red-500` 같은 클래스를 돌려줬다. 지금은 `direction`만 돌려준다(`utils/formatters.js:46-48`).
+- 가격의 색을 정하는 곳이 여기 하나다(계획 4.5절). 예전에는 서식 함수 `formatChangeBadge`가 `text-red-500` 같은 클래스를 돌려줬다. 지금은 `direction`만 돌려준다. 방향은 `changeDirection`이 정한다(`utils/formatters.js:43-56`, 설명은 `utils-formatters.md`).
 - `tabular-nums`는 숫자의 너비를 같게 하는 글꼴 설정이다. 목록에서 숫자의 자리가 세로로 맞는다. `whitespace-nowrap`은 `▲ 1.23%`가 두 줄로 갈리지 않게 한다.
 - 모르는 방향이 오면 `flat`으로 그린다(`|| DIRECTION_CLASS.flat`).
 
